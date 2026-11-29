@@ -2,14 +2,15 @@
 
 #include "imgui.h"
 
-struct PadPart
+// Not PadPart: pad_layout.h already has a different struct of that name (one definition rule).
+struct PadPicturePart
 {
     InputMapControl control;
     float           x0, y0, x1, y1;   // in a 100 x 46 box
 };
 
 // The front, as most pads are.
-static const PadPart PARTS[] = {
+static const PadPicturePart PARTS[] = {
     {InputMapControl::left_trigger, 14, 0, 28, 4},
     {InputMapControl::right_trigger, 72, 0, 86, 4},
     {InputMapControl::left_shoulder, 12, 5, 30, 9},
@@ -33,7 +34,7 @@ constexpr size_t PART_COUNT = sizeof(PARTS) / sizeof(PARTS[0]);
 // A six-button face (Genesis, Saturn): A B C below, X Y Z above, on the
 // positions the RetroPad gives them; the triggers (Saturn's L / R) sit where
 // the shoulders are.
-static const PadPart SIX_FACE[] = {
+static const PadPicturePart SIX_FACE[] = {
     {InputMapControl::west, 66, 23, 72, 29},
     {InputMapControl::south, 74, 23, 80, 29},
     {InputMapControl::east, 82, 23, 88, 29},
@@ -47,7 +48,7 @@ constexpr size_t SIX_FACE_COUNT = sizeof(SIX_FACE) / sizeof(SIX_FACE[0]);
 
 // The back, seen from behind but upright: left and right swap places (the
 // left paddles show on the right), the shoulders and triggers on top.
-static const PadPart BACK[] = {
+static const PadPicturePart BACK[] = {
     {InputMapControl::right_trigger, 14, 0, 28, 4},
     {InputMapControl::left_trigger, 72, 0, 86, 4},
     {InputMapControl::right_shoulder, 12, 5, 30, 9},
@@ -60,7 +61,7 @@ static const PadPart BACK[] = {
 constexpr size_t BACK_COUNT = sizeof(BACK) / sizeof(BACK[0]);
 
 // The extra shoulders, next to L / R towards the middle.
-static const PadPart EXTRA_SHOULDERS[] = {
+static const PadPicturePart EXTRA_SHOULDERS[] = {
     {InputMapControl::l4, 32, 5, 42, 9},
     {InputMapControl::r4, 58, 5, 68, 9},
 };
@@ -78,7 +79,7 @@ static bool replaced_by_six_face(InputMapControl control)
     return false;
 }
 
-static void draw_part(ImDrawList* draw_list, ImVec2 origin, float unit, const PadPart* part, ImU32 color)
+static void draw_part(ImDrawList* draw_list, ImVec2 origin, float unit, const PadPicturePart* part, ImU32 color)
 {
     draw_list->AddRectFilled(ImVec2(origin.x + part->x0 * unit, origin.y + part->y0 * unit),
                              ImVec2(origin.x + part->x1 * unit, origin.y + part->y1 * unit), color);
