@@ -87,6 +87,13 @@ if(MULTITAP_BUILD_TESTS)
     multitap_set_project_flags(retroui_hud_view_test)
     add_test(NAME retroui_hud_view COMMAND retroui_hud_view_test)
 
+    # A shown name with "##" in it is not cut by ImGui's id marker.
+    add_executable(retroui_shown_text_test tests/shown_text_test.cpp)
+    target_link_libraries(retroui_shown_text_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_shown_text_test)
+    add_test(NAME retroui_shown_text COMMAND retroui_shown_text_test)
+    set_tests_properties(retroui_shown_text PROPERTIES PASS_REGULAR_EXPRESSION "shown text: all checks passed")
+
     # The menu snow: the 36 Hz step, wrapping, the start from the sky, the season, the sleigh.
     add_executable(retroui_snow_view_test tests/snow_view_test.cpp)
     target_link_libraries(retroui_snow_view_test PRIVATE retroui)

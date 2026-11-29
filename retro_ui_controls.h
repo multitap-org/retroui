@@ -152,6 +152,14 @@ float retro_ui_code_boxes_height();
 // it. True when either was clicked (the caller opens a picker).
 bool retro_ui_picker_field(const char* id, const char* hint, const char* value, const char* help);
 
+// `text` copied into `out` (cut to `out_size`, always ends in '\0') with a
+// space put between every two '#' in a row, so ImGui does not read "##" as an
+// id marker and hide the rest. The list-style rows (retro_ui_choice_item*,
+// retro_ui_list_item*, retro_ui_table_row) call it on their label: it is
+// shown text there, whatever the caller got it from. The ids stay the row
+// index / "###item", so they do not change.
+void retro_ui_shown_text(const char* text, char* out, size_t out_size);
+
 // A list to pick one from:
 //   if (retro_ui_begin_choice("id", preview)) {
 //       for each item: if (retro_ui_choice_item(i, label, i == current)) picked = i;

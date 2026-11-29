@@ -577,10 +577,44 @@ bool retro_ui_begin_choice(const char* id, const char* preview)
     return open;
 }
 
+// What the list-style rows below show. They take the caller's text as the
+// row's whole text and give ImGui their own id ("###item" / the index), but
+// ImGui hides everything after the first "##" of a label. A name from outside
+// (a peer's file name "report.pdf##.exe", a controller or game name) could so
+// be cut for the person reading it. Controls whose label may carry the
+// caller's own "text##id" (retro_ui_button*, retro_ui_collapsing_header,
+// retro_ui_choice_buttons) do not go through here.
+void retro_ui_shown_text(const char* text, char* out, size_t out_size)
+{
+    if (out_size == 0)
+    {
+        return;
+    }
+    size_t used = 0;
+    for (size_t i = 0; text[i] != '\0' && used + 1 < out_size; i++)
+    {
+        // A space between two '#' keeps the text readable and ImGui sees no "##".
+        if (text[i] == '#' && i > 0 && text[i - 1] == '#')
+        {
+            out[used] = ' ';
+            used++;
+            if (used + 1 >= out_size)
+            {
+                break;
+            }
+        }
+        out[used] = text[i];
+        used++;
+    }
+    out[used] = '\0';
+}
+
 bool retro_ui_choice_item(uint32_t index, const char* label, bool selected)
 {
     ImGui::PushID(static_cast<int>(index));
-    bool picked = ImGui::Selectable(label, selected);
+    char shown[512] = {};
+    retro_ui_shown_text(label, shown, sizeof(shown));
+    bool picked = ImGui::Selectable(shown, selected);
     ImGui::PopID();
     return picked && !selected;
 }
@@ -588,7 +622,9 @@ bool retro_ui_choice_item(uint32_t index, const char* label, bool selected)
 bool retro_ui_choice_item_repick(uint32_t index, const char* label, bool selected)
 {
     ImGui::PushID(static_cast<int>(index));
-    bool picked = ImGui::Selectable(label, selected);
+    char shown[512] = {};
+    retro_ui_shown_text(label, shown, sizeof(shown));
+    bool picked = ImGui::Selectable(shown, selected);
     ImGui::PopID();
     return picked;
 }
@@ -771,8 +807,10 @@ bool retro_ui_table_row(uint32_t index, const char* label, bool selected)
     ImGui::TableNextRow();
     ImGui::TableNextColumn();
     ImGui::PushID(static_cast<int>(index));
+    char shown[480] = {};   // room left for the "###..." id in imgui_label
+    retro_ui_shown_text(label, shown, sizeof(shown));
     char imgui_label[512] = {};
-    std::snprintf(imgui_label, sizeof(imgui_label), "%s###row", label);
+    std::snprintf(imgui_label, sizeof(imgui_label), "%s###row", shown);
     bool clicked = ImGui::Selectable(imgui_label, selected, ImGuiSelectableFlags_SpanAllColumns);
     ImGui::PopID();
     return clicked;
@@ -858,8 +896,10 @@ bool retro_ui_choice_opened()
 bool retro_ui_list_item(uint32_t index, const char* label, bool selected, const char* note)
 {
     ImGui::PushID(static_cast<int>(index));
+    char shown[480] = {};   // room left for the "###..." id in imgui_label
+    retro_ui_shown_text(label, shown, sizeof(shown));
     char imgui_label[512] = {};
-    std::snprintf(imgui_label, sizeof(imgui_label), "%s###item", label);
+    std::snprintf(imgui_label, sizeof(imgui_label), "%s###item", shown);
     bool clicked = ImGui::Selectable(imgui_label, selected);
     if (note != nullptr)
     {
@@ -879,8 +919,10 @@ bool retro_ui_list_item_detail(uint32_t index, const char* label, bool selected,
         ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
     }
     float row_x = ImGui::GetCursorPosX();
+    char shown[480] = {};   // room left for the "###..." id in imgui_label
+    retro_ui_shown_text(label, shown, sizeof(shown));
     char imgui_label[512] = {};
-    std::snprintf(imgui_label, sizeof(imgui_label), "%s###item", label);
+    std::snprintf(imgui_label, sizeof(imgui_label), "%s###item", shown);
     bool clicked = ImGui::Selectable(imgui_label, selected);
     // The cursor is back at the row's start, on the next line: the width
     // left from there reaches the contents' right edge.
@@ -902,8 +944,10 @@ float retro_ui_list_height(uint32_t rows)
 RetroUiClick retro_ui_list_item_click(uint32_t index, const char* label, bool selected)
 {
     ImGui::PushID(static_cast<int>(index));
+    char shown[480] = {};   // room left for the "###..." id in imgui_label
+    retro_ui_shown_text(label, shown, sizeof(shown));
     char imgui_label[512] = {};
-    std::snprintf(imgui_label, sizeof(imgui_label), "%s###item", label);
+    std::snprintf(imgui_label, sizeof(imgui_label), "%s###item", shown);
     RetroUiClick click = RetroUiClick::none;
     if (ImGui::Selectable(imgui_label, selected, ImGuiSelectableFlags_AllowDoubleClick))
     {
