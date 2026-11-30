@@ -548,7 +548,7 @@ float retro_ui_ease_out(uint64_t now_ms, uint64_t started_ms, uint64_t duration_
 
 // ImGui's borders are one flat color, so the raised edge is drawn by hand:
 // light top/left, dark bottom/right, one retro pixel (`block` window pixels) thick.
-static void draw_bevel(ImVec2 position, ImVec2 size, float block, uint32_t light, uint32_t dark, bool sides)
+static void retro_ui_internal_draw_bevel(ImVec2 position, ImVec2 size, float block, uint32_t light, uint32_t dark, bool sides)
 {
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     ImVec2 end = ImVec2(position.x + size.x, position.y + size.y);
@@ -564,9 +564,9 @@ static void draw_bevel(ImVec2 position, ImVec2 size, float block, uint32_t light
 // With the palette's shadows: a drop shadow to the right of and below the
 // current window (2 retro pixels, the text shadow color at 25% opacity),
 // drawn in its own draw list with the clip opened up past its edges.
-static void draw_window_shadow(float block)
+static void retro_ui_internal_draw_window_shadow(float block)
 {
-    if (!g_palette.shadows)
+    if (!retro_ui_palette()->shadows)
     {
         return;
     }
@@ -574,7 +574,7 @@ static void draw_window_shadow(float block)
     ImVec2 min = window->Pos;
     ImVec2 max(min.x + window->Size.x, min.y + window->Size.y);
     float offset = 2.0f * block;
-    ImU32 color = (retro_ui_color_imgui(g_palette.text_shadow) & ~IM_COL32_A_MASK) | (64u << IM_COL32_A_SHIFT);
+    ImU32 color = (retro_ui_color_imgui(retro_ui_palette()->text_shadow) & ~IM_COL32_A_MASK) | (64u << IM_COL32_A_SHIFT);
     ImDrawList* draw_list = window->DrawList;
     draw_list->PushClipRect(min, ImVec2(max.x + offset, max.y + offset), false);
     draw_list->AddRectFilled(ImVec2(max.x, min.y + offset), ImVec2(max.x + offset, max.y + offset), color);
@@ -584,12 +584,12 @@ static void draw_window_shadow(float block)
 
 // Text from the pixel font must be sampled with nearest filtering to stay sharp.
 // The callbacks switch the sampler for the rest of this window's draw list.
-static void use_nearest_sampler()
+static void retro_ui_internal_use_nearest_sampler()
 {
     ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest, nullptr);
 }
 
-static void use_linear_sampler()
+static void retro_ui_internal_use_linear_sampler()
 {
     ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear, nullptr);
 }
@@ -602,7 +602,7 @@ static void draw_label(ImDrawList* draw_list, ImVec2 text_position, const char* 
 {
     ImFont* font = ImGui::GetFont();
     float size = ImGui::GetFontSize();
-    draw_list->AddText(font, size, text_position, retro_ui_color_imgui(lit ? g_palette.text_highlight : g_palette.text), label);
+    draw_list->AddText(font, size, text_position, retro_ui_color_imgui(lit ? retro_ui_palette()->text_highlight : retro_ui_palette()->text), label);
 }
 
 // Where ImGui will put the text of the next widget on this line.
@@ -680,7 +680,7 @@ void retro_ui_center_windows(void)
 // The pixel font at exactly 8 x block pixels per line. ImGui multiplies every
 // font size by style.FontScaleMain x style.FontScaleDpi; the display's scale
 // isn't wanted on top of the block (retro_ui_scale_for_window), so it's divided out.
-static void push_pixel_font(ImFont* pixel_font, float block)
+static void retro_ui_internal_push_pixel_font(ImFont* pixel_font, float block)
 {
     const ImGuiStyle& style = ImGui::GetStyle();
     float imgui_scale = style.FontScaleMain * style.FontScaleDpi;
@@ -697,7 +697,7 @@ static void push_pixel_font(ImFont* pixel_font, float block)
 static void push_bar_highlight()
 {
     ImVec4 none(0.0f, 0.0f, 0.0f, 0.0f);
-    ImVec4 header = g_palette.menu_boxes ? none : retro_ui_color_vec4(g_palette.highlight);
+    ImVec4 header = retro_ui_palette()->menu_boxes ? none : retro_ui_color_vec4(retro_ui_palette()->highlight);
     ImGui::PushStyleColor(ImGuiCol_Header, header);
     ImGui::PushStyleColor(ImGuiCol_HeaderHovered, header);
     ImGui::PushStyleColor(ImGuiCol_HeaderActive, header);
@@ -715,18 +715,18 @@ static void pop_bar_highlight()
 static void draw_title_box(ImDrawList* draw_list, ImVec2 label_position, const char* label, bool lit, float block,
                            float bar_top, float bar_bottom)
 {
-    if (!g_palette.menu_boxes)
+    if (!retro_ui_palette()->menu_boxes)
     {
         return;
     }
     float text_width = ImGui::CalcTextSize(label).x;
     ImVec2 min(label_position.x - 3.0f * block, bar_top + block);
     ImVec2 max(label_position.x + text_width + 3.0f * block, bar_bottom - block);
-    draw_list->AddRectFilled(min, max, retro_ui_color_imgui(lit ? g_palette.highlight : g_palette.menu_box_face));
-    draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), retro_ui_color_imgui(g_palette.menu_box_light));
-    draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), retro_ui_color_imgui(g_palette.menu_box_light));
-    draw_list->AddRectFilled(ImVec2(min.x, max.y - block), max, retro_ui_color_imgui(g_palette.menu_box_dark));
-    draw_list->AddRectFilled(ImVec2(max.x - block, min.y), max, retro_ui_color_imgui(g_palette.menu_box_dark));
+    draw_list->AddRectFilled(min, max, retro_ui_color_imgui(lit ? retro_ui_palette()->highlight : retro_ui_palette()->menu_box_face));
+    draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), retro_ui_color_imgui(retro_ui_palette()->menu_box_light));
+    draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), retro_ui_color_imgui(retro_ui_palette()->menu_box_light));
+    draw_list->AddRectFilled(ImVec2(min.x, max.y - block), max, retro_ui_color_imgui(retro_ui_palette()->menu_box_dark));
+    draw_list->AddRectFilled(ImVec2(max.x - block, min.y), max, retro_ui_color_imgui(retro_ui_palette()->menu_box_dark));
 }
 
 // The bar's background: face at the top and bottom, center in the middle
@@ -738,8 +738,8 @@ static void draw_bar_gradient(float block)
     ImVec2 top = bar->Pos;
     float middle = top.y + static_cast<float>(static_cast<int32_t>(bar->Size.y * 0.5f / block)) * block;
     ImVec2 end(top.x + bar->Size.x, top.y + bar->Size.y);
-    ImU32 face = retro_ui_color_imgui(g_palette.bar_face);
-    ImU32 center = retro_ui_color_imgui(g_palette.bar_center);
+    ImU32 face = retro_ui_color_imgui(retro_ui_palette()->bar_face);
+    ImU32 center = retro_ui_color_imgui(retro_ui_palette()->bar_center);
     draw_list->AddRectFilledMultiColor(top, ImVec2(end.x, middle), face, face, center, center);
     draw_list->AddRectFilledMultiColor(ImVec2(top.x, middle), end, center, center, face, face);
 }
@@ -764,7 +764,7 @@ static void menu_item_disabled(const char* label)
     ImGui::MenuItem(label, nullptr, false, false);
     ImGui::PopStyleColor();
     ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), ImGui::GetFontSize(), item_position,
-                                        retro_ui_color_imgui(g_palette.text_disabled), label);
+                                        retro_ui_color_imgui(retro_ui_palette()->text_disabled), label);
 }
 
 // One menu on the bar: its title (a box behind it with menu_boxes) and, when
@@ -799,9 +799,9 @@ static int32_t bar_menu(const RetroUiMenu* menu, float block, bool open_now)
     {
         return RETRO_UI_MENU_NONE;
     }
-    use_nearest_sampler();
-    draw_window_shadow(block);
-    draw_bevel(ImGui::GetWindowPos(), ImGui::GetWindowSize(), block, g_palette.menu_box_light, g_palette.menu_box_dark, true);
+    retro_ui_internal_use_nearest_sampler();
+    retro_ui_internal_draw_window_shadow(block);
+    retro_ui_internal_draw_bevel(ImGui::GetWindowPos(), ImGui::GetWindowSize(), block, retro_ui_palette()->menu_box_light, retro_ui_palette()->menu_box_dark, true);
     if (open_now)
     {
         ImGui::SetKeyboardFocusHere();
@@ -832,7 +832,7 @@ static int32_t bar_menu(const RetroUiMenu* menu, float block, bool open_now)
         }
         ImGui::PopID();
     }
-    use_linear_sampler();
+    retro_ui_internal_use_linear_sampler();
     ImGui::EndMenu();
     return picked;
 }
@@ -852,7 +852,7 @@ int32_t retro_ui_menu_bar(ImFont* pixel_font, int32_t scale, const RetroUiMenu* 
     // Metrics in retro pixels x scale:
     //   bar  = 2 + 8 (font line) + 2 = 12, label padding 3,
     //   item = 8 (font line) + 2 spacing = 10, panel padding 2 (+4 text indent).
-    push_pixel_font(pixel_font, block);
+    retro_ui_internal_push_pixel_font(pixel_font, block);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(3.0f * block, 2.0f * block));
     // 4 retro pixels between menu titles (Andrés: 2 was too tight, 8 too loose).
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(4.0f * block, 2.0f * block));
@@ -862,19 +862,19 @@ int32_t retro_ui_menu_bar(ImFont* pixel_font, int32_t scale, const RetroUiMenu* 
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_PopupBorderSize, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
-    ImGui::PushStyleColor(ImGuiCol_MenuBarBg, retro_ui_color_vec4(g_palette.bar_face));
-    ImGui::PushStyleColor(ImGuiCol_PopupBg, retro_ui_color_vec4(g_palette.menu_face));
-    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(g_palette.text));
-    ImGui::PushStyleColor(ImGuiCol_Header, retro_ui_color_vec4(g_palette.highlight));
-    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, retro_ui_color_vec4(g_palette.highlight));
-    ImGui::PushStyleColor(ImGuiCol_HeaderActive, retro_ui_color_vec4(g_palette.highlight));
-    ImGui::PushStyleColor(ImGuiCol_Border, retro_ui_color_vec4(g_palette.panel_dark));
+    ImGui::PushStyleColor(ImGuiCol_MenuBarBg, retro_ui_color_vec4(retro_ui_palette()->bar_face));
+    ImGui::PushStyleColor(ImGuiCol_PopupBg, retro_ui_color_vec4(retro_ui_palette()->menu_face));
+    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(retro_ui_palette()->text));
+    ImGui::PushStyleColor(ImGuiCol_Header, retro_ui_color_vec4(retro_ui_palette()->highlight));
+    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, retro_ui_color_vec4(retro_ui_palette()->highlight));
+    ImGui::PushStyleColor(ImGuiCol_HeaderActive, retro_ui_color_vec4(retro_ui_palette()->highlight));
+    ImGui::PushStyleColor(ImGuiCol_Border, retro_ui_color_vec4(retro_ui_palette()->panel_dark));
 
     if (ImGui::BeginMainMenuBar())
     {
         draw_bar_gradient(block);
-        use_nearest_sampler();
-        draw_bevel(ImGui::GetWindowPos(), ImGui::GetWindowSize(), block, g_palette.bar_light, g_palette.bar_dark, false);
+        retro_ui_internal_use_nearest_sampler();
+        retro_ui_internal_draw_bevel(ImGui::GetWindowPos(), ImGui::GetWindowSize(), block, retro_ui_palette()->bar_light, retro_ui_palette()->bar_dark, false);
         for (int32_t m = 0; m < menu_count; m++)
         {
             int32_t id = bar_menu(&menus[m], block, open_first_menu && m == 0);
@@ -883,7 +883,7 @@ int32_t retro_ui_menu_bar(ImFont* pixel_font, int32_t scale, const RetroUiMenu* 
                 picked = id;
             }
         }
-        use_linear_sampler();
+        retro_ui_internal_use_linear_sampler();
         ImGui::EndMainMenuBar();
     }
 
@@ -911,12 +911,12 @@ void retro_ui_status_line_from(ImFont* pixel_font, int32_t scale, const char* te
                              ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus |
                              ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
     ImGui::Begin("##retro_status", nullptr, flags);
-    push_pixel_font(pixel_font, block);
-    use_nearest_sampler();
+    retro_ui_internal_push_pixel_font(pixel_font, block);
+    retro_ui_internal_use_nearest_sampler();
     // `left` retro pixels from the left, 4 from the bottom (line = 7, glyph starts 1 down).
     ImVec2 position = ImVec2(left * block, io.DisplaySize.y - (4.0f + 6.0f) * block);
     draw_label(ImGui::GetWindowDrawList(), position, text, false);
-    use_linear_sampler();
+    retro_ui_internal_use_linear_sampler();
     ImGui::PopFont();
     ImGui::End();
 }
@@ -949,13 +949,13 @@ void retro_ui_begin_layer(const char* id, ImFont* pixel_font, int32_t scale, boo
     {
         ImGui::BringWindowToDisplayBack(ImGui::GetCurrentWindow());
     }
-    push_pixel_font(pixel_font, static_cast<float>(scale));
-    use_nearest_sampler();
+    retro_ui_internal_push_pixel_font(pixel_font, static_cast<float>(scale));
+    retro_ui_internal_use_nearest_sampler();
 }
 
 void retro_ui_end_layer()
 {
-    use_linear_sampler();
+    retro_ui_internal_use_linear_sampler();
     ImGui::PopFont();
     ImGui::End();
 }
@@ -1012,10 +1012,10 @@ static uint32_t selected_color()
 }
 
 // Window and widget colors, all from the palette (pushed in this order;
-// THEME_COLOR_COUNT of them).
-constexpr int THEME_COLOR_COUNT = 34;
+// RETRO_UI_INTERNAL_THEME_COLOR_COUNT of them).
+constexpr int RETRO_UI_INTERNAL_THEME_COLOR_COUNT = 34;
 
-static void push_theme_colors()
+static void retro_ui_internal_push_theme_colors()
 {
     ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(g_palette.text));
     ImGui::PushStyleColor(ImGuiCol_TextDisabled, retro_ui_color_vec4(g_palette.text_disabled));
@@ -1059,8 +1059,8 @@ constexpr int THEME_VAR_COUNT = 12;   // the PushStyleVar calls in retro_ui_push
 void retro_ui_push_theme(ImFont* pixel_font, int32_t scale)
 {
     float block = static_cast<float>(scale);
-    push_pixel_font(pixel_font, block);
-    push_theme_colors();
+    retro_ui_internal_push_pixel_font(pixel_font, block);
+    retro_ui_internal_push_theme_colors();
     // Same metrics as the menu bar, in retro pixels.
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(4.0f * block, 4.0f * block));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(3.0f * block, 2.0f * block));
@@ -1085,19 +1085,19 @@ void retro_ui_push_palette(const RetroUiPalette* palette)
 {
     g_palette_before = g_palette;
     g_palette = *palette;
-    push_theme_colors();
+    retro_ui_internal_push_theme_colors();
 }
 
 void retro_ui_pop_palette()
 {
-    ImGui::PopStyleColor(THEME_COLOR_COUNT);
+    ImGui::PopStyleColor(RETRO_UI_INTERNAL_THEME_COLOR_COUNT);
     g_palette = g_palette_before;
 }
 
 void retro_ui_pop_theme()
 {
     ImGui::PopStyleVar(THEME_VAR_COUNT);
-    ImGui::PopStyleColor(THEME_COLOR_COUNT);
+    ImGui::PopStyleColor(RETRO_UI_INTERNAL_THEME_COLOR_COUNT);
     ImGui::PopFont();
 }
 
@@ -1109,12 +1109,12 @@ static void draw_page_header(ImGuiWindow* window)
     ImRect title = window->TitleBarRect();
     ImDrawList* draw_list = window->DrawList;
     draw_list->PushClipRect(title.Min, title.Max, false);
-    draw_list->AddRectFilled(title.Min, title.Max, retro_ui_color_imgui(g_palette.background));
+    draw_list->AddRectFilled(title.Min, title.Max, retro_ui_color_imgui(retro_ui_palette()->background));
     float side = title.GetHeight();
     const char* end = ImGui::FindRenderedTextEnd(window->Name);
     ImVec2 text = ImGui::CalcTextSize(window->Name, end);
     ImVec2 position(title.Min.x + side, title.Min.y + std::floor((side - text.y) * 0.5f));
-    draw_list->AddText(position, retro_ui_color_imgui(g_palette.text_highlight), window->Name, end);
+    draw_list->AddText(position, retro_ui_color_imgui(retro_ui_palette()->text_highlight), window->Name, end);
     draw_list->PopClipRect();
 }
 
@@ -1128,7 +1128,7 @@ static void draw_title_bar()
     {
         return;
     }
-    if (g_page_mode)
+    if (retro_ui_page_mode())
     {
         draw_page_header(window);
         return;
@@ -1136,26 +1136,26 @@ static void draw_title_bar()
     ImRect title = window->TitleBarRect();
     ImDrawList* draw_list = window->DrawList;
     draw_list->PushClipRect(title.Min, title.Max, false);
-    ImU32 top = retro_ui_color_imgui(g_palette.title_top);
-    ImU32 bottom = retro_ui_color_imgui(g_palette.title_bottom);
+    ImU32 top = retro_ui_color_imgui(retro_ui_palette()->title_top);
+    ImU32 bottom = retro_ui_color_imgui(retro_ui_palette()->title_bottom);
     draw_list->AddRectFilledMultiColor(title.Min, title.Max, top, top, bottom, bottom);
     const ImGuiStyle& style = ImGui::GetStyle();
     ImVec2 position(title.Min.x + style.FramePadding.x, title.Min.y + style.FramePadding.y);
     const char* end = ImGui::FindRenderedTextEnd(window->Name);
-    draw_list->AddText(position, retro_ui_color_imgui(g_palette.text), window->Name, end);
+    draw_list->AddText(position, retro_ui_color_imgui(retro_ui_palette()->text), window->Name, end);
     draw_list->PopClipRect();
 }
 
 void retro_ui_begin_window(int32_t scale)
 {
-    use_nearest_sampler();
+    retro_ui_internal_use_nearest_sampler();
     draw_title_bar();
-    if (g_page_mode)
+    if (retro_ui_page_mode())
     {
         return;   // a page: the screen's edges are its edges, nothing drops a shadow
     }
-    draw_window_shadow(static_cast<float>(scale));
-    draw_bevel(ImGui::GetWindowPos(), ImGui::GetWindowSize(), static_cast<float>(scale), g_palette.panel_light, g_palette.panel_light, true);
+    retro_ui_internal_draw_window_shadow(static_cast<float>(scale));
+    retro_ui_internal_draw_bevel(ImGui::GetWindowPos(), ImGui::GetWindowSize(), static_cast<float>(scale), retro_ui_palette()->panel_light, retro_ui_palette()->panel_light, true);
 }
 
 bool retro_ui_close_button()
@@ -1166,7 +1166,7 @@ bool retro_ui_close_button()
     ImRect box(ImVec2(title.Max.x - side, title.Min.y), title.Max);
     // A page's way out is the back arrow at its header's left.
     const char* glyph = "X";
-    if (g_page_mode)
+    if (retro_ui_page_mode())
     {
         box = ImRect(title.Min, ImVec2(title.Min.x + side, title.Max.y));
         glyph = PIXEL_FONT_UTF8_ARROW_LEFT;
@@ -1184,12 +1184,12 @@ bool retro_ui_close_button()
         pressed = ImGui::ButtonBehavior(box, id, &hovered, &held);
         if (hovered || held)
         {
-            window->DrawList->AddRectFilled(box.Min, box.Max, retro_ui_color_imgui(g_palette.highlight));
+            window->DrawList->AddRectFilled(box.Min, box.Max, retro_ui_color_imgui(retro_ui_palette()->highlight));
         }
         ImVec2 text = ImGui::CalcTextSize(glyph);
         ImVec2 position(box.Min.x + static_cast<float>(static_cast<int32_t>((side - text.x) * 0.5f)),
                         box.Min.y + static_cast<float>(static_cast<int32_t>((side - text.y) * 0.5f)));
-        window->DrawList->AddText(position, retro_ui_color_imgui(hovered ? g_palette.text_highlight : g_palette.text), glyph);
+        window->DrawList->AddText(position, retro_ui_color_imgui(hovered ? retro_ui_palette()->text_highlight : retro_ui_palette()->text), glyph);
     }
     ImGui::PopClipRect();
     return pressed;
@@ -1197,7 +1197,7 @@ bool retro_ui_close_button()
 
 void retro_ui_end_window()
 {
-    use_linear_sampler();
+    retro_ui_internal_use_linear_sampler();
 }
 
 // ---------------------------------------------------------------------------
@@ -1208,8 +1208,8 @@ void retro_ui_end_window()
 static void draw_raised(ImVec2 min, ImVec2 max, float block)
 {
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
-    ImU32 light = retro_ui_color_imgui(g_palette.button_light);
-    ImU32 dark = retro_ui_color_imgui(g_palette.button_dark);
+    ImU32 light = retro_ui_color_imgui(retro_ui_palette()->button_light);
+    ImU32 dark = retro_ui_color_imgui(retro_ui_palette()->button_dark);
     draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), light);
     draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), light);
     draw_list->AddRectFilled(ImVec2(min.x, max.y - block), max, dark);
@@ -1220,8 +1220,8 @@ static void draw_raised(ImVec2 min, ImVec2 max, float block)
 // upside down while pressed.
 static void draw_button_face(ImVec2 min, ImVec2 max, bool pressed)
 {
-    ImU32 top = retro_ui_color_imgui(pressed ? g_palette.button_bottom : g_palette.button_face);
-    ImU32 bottom = retro_ui_color_imgui(pressed ? g_palette.button_face : g_palette.button_bottom);
+    ImU32 top = retro_ui_color_imgui(pressed ? retro_ui_palette()->button_bottom : retro_ui_palette()->button_face);
+    ImU32 bottom = retro_ui_color_imgui(pressed ? retro_ui_palette()->button_face : retro_ui_palette()->button_bottom);
     ImGui::GetWindowDrawList()->AddRectFilledMultiColor(min, max, top, top, bottom, bottom);
 }
 
@@ -1254,7 +1254,7 @@ bool retro_ui_button_sized(const char* label, float width, float height)
     float y = static_cast<float>(static_cast<int32_t>(min.y + (max.y - min.y - text.y) * 0.5f)) + (held ? block : 0.0f);
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     bool disabled = (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
-    draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(disabled ? g_palette.text_disabled : g_palette.button_text), label, end);
+    draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(disabled ? retro_ui_palette()->text_disabled : retro_ui_palette()->button_text), label, end);
     return pressed;
 }
 
@@ -1300,7 +1300,7 @@ bool retro_ui_arrow_button(const char* id, RetroUiArrow direction, float width, 
         draw_raised(min, max, block);
     }
     bool disabled = (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
-    ImU32 color = retro_ui_color_imgui(disabled ? g_palette.text_disabled : g_palette.button_text);
+    ImU32 color = retro_ui_color_imgui(disabled ? retro_ui_palette()->text_disabled : retro_ui_palette()->button_text);
     float x0 = static_cast<float>(static_cast<int32_t>(min.x + (max.x - min.x - 9.0f * block) * 0.5f));
     float y0 = static_cast<float>(static_cast<int32_t>(min.y + (max.y - min.y - 9.0f * block) * 0.5f)) +
                (held ? block : 0.0f);
@@ -1364,9 +1364,9 @@ static bool choice_buttons(const char* id, const char* const* labels, uint32_t c
         if (chosen)
         {
             // Pressed in: the highlight color, sunken (dark top and left).
-            draw_list->AddRectFilled(min, max, retro_ui_color_imgui(g_palette.highlight));
-            draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), retro_ui_color_imgui(g_palette.button_dark));
-            draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), retro_ui_color_imgui(g_palette.button_dark));
+            draw_list->AddRectFilled(min, max, retro_ui_color_imgui(retro_ui_palette()->highlight));
+            draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), retro_ui_color_imgui(retro_ui_palette()->button_dark));
+            draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), retro_ui_color_imgui(retro_ui_palette()->button_dark));
         }
         else
         {
@@ -1381,7 +1381,7 @@ static bool choice_buttons(const char* id, const char* const* labels, uint32_t c
         bool down = chosen || held;
         float x = static_cast<float>(static_cast<int32_t>(min.x + (max.x - min.x - text.x) * 0.5f)) + (chosen ? block : 0.0f);
         float y = static_cast<float>(static_cast<int32_t>(min.y + (max.y - min.y - text.y) * 0.5f)) + (down ? block : 0.0f);
-        draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(chosen ? g_palette.text_highlight : g_palette.button_text), labels[i],
+        draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(chosen ? retro_ui_palette()->text_highlight : retro_ui_palette()->button_text), labels[i],
                            end);
     }
     ImGui::PopID();
@@ -1414,7 +1414,7 @@ bool retro_ui_begin_list(const char* id, float width, float height)
 void retro_ui_end_list()
 {
     ImGui::EndChild();
-    if (g_palette.button_light == g_palette.button_dark)
+    if (retro_ui_palette()->button_light == retro_ui_palette()->button_dark)
     {
         return;   // a flat theme: no edge
     }
@@ -1423,8 +1423,8 @@ void retro_ui_end_list()
     ImVec2 max = ImGui::GetItemRectMax();
     float block = retro_pixel();
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
-    ImU32 dark = retro_ui_color_imgui(g_palette.panel_dark);
-    ImU32 light = retro_ui_color_imgui(g_palette.panel_light);
+    ImU32 dark = retro_ui_color_imgui(retro_ui_palette()->panel_dark);
+    ImU32 light = retro_ui_color_imgui(retro_ui_palette()->panel_light);
     draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), dark);
     draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), dark);
     draw_list->AddRectFilled(ImVec2(min.x, max.y - block), max, light);
@@ -1433,7 +1433,7 @@ void retro_ui_end_list()
 
 void retro_ui_raised_item_edge()
 {
-    if (g_palette.button_light == g_palette.button_dark)
+    if (retro_ui_palette()->button_light == retro_ui_palette()->button_dark)
     {
         return;   // a flat theme
     }
@@ -1467,9 +1467,9 @@ bool retro_ui_checkbox(const char* label, bool* value)
     // ImGui draws the box, label and highlight; its check mark is made
     // invisible and ours drawn in its place, on a raised box.
     ImGui::PushStyleColor(ImGuiCol_CheckMark, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
-    ImGui::PushStyleColor(ImGuiCol_FrameBg, retro_ui_color_vec4(g_palette.button_face));
-    ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, retro_ui_color_vec4(g_palette.button_face));
-    ImGui::PushStyleColor(ImGuiCol_FrameBgActive, retro_ui_color_vec4(g_palette.button_face));
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, retro_ui_color_vec4(retro_ui_palette()->button_face));
+    ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, retro_ui_color_vec4(retro_ui_palette()->button_face));
+    ImGui::PushStyleColor(ImGuiCol_FrameBgActive, retro_ui_color_vec4(retro_ui_palette()->button_face));
     bool changed = ImGui::Checkbox(label, value);
     ImGui::PopStyleColor(4);
     float side = ImGui::GetFrameHeight();
@@ -1482,7 +1482,7 @@ bool retro_ui_checkbox(const char* label, bool* value)
         // Whole pixels, so the mark stays sharp.
         ImVec2 position(box.x + static_cast<float>(static_cast<int32_t>((side - mark.x) * 0.5f)),
                         box.y + static_cast<float>(static_cast<int32_t>((side - mark.y) * 0.5f)));
-        ImGui::GetWindowDrawList()->AddText(position, retro_ui_color_imgui(g_palette.check), PIXEL_FONT_UTF8_CHECK);
+        ImGui::GetWindowDrawList()->AddText(position, retro_ui_color_imgui(retro_ui_palette()->check), PIXEL_FONT_UTF8_CHECK);
     }
     return changed;
 }
@@ -1506,8 +1506,8 @@ void retro_ui_cursor(int32_t scale, bool visible)
     // The system's cursor is only hidden for ours (other themes keep it).
     // Through ImGui: its SDL backend sets the system cursor every frame, so
     // hiding it with SDL directly doesn't last.
-    bool ours = g_palette.theme_cursor && visible;
-    if (g_palette.theme_cursor)
+    bool ours = retro_ui_palette()->theme_cursor && visible;
+    if (retro_ui_palette()->theme_cursor)
     {
         ImGui::SetMouseCursor(ImGuiMouseCursor_None);
     }
@@ -1519,11 +1519,11 @@ void retro_ui_cursor(int32_t scale, bool visible)
     float block = static_cast<float>(scale);
     ImDrawList* draw_list = ImGui::GetForegroundDrawList();
     ImVec2 tip(static_cast<float>(static_cast<int32_t>(io.MousePos.x)), static_cast<float>(static_cast<int32_t>(io.MousePos.y)));
-    ImU32 shadow = (retro_ui_color_imgui(g_palette.text_shadow) & ~IM_COL32_A_MASK) | (128u << IM_COL32_A_SHIFT);
-    ImU32 body = retro_ui_color_imgui(g_palette.cursor);
-    ImU32 edge = retro_ui_color_imgui(g_palette.cursor_edge);
+    ImU32 shadow = (retro_ui_color_imgui(retro_ui_palette()->text_shadow) & ~IM_COL32_A_MASK) | (128u << IM_COL32_A_SHIFT);
+    ImU32 body = retro_ui_color_imgui(retro_ui_palette()->cursor);
+    ImU32 edge = retro_ui_color_imgui(retro_ui_palette()->cursor_edge);
     // With the palette's shadows: the shape again, 2 pixels down and right.
-    for (int pass = g_palette.shadows ? 0 : 1; pass < 2; pass++)
+    for (int pass = retro_ui_palette()->shadows ? 0 : 1; pass < 2; pass++)
     {
         float offset = pass == 0 ? 2.0f * block : 0.0f;
         for (int row = 0; row < CURSOR_ROWS; row++)
@@ -1579,7 +1579,7 @@ bool retro_ui_collapsing_header(const char* label, int flags)
 
     ImVec2 bar = ImGui::GetItemRectMin();
     const ImGuiStyle& style = ImGui::GetStyle();
-    uint32_t color = retro_ui_color_imgui(ImGui::IsItemHovered() ? g_palette.text_highlight : g_palette.text);
+    uint32_t color = retro_ui_color_imgui(ImGui::IsItemHovered() ? retro_ui_palette()->text_highlight : retro_ui_palette()->text);
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     // Whole pixels, so the glyphs stay sharp. ImGui puts the label after the
     // arrow's square (font size) and three frame paddings.
@@ -1593,7 +1593,7 @@ bool retro_ui_collapsing_header(const char* label, int flags)
 
 void retro_ui_push_field_text()
 {
-    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(g_palette.field_text));
+    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(retro_ui_palette()->field_text));
 }
 
 void retro_ui_pop_field_text()
@@ -1603,7 +1603,7 @@ void retro_ui_pop_field_text()
 
 void retro_ui_separator_text(const char* label)
 {
-    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(g_palette.section));
+    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(retro_ui_palette()->section));
     ImGui::SeparatorText(label);
     ImGui::PopStyleColor();
 }
@@ -1621,18 +1621,18 @@ bool retro_ui_begin_combo(const char* label, const char* preview)
     float width = ImGui::CalcItemWidth();
     float height = ImGui::GetFrameHeight();
 
-    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(g_palette.field_text));   // the preview, in its field
+    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(retro_ui_palette()->field_text));   // the preview, in its field
     bool open = ImGui::BeginCombo(label, preview, ImGuiComboFlags_NoArrowButton);
     ImGui::PopStyleColor();
 
     // A square at the right end, button-colored, with the arrow glyph centered.
     ImVec2 square_min(position.x + width - height, position.y);
     ImVec2 square_max(position.x + width, position.y + height);
-    draw_list->AddRectFilled(square_min, square_max, retro_ui_color_imgui(open ? g_palette.highlight : g_palette.bar_face));
+    draw_list->AddRectFilled(square_min, square_max, retro_ui_color_imgui(open ? retro_ui_palette()->highlight : retro_ui_palette()->bar_face));
     ImVec2 arrow = ImGui::GetFont()->CalcTextSizeA(ImGui::GetFontSize(), FLT_MAX, 0.0f, PIXEL_FONT_UTF8_ARROW_DOWN);
     ImVec2 arrow_position(static_cast<float>(static_cast<int32_t>(square_min.x + (height - arrow.x) * 0.5f)),
                           static_cast<float>(static_cast<int32_t>(square_min.y + (height - arrow.y) * 0.5f)));
-    draw_list->AddText(ImGui::GetFont(), ImGui::GetFontSize(), arrow_position, retro_ui_color_imgui(g_palette.text),
+    draw_list->AddText(ImGui::GetFont(), ImGui::GetFontSize(), arrow_position, retro_ui_color_imgui(retro_ui_palette()->text),
                        PIXEL_FONT_UTF8_ARROW_DOWN);
     return open;
 }
@@ -1686,14 +1686,14 @@ static bool shadow_fits(const ImDrawList* list, const ImDrawCmd* command, int co
 
 void retro_ui_text_shadows(ImDrawData* draw_data, int32_t scale)
 {
-    if (!g_palette.shadows || draw_data == nullptr)
+    if (!retro_ui_palette()->shadows || draw_data == nullptr)
     {
         return;
     }
     ImFontAtlas* atlas = ImGui::GetIO().Fonts;
     ImVec2 white = atlas->TexUvWhitePixel;
     float offset = static_cast<float>(scale);
-    ImU32 shadow = retro_ui_color_imgui(g_palette.text_shadow);
+    ImU32 shadow = retro_ui_color_imgui(retro_ui_palette()->text_shadow);
     ImVector<ImDrawIdx> indices;
     for (int l = 0; l < draw_data->CmdLists.Size; l++)
     {
@@ -1788,11 +1788,11 @@ static void draw_scrollbar(ImGuiWindow* window, float block)
     draw_list->PushTexture(ImGui::GetIO().Fonts->TexRef);
     // The track; sunken (dark top and left, light bottom and right) only in
     // a theme whose buttons have a raised edge: the flat ones stay flat.
-    draw_list->AddRectFilled(frame.Min, frame.Max, retro_ui_color_imgui(g_palette.field_face));
-    if (g_palette.button_light != g_palette.button_dark)
+    draw_list->AddRectFilled(frame.Min, frame.Max, retro_ui_color_imgui(retro_ui_palette()->field_face));
+    if (retro_ui_palette()->button_light != retro_ui_palette()->button_dark)
     {
-        ImU32 dark = retro_ui_color_imgui(g_palette.panel_dark);
-        ImU32 light = retro_ui_color_imgui(g_palette.panel_light);
+        ImU32 dark = retro_ui_color_imgui(retro_ui_palette()->panel_dark);
+        ImU32 light = retro_ui_color_imgui(retro_ui_palette()->panel_light);
         draw_list->AddRectFilled(frame.Min, ImVec2(frame.Max.x, frame.Min.y + block), dark);
         draw_list->AddRectFilled(frame.Min, ImVec2(frame.Min.x + block, frame.Max.y), dark);
         draw_list->AddRectFilled(ImVec2(frame.Min.x, frame.Max.y - block), frame.Max, light);
@@ -1801,13 +1801,13 @@ static void draw_scrollbar(ImGuiWindow* window, float block)
     // The grip.
     ImVec2 min(track.Min.x, grip_y);
     ImVec2 max(track.Max.x, grip_y + grip);
-    ImU32 top = retro_ui_color_imgui(held ? g_palette.button_bottom : g_palette.button_face);
-    ImU32 bottom = retro_ui_color_imgui(held ? g_palette.button_face : g_palette.button_bottom);
+    ImU32 top = retro_ui_color_imgui(held ? retro_ui_palette()->button_bottom : retro_ui_palette()->button_face);
+    ImU32 bottom = retro_ui_color_imgui(held ? retro_ui_palette()->button_face : retro_ui_palette()->button_bottom);
     draw_list->AddRectFilledMultiColor(min, max, top, top, bottom, bottom);
     if (!held)
     {
-        ImU32 grip_light = retro_ui_color_imgui(g_palette.button_light);
-        ImU32 grip_dark = retro_ui_color_imgui(g_palette.button_dark);
+        ImU32 grip_light = retro_ui_color_imgui(retro_ui_palette()->button_light);
+        ImU32 grip_dark = retro_ui_color_imgui(retro_ui_palette()->button_dark);
         draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), grip_light);
         draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), grip_light);
         draw_list->AddRectFilled(ImVec2(min.x, max.y - block), max, grip_dark);
@@ -1857,7 +1857,7 @@ static uint32_t attention()
 {
     // The section color, unless the theme's is the plain text color (as in
     // PICCOLO): then the highlight, so it still stands out.
-    return (g_palette.section & 0xFFFFFFu) != (g_palette.text & 0xFFFFFFu) ? g_palette.section : g_palette.highlight;
+    return (retro_ui_palette()->section & 0xFFFFFFu) != (retro_ui_palette()->text & 0xFFFFFFu) ? retro_ui_palette()->section : retro_ui_palette()->highlight;
 }
 
 void retro_ui_push_section_text()
