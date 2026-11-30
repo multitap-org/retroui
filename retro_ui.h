@@ -7,11 +7,19 @@
 //
 // "Retro pixels": everything is laid out in units of the 5x5 font's pixels,
 // times `scale` window pixels, so the UI stays crisp at any whole-number scale.
+//
+// The declarations are in the order of the files that define them, each section
+// named by its file (retro_ui_internal.h is the files' own, never a frontend's):
+// retro_ui_palette.cpp, retro_ui_color.cpp, retro_ui_screen.cpp,
+// retro_ui_menu_bar.cpp, retro_ui_layer.cpp, retro_ui_window.cpp,
+// retro_ui_widgets.cpp and retro_ui_frame_end.cpp.
 
 #include <cstdint>
 
 #include "retro_ui_font.h"
 struct ImVec4;
+
+// --- retro_ui_palette.cpp: the palette and its themes -----------------------
 
 // The colors of the whole UI (0xAARRGGBB; alpha is always FF). Themes are
 // palettes (decided by Andrés, 2026-11-14, renamed 2026-11-19): BLUE (navy, the
@@ -134,6 +142,30 @@ void retro_ui_danger_palette(const RetroUiPalette* base, RetroUiPalette* out);
 void retro_ui_push_palette(const RetroUiPalette* palette);
 void retro_ui_pop_palette();
 
+// The palette everything is drawn with now.
+const RetroUiPalette* retro_ui_palette();
+
+// --- retro_ui_color.cpp: colors and the ease-out curve ----------------------
+
+// Colors (0xAARRGGBB, as in the palette) for ImGui and for fading. Every
+// frontend and view used to keep its own copy of these.
+ImVec4   retro_ui_color_vec4(uint32_t argb);    // ImGui's float color (styles, ColorEdit)
+uint32_t retro_ui_color_imgui(uint32_t argb);   // ImGui's packed color (ImU32, for ImDrawList)
+// The color at `alpha` (0..1) of its own alpha: fading something in or out.
+uint32_t retro_ui_color_with_alpha(uint32_t argb, float alpha);
+// The color with its alpha replaced: `alpha` is the top byte (0xAA000000).
+uint32_t retro_ui_color_set_alpha(uint32_t argb, uint32_t alpha);
+// The color at 70% brightness, same alpha (a button's lip, a pressed face).
+uint32_t retro_ui_color_darker(uint32_t argb);
+
+// An animation's progress, eased out (fast, then settling: a cubic): 0 at
+// `started_ms`, 1 once `duration_ms` passed (and 1 when now_ms is before
+// started_ms or duration_ms is 0, so a missed start never hides anything).
+// For things that slide or fade in: QUICK MENU, HUD boxes, the DEVICES board.
+float retro_ui_ease_out(uint64_t now_ms, uint64_t started_ms, uint64_t duration_ms);
+
+// --- retro_ui_screen.cpp: scale, page mode, PAGE LEFT / RIGHT ---------------
+
 // The scale for a window: the biggest whole block that leaves at least
 // 640 x 360 retro pixels, at least 1 (3 on a 1920 x 1080 window). An upright
 // window needs 360 x 640 instead (3 on a 1080 x 2340 phone, either way up).
@@ -162,6 +194,15 @@ bool retro_ui_page_mode();
 // Page mode on a screen taller than wide: panes that sit side by side on the
 // desktop go one above the other (rows already stack by themselves).
 bool retro_ui_page_upright();
+
+// Tabs by PAGE LEFT / PAGE RIGHT (L / R on a gamepad, Page Up / Page Down on
+// the keyboard): the frontend hands this frame's request (-1, +1 or 0), and each
+// tab bar asks for the tab to select now. Only the focused window acts on
+// it; the request is used once. Returns the index or -1.
+void retro_ui_set_page_request(int delta);
+int  retro_ui_tab_switch(int current, int count);
+
+// --- retro_ui_menu_bar.cpp: the menu bar and the status line ----------------
 
 // A menu on the bar: its title and its items. Picking an item makes the bar
 // return that item's id (the frontend's own action numbers, >= 0); an item
@@ -205,25 +246,7 @@ void retro_ui_status_line(RetroUiFont* pixel_font, int32_t scale, const char* te
 // The same, starting `left` retro pixels from the left (past the ports' tabs).
 void retro_ui_status_line_from(RetroUiFont* pixel_font, int32_t scale, const char* text, float left);
 
-// The palette everything is drawn with now.
-const RetroUiPalette* retro_ui_palette();
-
-// Colors (0xAARRGGBB, as in the palette) for ImGui and for fading. Every
-// frontend and view used to keep its own copy of these.
-ImVec4   retro_ui_color_vec4(uint32_t argb);    // ImGui's float color (styles, ColorEdit)
-uint32_t retro_ui_color_imgui(uint32_t argb);   // ImGui's packed color (ImU32, for ImDrawList)
-// The color at `alpha` (0..1) of its own alpha: fading something in or out.
-uint32_t retro_ui_color_with_alpha(uint32_t argb, float alpha);
-// The color with its alpha replaced: `alpha` is the top byte (0xAA000000).
-uint32_t retro_ui_color_set_alpha(uint32_t argb, uint32_t alpha);
-// The color at 70% brightness, same alpha (a button's lip, a pressed face).
-uint32_t retro_ui_color_darker(uint32_t argb);
-
-// An animation's progress, eased out (fast, then settling: a cubic): 0 at
-// `started_ms`, 1 once `duration_ms` passed (and 1 when now_ms is before
-// started_ms or duration_ms is 0, so a missed start never hides anything).
-// For things that slide or fade in: QUICK MENU, HUD boxes, the DEVICES board.
-float retro_ui_ease_out(uint64_t now_ms, uint64_t started_ms, uint64_t duration_ms);
+// --- retro_ui_layer.cpp: layers over the game -------------------------------
 
 // Drawing over the game without widgets (the ports' tabs, DEVICES): a
 // full-screen layer that takes no input, with the pixel font at `scale`.
@@ -244,6 +267,8 @@ void  retro_ui_layer_image(uint64_t texture, float x, float y, float width, floa
 void  retro_ui_layer_clip(float x, float y, float width, float height);
 void  retro_ui_layer_unclip();
 
+// --- retro_ui_window.cpp: the theme around windows and a window's frame -----
+
 // The retro look for any window and widget between push and pop: palette,
 // pixel font at `scale`, square corners, spacing in retro pixels. Pair them.
 void retro_ui_push_theme(RetroUiFont* pixel_font, int32_t scale);
@@ -259,15 +284,7 @@ void retro_ui_begin_window(int32_t scale);
 bool retro_ui_close_button();
 void retro_ui_end_window();
 
-// A scrolling list in a field-colored box (BeginChild / EndChild): sunken
-// in a theme whose buttons have a raised edge, no edge in a flat theme.
-// retro_ui_end_list() always goes with retro_ui_begin_list().
-bool retro_ui_begin_list(const char* id, float width, float height);   // 0 = the space left
-void retro_ui_end_list();
-
-// The raised edge of a button around the last item (e.g. a color swatch),
-// in a theme whose buttons have one; nothing in a flat theme.
-void retro_ui_raised_item_edge();
+// --- retro_ui_widgets.cpp: themed widgets -----------------------------------
 
 // ImGui::Button, raised (the palette's button colors and edges) with its
 // label drawn shadowed (with the palette's shadows). Same return value. Use
@@ -307,14 +324,28 @@ bool retro_ui_choice_buttons(const char* id, const char* const* labels, uint32_t
 bool retro_ui_choice_buttons_equal(const char* id, const char* const* labels, uint32_t count, uint32_t* current,
                                    float width);
 
-// The theme's mouse cursor, when the palette has one: hides the system's and
-// draws ours at the mouse. Call once per frame, after the UI; `visible`: the
-// UI is up (while a game plays without it, the theme cursor isn't drawn).
-void retro_ui_cursor(int32_t scale, bool visible);
-
 // ImGui::Checkbox with the pixel font's check mark instead of ImGui's
 // line-drawn one. Same return value. Use inside the theme.
 bool retro_ui_checkbox(const char* label, bool* value);
+
+// A scrolling list in a field-colored box (BeginChild / EndChild): sunken
+// in a theme whose buttons have a raised edge, no edge in a flat theme.
+// retro_ui_end_list() always goes with retro_ui_begin_list().
+bool retro_ui_begin_list(const char* id, float width, float height);   // 0 = the space left
+void retro_ui_end_list();
+
+// The raised edge of a button around the last item (e.g. a color swatch),
+// in a theme whose buttons have one; nothing in a flat theme.
+void retro_ui_raised_item_edge();
+
+// ImGui::CollapsingHeader with the pixel font's arrows (right = closed, down
+// = open) instead of ImGui's line-drawn triangle. Same return value. Use
+// inside the theme.
+bool retro_ui_collapsing_header(const char* label, int flags);
+
+// ImGui::BeginCombo with the pixel font's down arrow instead of ImGui's own
+// triangle. Same return value and EndCombo() rule. Use inside the theme.
+bool retro_ui_begin_combo(const char* label, const char* preview);
 
 // Tooltips that wrap at about RETRO_UI_TOOLTIP_CHARACTERS characters
 // instead of running in one line past the window. Use inside the theme.
@@ -331,31 +362,22 @@ void retro_ui_pop_field_text();
 // ImGui::SeparatorText in the palette's section color.
 void retro_ui_separator_text(const char* label);
 
-// ImGui::CollapsingHeader with the pixel font's arrows (right = closed, down
-// = open) instead of ImGui's line-drawn triangle. Same return value. Use
-// inside the theme.
-bool retro_ui_collapsing_header(const char* label, int flags);
-
-// ImGui::BeginCombo with the pixel font's down arrow instead of ImGui's own
-// triangle. Same return value and EndCombo() rule. Use inside the theme.
-bool retro_ui_begin_combo(const char* label, const char* preview);
-
 // Text that must stand out (the row being bound): the section title color
 // (yellow in ZSNES), or the highlight color where that is the text color.
 void retro_ui_push_section_text();
 void retro_ui_pop_section_text();
 
-// Tabs by PAGE LEFT / PAGE RIGHT (L / R on a gamepad, Page Up / Page Down on
-// the keyboard): the frontend hands this frame's request (-1, +1 or 0), and each
-// tab bar asks for the tab to select now. Only the focused window acts on
-// it; the request is used once. Returns the index or -1.
-void retro_ui_set_page_request(int delta);
-int  retro_ui_tab_switch(int current, int count);
+// --- retro_ui_frame_end.cpp: what a frame draws after its windows -----------
 
 // Every window's vertical scroll bar in the theme's style (a sunken track,
 // a raised grip), drawn over ImGui's. Call once a frame after all windows,
 // before the frame is drawn.
 void retro_ui_scrollbars(int32_t scale);
+
+// The theme's mouse cursor, when the palette has one: hides the system's and
+// draws ours at the mouse. Call once per frame, after the UI; `visible`: the
+// UI is up (while a game plays without it, the theme cursor isn't drawn).
+void retro_ui_cursor(int32_t scale, bool visible);
 
 // With the palette's shadows: a drop shadow under every letter ImGui will
 // draw, `scale` pixels down and right, in the text shadow color. For
