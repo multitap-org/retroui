@@ -47,6 +47,8 @@ add_library(retroui STATIC
     touch_fingers.cpp
     retropad.cpp
     pad_layout.cpp
+    pad_layout_parts.cpp
+    pad_layout_play.cpp
     pad_layouts.cpp
     pad_editor.cpp
     snow_view.cpp
