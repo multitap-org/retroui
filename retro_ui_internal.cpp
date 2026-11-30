@@ -1,0 +1,77 @@
+// What the library's own files share: the pixel font pushed at a block, the
+// sampler switch, the bevel and the window's drop shadow. The rest of the
+// retro_ui_*.cpp files are listed in retro_ui.h.
+
+#include "retro_ui.h"
+
+#include "imgui.h"
+#include "imgui_internal.h"   // ImGuiWindow, the window list
+
+#include "pixel_font_imgui.h"
+#include "retro_ui_internal.h"
+
+// --- The pixel font and the sampler -----------------------------------------
+
+// The pixel font at exactly 8 x block pixels per line. ImGui multiplies every
+// font size by style.FontScaleMain x style.FontScaleDpi; the display's scale
+// isn't wanted on top of the block (retro_ui_scale_for_window), so it's divided out.
+void retro_ui_internal_push_pixel_font(ImFont* pixel_font, float block)
+{
+    const ImGuiStyle& style = ImGui::GetStyle();
+    float imgui_scale = style.FontScaleMain * style.FontScaleDpi;
+    if (imgui_scale <= 0.0f)
+    {
+        imgui_scale = 1.0f;
+    }
+    ImGui::PushFont(pixel_font, PIXEL_FONT_IMGUI_UNIT * block / imgui_scale);
+}
+
+// Text from the pixel font must be sampled with nearest filtering to stay sharp.
+// The callbacks switch the sampler for the rest of this window's draw list.
+void retro_ui_internal_use_nearest_sampler()
+{
+    ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest, nullptr);
+}
+
+void retro_ui_internal_use_linear_sampler()
+{
+    ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear, nullptr);
+}
+
+// --- Bevel and shadow -------------------------------------------------------
+
+// ImGui's borders are one flat color, so the raised edge is drawn by hand:
+// light top/left, dark bottom/right, one retro pixel (`block` window pixels) thick.
+void retro_ui_internal_draw_bevel(ImVec2 position, ImVec2 size, float block, uint32_t light, uint32_t dark, bool sides)
+{
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    ImVec2 end = ImVec2(position.x + size.x, position.y + size.y);
+    draw_list->AddRectFilled(position, ImVec2(end.x, position.y + block), retro_ui_color_imgui(light));
+    draw_list->AddRectFilled(ImVec2(position.x, end.y - block), end, retro_ui_color_imgui(dark));
+    if (sides)
+    {
+        draw_list->AddRectFilled(position, ImVec2(position.x + block, end.y), retro_ui_color_imgui(light));
+        draw_list->AddRectFilled(ImVec2(end.x - block, position.y), end, retro_ui_color_imgui(dark));
+    }
+}
+
+// With the palette's shadows: a drop shadow to the right of and below the
+// current window (2 retro pixels, the text shadow color at 25% opacity),
+// drawn in its own draw list with the clip opened up past its edges.
+void retro_ui_internal_draw_window_shadow(float block)
+{
+    if (!retro_ui_palette()->shadows)
+    {
+        return;
+    }
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    ImVec2 min = window->Pos;
+    ImVec2 max(min.x + window->Size.x, min.y + window->Size.y);
+    float offset = 2.0f * block;
+    ImU32 color = (retro_ui_color_imgui(retro_ui_palette()->text_shadow) & ~IM_COL32_A_MASK) | (64u << IM_COL32_A_SHIFT);
+    ImDrawList* draw_list = window->DrawList;
+    draw_list->PushClipRect(min, ImVec2(max.x + offset, max.y + offset), false);
+    draw_list->AddRectFilled(ImVec2(max.x, min.y + offset), ImVec2(max.x + offset, max.y + offset), color);
+    draw_list->AddRectFilled(ImVec2(min.x + offset, max.y), ImVec2(max.x, max.y + offset), color);
+    draw_list->PopClipRect();
+}

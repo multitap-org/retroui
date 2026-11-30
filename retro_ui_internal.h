@@ -1,0 +1,28 @@
+#pragma once
+
+// What the library's own files share (retro_ui_internal.cpp and the constants
+// below). Private: never included by a frontend.
+
+#include <cstdint>
+
+#include "imgui.h"
+
+// The scroll bar's width and the gap before it, in retro pixels.
+constexpr float RETRO_UI_SCROLLBAR_WIDTH = 5.0f;
+constexpr float RETRO_UI_SCROLLBAR_GAP = 4.0f;
+
+// Window and widget colors, all from the palette (pushed in this order;
+// RETRO_UI_INTERNAL_THEME_COLOR_COUNT of them).
+constexpr int RETRO_UI_INTERNAL_THEME_COLOR_COUNT = 34;
+
+// retro_ui_internal.cpp: The pixel font and the sampler
+void retro_ui_internal_push_pixel_font(ImFont* pixel_font, float block);
+void retro_ui_internal_use_nearest_sampler();
+void retro_ui_internal_use_linear_sampler();
+
+// retro_ui_internal.cpp: Bevel and shadow
+void retro_ui_internal_draw_bevel(ImVec2 position, ImVec2 size, float block, uint32_t light, uint32_t dark, bool sides);
+void retro_ui_internal_draw_window_shadow(float block);
+
+// retro_ui_palette.cpp: The palette as ImGui's colors
+void retro_ui_internal_push_theme_colors();

@@ -1,0 +1,50 @@
+// Color helpers (ARGB in ImGui's forms, alpha, darker) and the ease-out curve.
+// The other parts of the UI are listed in retro_ui.h.
+
+#include "retro_ui.h"
+
+#include "imgui.h"
+
+ImVec4 retro_ui_color_vec4(uint32_t argb)
+{
+    return ImVec4(static_cast<float>((argb >> 16) & 0xFFu) / 255.0f, static_cast<float>((argb >> 8) & 0xFFu) / 255.0f,
+                  static_cast<float>(argb & 0xFFu) / 255.0f, static_cast<float>(argb >> 24) / 255.0f);
+}
+
+uint32_t retro_ui_color_imgui(uint32_t argb)
+{
+    return IM_COL32((argb >> 16) & 0xFFu, (argb >> 8) & 0xFFu, argb & 0xFFu, (argb >> 24) & 0xFFu);
+}
+
+uint32_t retro_ui_color_with_alpha(uint32_t argb, float alpha)
+{
+    float a = static_cast<float>(argb >> 24) * alpha;
+    uint32_t faded = static_cast<uint32_t>(a < 0.0f ? 0.0f : (a > 255.0f ? 255.0f : a));
+    return (argb & 0x00FFFFFFu) | (faded << 24);
+}
+
+uint32_t retro_ui_color_set_alpha(uint32_t argb, uint32_t alpha)
+{
+    return (argb & 0x00FFFFFFu) | (alpha & 0xFF000000u);
+}
+
+uint32_t retro_ui_color_darker(uint32_t argb)
+{
+    uint32_t out = argb & 0xFF000000u;
+    for (int shift = 0; shift <= 16; shift += 8)
+    {
+        uint32_t channel = ((argb >> shift) & 0xFFu) * 7u / 10u;
+        out |= channel << shift;
+    }
+    return out;
+}
+
+float retro_ui_ease_out(uint64_t now_ms, uint64_t started_ms, uint64_t duration_ms)
+{
+    if (duration_ms == 0 || now_ms < started_ms || now_ms - started_ms >= duration_ms)
+    {
+        return 1.0f;
+    }
+    float t = static_cast<float>(now_ms - started_ms) / static_cast<float>(duration_ms);
+    return 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t);
+}

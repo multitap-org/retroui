@@ -1,0 +1,147 @@
+// The theme around windows (push and pop) and a window's frame: title bar or
+// page header, edge, shadow and close button. The other parts of the UI are
+// listed in retro_ui.h.
+
+#include "retro_ui.h"
+
+#include <cmath>
+
+#include "imgui.h"
+#include "imgui_internal.h"   // ImGuiWindow, the window list
+
+#include "pixel_font_imgui.h"
+#include "retro_ui_internal.h"
+
+// --- The theme around windows -----------------------------------------------
+
+constexpr int THEME_VAR_COUNT = 12;   // the PushStyleVar calls in retro_ui_push_theme
+
+void retro_ui_push_theme(ImFont* pixel_font, int32_t scale)
+{
+    float block = static_cast<float>(scale);
+    retro_ui_internal_push_pixel_font(pixel_font, block);
+    retro_ui_internal_push_theme_colors();
+    // Same metrics as the menu bar, in retro pixels.
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(4.0f * block, 4.0f * block));
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(3.0f * block, 2.0f * block));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(3.0f * block, 2.0f * block));
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImVec2(3.0f * block, 2.0f * block));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_PopupRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_GrabRounding, 0.0f);
+    // A 5-pixel scroll bar and a 4-pixel gap before it (the menu bar's
+    // spacing), so it doesn't touch the buttons at the end of the rows.
+    ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, (RETRO_UI_SCROLLBAR_WIDTH + RETRO_UI_SCROLLBAR_GAP) * block);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);   // bevels drawn instead
+}
+
+void retro_ui_pop_theme()
+{
+    ImGui::PopStyleVar(THEME_VAR_COUNT);
+    ImGui::PopStyleColor(RETRO_UI_INTERNAL_THEME_COLOR_COUNT);
+    ImGui::PopFont();
+}
+
+// --- A window's frame -------------------------------------------------------
+
+// Page mode's header, where the title bar is: the screen's background, a
+// square at the left for the back arrow (retro_ui_close_button draws it),
+// then the title, as piccoletto's pages.
+static void draw_page_header(ImGuiWindow* window)
+{
+    ImRect title = window->TitleBarRect();
+    ImDrawList* draw_list = window->DrawList;
+    draw_list->PushClipRect(title.Min, title.Max, false);
+    draw_list->AddRectFilled(title.Min, title.Max, retro_ui_color_imgui(retro_ui_palette()->background));
+    float side = title.GetHeight();
+    const char* end = ImGui::FindRenderedTextEnd(window->Name);
+    ImVec2 text = ImGui::CalcTextSize(window->Name, end);
+    ImVec2 position(title.Min.x + side, title.Min.y + std::floor((side - text.y) * 0.5f));
+    draw_list->AddText(position, retro_ui_color_imgui(retro_ui_palette()->text_highlight), window->Name, end);
+    draw_list->PopClipRect();
+}
+
+// The title bar as a gradient (title_top -> title_bottom), with the title
+// text drawn again on it (shadowed with the palette's shadows): ImGui's own
+// title bar is one flat color.
+static void draw_title_bar()
+{
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    if (window->Flags & ImGuiWindowFlags_NoTitleBar)
+    {
+        return;
+    }
+    if (retro_ui_page_mode())
+    {
+        draw_page_header(window);
+        return;
+    }
+    ImRect title = window->TitleBarRect();
+    ImDrawList* draw_list = window->DrawList;
+    draw_list->PushClipRect(title.Min, title.Max, false);
+    ImU32 top = retro_ui_color_imgui(retro_ui_palette()->title_top);
+    ImU32 bottom = retro_ui_color_imgui(retro_ui_palette()->title_bottom);
+    draw_list->AddRectFilledMultiColor(title.Min, title.Max, top, top, bottom, bottom);
+    const ImGuiStyle& style = ImGui::GetStyle();
+    ImVec2 position(title.Min.x + style.FramePadding.x, title.Min.y + style.FramePadding.y);
+    const char* end = ImGui::FindRenderedTextEnd(window->Name);
+    draw_list->AddText(position, retro_ui_color_imgui(retro_ui_palette()->text), window->Name, end);
+    draw_list->PopClipRect();
+}
+
+void retro_ui_begin_window(int32_t scale)
+{
+    retro_ui_internal_use_nearest_sampler();
+    draw_title_bar();
+    if (retro_ui_page_mode())
+    {
+        return;   // a page: the screen's edges are its edges, nothing drops a shadow
+    }
+    retro_ui_internal_draw_window_shadow(static_cast<float>(scale));
+    retro_ui_internal_draw_bevel(ImGui::GetWindowPos(), ImGui::GetWindowSize(), static_cast<float>(scale), retro_ui_palette()->panel_light, retro_ui_palette()->panel_light, true);
+}
+
+bool retro_ui_close_button()
+{
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    ImRect title = window->TitleBarRect();
+    float side = title.GetHeight();
+    ImRect box(ImVec2(title.Max.x - side, title.Min.y), title.Max);
+    // A page's way out is the back arrow at its header's left.
+    const char* glyph = "X";
+    if (retro_ui_page_mode())
+    {
+        box = ImRect(title.Min, ImVec2(title.Min.x + side, title.Max.y));
+        glyph = PIXEL_FONT_UTF8_ARROW_LEFT;
+    }
+    ImGuiID id = window->GetID("#retro_close");
+
+    // The title bar is outside the content's clip rect: open it up while we
+    // add and draw the button there.
+    ImGui::PushClipRect(title.Min, title.Max, false);
+    bool pressed = false;
+    if (ImGui::ItemAdd(box, id))
+    {
+        bool hovered = false;
+        bool held = false;
+        pressed = ImGui::ButtonBehavior(box, id, &hovered, &held);
+        if (hovered || held)
+        {
+            window->DrawList->AddRectFilled(box.Min, box.Max, retro_ui_color_imgui(retro_ui_palette()->highlight));
+        }
+        ImVec2 text = ImGui::CalcTextSize(glyph);
+        ImVec2 position(box.Min.x + static_cast<float>(static_cast<int32_t>((side - text.x) * 0.5f)),
+                        box.Min.y + static_cast<float>(static_cast<int32_t>((side - text.y) * 0.5f)));
+        window->DrawList->AddText(position, retro_ui_color_imgui(hovered ? retro_ui_palette()->text_highlight : retro_ui_palette()->text), glyph);
+    }
+    ImGui::PopClipRect();
+    return pressed;
+}
+
+void retro_ui_end_window()
+{
+    retro_ui_internal_use_linear_sampler();
+}

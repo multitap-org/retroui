@@ -1,0 +1,258 @@
+// What a frame draws after its windows: the scroll bars, the theme's cursor and
+// the text shadows (in the order they are called). The other parts of the UI are
+// listed in retro_ui.h.
+
+#include "retro_ui.h"
+
+#include "imgui.h"
+#include "imgui_internal.h"   // ImGuiWindow, the window list
+
+#include "retro_ui_internal.h"
+
+// --- Scroll bars ------------------------------------------------------------
+
+// One window's vertical scroll bar drawn over ImGui's: a track in the field
+// color and a grip like a button (pressed while dragged); with the button
+// edges, the track is sunken and the grip raised. The
+// grip's size and place are worked out as ImGui does (ScrollbarEx).
+static void draw_scrollbar(ImGuiWindow* window, float block)
+{
+    ImRect frame = ImGui::GetWindowScrollbarRect(window, ImGuiAxis_Y);
+    // The gap on the left is left as the window's background.
+    frame.Min.x = ImMin(frame.Min.x + RETRO_UI_SCROLLBAR_GAP * block, frame.Max.x);
+    float width = frame.GetWidth();
+    float height = frame.GetHeight();
+    if (width <= 0.0f || height <= 0.0f || height < width)
+    {
+        return;
+    }
+    const ImGuiStyle& style = ImGui::GetStyle();
+    ImRect track = frame;
+    float padding = ImTrunc(ImMin(style.ScrollbarPadding, ImMin(width, height) * 0.5f));
+    track.Expand(-padding);
+    float size = track.GetHeight();
+    if (size < 1.0f)
+    {
+        return;
+    }
+    float visible = window->InnerRect.Max.y - window->InnerRect.Min.y;
+    float contents = window->ContentSize.y + window->WindowPadding.y * 2.0f;
+    float whole = ImMax(ImMax(contents, visible), 1.0f);
+    float grip = static_cast<float>(static_cast<int>(ImClamp(size * (visible / whole), ImMin(size, style.GrabMinSize), size)));
+    float scroll_max = ImMax(1.0f, static_cast<float>(static_cast<int64_t>(contents) - static_cast<int64_t>(visible)));
+    float ratio = ImSaturate(window->Scroll.y / scroll_max);
+    float grip_y = static_cast<float>(static_cast<int>(track.Min.y + ratio * (size - grip)));
+    bool held = ImGui::GetActiveID() == ImGui::GetWindowScrollbarID(window, ImGuiAxis_Y);
+
+    ImDrawList* draw_list = window->DrawList;
+    draw_list->PushClipRect(frame.Min, frame.Max, false);
+    draw_list->PushTexture(ImGui::GetIO().Fonts->TexRef);
+    // The track; sunken (dark top and left, light bottom and right) only in
+    // a theme whose buttons have a raised edge: the flat ones stay flat.
+    draw_list->AddRectFilled(frame.Min, frame.Max, retro_ui_color_imgui(retro_ui_palette()->field_face));
+    if (retro_ui_palette()->button_light != retro_ui_palette()->button_dark)
+    {
+        ImU32 dark = retro_ui_color_imgui(retro_ui_palette()->panel_dark);
+        ImU32 light = retro_ui_color_imgui(retro_ui_palette()->panel_light);
+        draw_list->AddRectFilled(frame.Min, ImVec2(frame.Max.x, frame.Min.y + block), dark);
+        draw_list->AddRectFilled(frame.Min, ImVec2(frame.Min.x + block, frame.Max.y), dark);
+        draw_list->AddRectFilled(ImVec2(frame.Min.x, frame.Max.y - block), frame.Max, light);
+        draw_list->AddRectFilled(ImVec2(frame.Max.x - block, frame.Min.y), frame.Max, light);
+    }
+    // The grip.
+    ImVec2 min(track.Min.x, grip_y);
+    ImVec2 max(track.Max.x, grip_y + grip);
+    ImU32 top = retro_ui_color_imgui(held ? retro_ui_palette()->button_bottom : retro_ui_palette()->button_face);
+    ImU32 bottom = retro_ui_color_imgui(held ? retro_ui_palette()->button_face : retro_ui_palette()->button_bottom);
+    draw_list->AddRectFilledMultiColor(min, max, top, top, bottom, bottom);
+    if (!held)
+    {
+        ImU32 grip_light = retro_ui_color_imgui(retro_ui_palette()->button_light);
+        ImU32 grip_dark = retro_ui_color_imgui(retro_ui_palette()->button_dark);
+        draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), grip_light);
+        draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), grip_light);
+        draw_list->AddRectFilled(ImVec2(min.x, max.y - block), max, grip_dark);
+        draw_list->AddRectFilled(ImVec2(max.x - block, min.y), max, grip_dark);
+    }
+    draw_list->PopTexture();
+    draw_list->PopClipRect();
+}
+
+void retro_ui_scrollbars(int32_t scale)
+{
+    ImGuiContext& context = *GImGui;
+    float block = static_cast<float>(scale);
+    for (int i = 0; i < context.Windows.Size; i++)
+    {
+        ImGuiWindow* window = context.Windows[i];
+        if (window->Active && !window->Hidden && !window->Collapsed && window->ScrollbarY)
+        {
+            draw_scrollbar(window, block);
+        }
+    }
+}
+
+// --- The cursor -------------------------------------------------------------
+
+// The theme cursor: an arrow, 8 x 8 retro pixels, the tip at the top left.
+// 'e' is the edge (cursor_edge), 'o' the body (cursor).
+static const char* const CURSOR_SHAPE[] = {
+    "eeeee...",
+    "ooee....",
+    "oooe....",
+    "ooooe...",
+    "o..oee..",
+    "....oee.",
+    ".....oee",
+    "......o.",
+};
+constexpr int CURSOR_ROWS = static_cast<int>(sizeof(CURSOR_SHAPE) / sizeof(CURSOR_SHAPE[0]));
+
+void retro_ui_cursor(int32_t scale, bool visible)
+{
+    // The system's cursor is only hidden for ours (other themes keep it).
+    // Through ImGui: its SDL backend sets the system cursor every frame, so
+    // hiding it with SDL directly doesn't last.
+    bool ours = retro_ui_palette()->theme_cursor && visible;
+    if (retro_ui_palette()->theme_cursor)
+    {
+        ImGui::SetMouseCursor(ImGuiMouseCursor_None);
+    }
+    ImGuiIO& io = ImGui::GetIO();
+    if (!ours || !ImGui::IsMousePosValid(&io.MousePos))
+    {
+        return;
+    }
+    float block = static_cast<float>(scale);
+    ImDrawList* draw_list = ImGui::GetForegroundDrawList();
+    ImVec2 tip(static_cast<float>(static_cast<int32_t>(io.MousePos.x)), static_cast<float>(static_cast<int32_t>(io.MousePos.y)));
+    ImU32 shadow = (retro_ui_color_imgui(retro_ui_palette()->text_shadow) & ~IM_COL32_A_MASK) | (128u << IM_COL32_A_SHIFT);
+    ImU32 body = retro_ui_color_imgui(retro_ui_palette()->cursor);
+    ImU32 edge = retro_ui_color_imgui(retro_ui_palette()->cursor_edge);
+    // With the palette's shadows: the shape again, 2 pixels down and right.
+    for (int pass = retro_ui_palette()->shadows ? 0 : 1; pass < 2; pass++)
+    {
+        float offset = pass == 0 ? 2.0f * block : 0.0f;
+        for (int row = 0; row < CURSOR_ROWS; row++)
+        {
+            for (int column = 0; CURSOR_SHAPE[row][column] != '\0'; column++)
+            {
+                char cell = CURSOR_SHAPE[row][column];
+                if (cell == '.')
+                {
+                    continue;
+                }
+                ImU32 color = pass == 0 ? shadow : (cell == 'e' ? edge : body);
+                ImVec2 min(tip.x + offset + static_cast<float>(column) * block, tip.y + offset + static_cast<float>(row) * block);
+                draw_list->AddRectFilled(min, ImVec2(min.x + block, min.y + block), color);
+            }
+        }
+    }
+}
+
+// --- Text shadows -----------------------------------------------------------
+
+// A copy of three vertices (one triangle) moved by `offset` and colored
+// `shadow` (with the original's opacity), at the end of the vertex buffer;
+// their indices relative to the command's vertex offset go to `indices`.
+static void add_shadow_triangle(ImDrawList* list, const ImDrawCmd* command, const ImDrawIdx* triangle, float offset,
+                                ImU32 shadow, ImVector<ImDrawIdx>* indices)
+{
+    for (int corner = 0; corner < 3; corner++)
+    {
+        ImDrawVert vertex = list->VtxBuffer[static_cast<int>(command->VtxOffset) + triangle[corner]];
+        vertex.pos.x += offset;
+        vertex.pos.y += offset;
+        uint32_t alpha = (vertex.col >> IM_COL32_A_SHIFT) & 0xFFu;
+        vertex.col = (shadow & ~IM_COL32_A_MASK) | (alpha << IM_COL32_A_SHIFT);
+        indices->push_back(static_cast<ImDrawIdx>(static_cast<unsigned int>(list->VtxBuffer.Size) - command->VtxOffset));
+        list->VtxBuffer.push_back(vertex);
+    }
+}
+
+// Is this triangle part of a letter (sampled from the font texture, not
+// from its white pixel like every shape)?
+static bool is_glyph(const ImDrawList* list, const ImDrawCmd* command, const ImDrawIdx* triangle, ImVec2 white)
+{
+    for (int corner = 0; corner < 3; corner++)
+    {
+        const ImDrawVert& vertex = list->VtxBuffer[static_cast<int>(command->VtxOffset) + triangle[corner]];
+        if (vertex.uv.x != white.x || vertex.uv.y != white.y)
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+// Can `count` more vertices be indexed from this command's vertex offset?
+static bool shadow_fits(const ImDrawList* list, const ImDrawCmd* command, int count)
+{
+    if (sizeof(ImDrawIdx) >= 4)
+    {
+        return true;
+    }
+    return static_cast<unsigned int>(list->VtxBuffer.Size + count) - command->VtxOffset <= 65536u;
+}
+
+void retro_ui_text_shadows(ImDrawData* draw_data, int32_t scale)
+{
+    if (!retro_ui_palette()->shadows || draw_data == nullptr)
+    {
+        return;
+    }
+    ImFontAtlas* atlas = ImGui::GetIO().Fonts;
+    ImVec2 white = atlas->TexUvWhitePixel;
+    float offset = static_cast<float>(scale);
+    ImU32 shadow = retro_ui_color_imgui(retro_ui_palette()->text_shadow);
+    ImVector<ImDrawIdx> indices;
+    for (int l = 0; l < draw_data->CmdLists.Size; l++)
+    {
+        ImDrawList* list = draw_data->CmdLists[l];
+        indices.resize(0);
+        indices.reserve(list->IdxBuffer.Size * 2);
+        for (int c = 0; c < list->CmdBuffer.Size; c++)
+        {
+            ImDrawCmd* command = &list->CmdBuffer[c];
+            unsigned int first = static_cast<unsigned int>(indices.Size);
+            const ImDrawIdx* source = list->IdxBuffer.Data + command->IdxOffset;
+            unsigned int count = command->ElemCount;
+            bool font = command->UserCallback == nullptr && command->TexRef._TexData == atlas->TexData;
+            // A run of letters (one piece of text) gets all its shadows first,
+            // then the letters, so no shadow covers a letter of its own text.
+            unsigned int run = 0;
+            for (unsigned int i = 0; i <= count; i += 3)
+            {
+                bool glyph = font && i < count && is_glyph(list, command, source + i, white);
+                if (glyph)
+                {
+                    continue;
+                }
+                if (i > run && shadow_fits(list, command, static_cast<int>(i - run)))
+                {
+                    for (unsigned int t = run; t < i; t += 3)
+                    {
+                        add_shadow_triangle(list, command, source + t, offset, shadow, &indices);
+                    }
+                }
+                for (unsigned int t = run; t < i + 3 && t < count; t++)
+                {
+                    indices.push_back(source[t]);
+                }
+                run = i + 3;
+            }
+            command->IdxOffset = first;
+            command->ElemCount = static_cast<unsigned int>(indices.Size) - first;
+        }
+        list->IdxBuffer.swap(indices);
+    }
+    int vertices = 0;
+    int total_indices = 0;
+    for (int l = 0; l < draw_data->CmdLists.Size; l++)
+    {
+        vertices += draw_data->CmdLists[l]->VtxBuffer.Size;
+        total_indices += draw_data->CmdLists[l]->IdxBuffer.Size;
+    }
+    draw_data->TotalVtxCount = vertices;
+    draw_data->TotalIdxCount = total_indices;
+}

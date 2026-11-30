@@ -17,7 +17,15 @@ multitap_require(retroui imgui SDL3::SDL3 frontend_common)
 
 add_library(retroui STATIC
     pixel_font_imgui.cpp
-    retro_ui.cpp
+    retro_ui_internal.cpp
+    retro_ui_palette.cpp
+    retro_ui_color.cpp
+    retro_ui_screen.cpp
+    retro_ui_menu_bar.cpp
+    retro_ui_layer.cpp
+    retro_ui_window.cpp
+    retro_ui_widgets.cpp
+    retro_ui_frame_end.cpp
     retro_ui_controls.cpp
     game_view.cpp
     retro_ui_theme.cpp
