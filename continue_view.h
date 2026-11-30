@@ -39,6 +39,9 @@
 //
 // Two buttons when the game's save file is newer than the automatic state:
 // START first (highlighted), RESUME second.
+//
+// continue_view.cpp has the geometry and the panel; continue_view_phone.cpp the
+// card and the cover.
 
 #include <cstdint>
 
