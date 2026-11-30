@@ -546,14 +546,10 @@ void retro_ui_canvas_text(float x, float y, const char* text, uint32_t argb);
 // whatever the contents (a page indicator above the buttons).
 void retro_ui_window_rect(float x, float y, float width, float height, uint32_t argb);
 
-// Port LEDs and ping bars (port_indicators.h) as items on the line; `block`:
-// window pixels per retro pixel. Off LEDs and unlit bars are the palette's
+// Ping bars (port_indicators.h) as an item on the line, as tall as a control,
+// their bottoms two retro pixels above its bottom; all off while not `known`.
+// `block`: window pixels per retro pixel. Unlit bars are the palette's
 // panel_dark.
-// `count` LEDs, the one at `lit` lit (-1: none), centered on a line of text
-// as tall as the font.
-void retro_ui_port_leds(uint32_t count, int32_t lit, float block);
-// The ping bars, on an item as tall as a control, their bottoms two retro
-// pixels above its bottom; all off while not `known`.
 void retro_ui_ping_bars(bool known, uint32_t ping_ms, float block);
 
 // The ring that closes while a button is held to bind it (`progress` 0 .. 1),

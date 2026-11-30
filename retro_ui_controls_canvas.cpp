@@ -1,4 +1,4 @@
-// Drawing in a window: the canvas, the window's rectangle, LEDs and ping bars and
+// Drawing in a window: the canvas, the window's rectangle, ping bars and
 // the hold ring. The other parts of the controls are listed in
 // retro_ui_controls.h.
 
@@ -73,15 +73,6 @@ void retro_ui_window_rect(float x, float y, float width, float height, uint32_t 
     ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(window.x + x, window.y + y),
                                               ImVec2(window.x + x + width, window.y + y + height),
                                               retro_ui_color_imgui(argb));
-}
-
-void retro_ui_port_leds(uint32_t count, int32_t lit, float block)
-{
-    ImVec2 at = ImGui::GetCursorScreenPos();
-    float line = ImGui::GetTextLineHeight();
-    float top = at.y + std::floor((line - PORT_LED_SIZE * block) * 0.5f);
-    float width = port_indicators_draw_leds(at.x, top, block, count, lit, retro_ui_palette()->panel_dark);
-    ImGui::Dummy(ImVec2(width, line));
 }
 
 void retro_ui_ping_bars(bool known, uint32_t ping_ms, float block)

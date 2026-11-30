@@ -60,7 +60,7 @@ The retro-style UI shared by multitap's frontends (piccolo, piccoletto):
 | id / equal-width / end buttons, tiles | `retro_ui_controls_buttons.cpp` |
 | windows, tabs, scroll areas, modals, keys | `retro_ui_controls_windows.cpp` |
 | text, spacing, greying out, ids, metrics | `retro_ui_controls_layout.cpp` |
-| a canvas, LEDs and ping bars | `retro_ui_controls_canvas.cpp` |
+| a canvas, ping bars | `retro_ui_controls_canvas.cpp` |
 | a touch pad layout's data, edits, rectangles | `pad_layout.cpp` |
 | how a pad part looks | `pad_layout_parts.cpp` |
 | which pad parts fingers hold, `pad_layout_draw` | `pad_layout_play.cpp` |
