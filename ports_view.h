@@ -17,9 +17,10 @@
 //          column asks to move it there, DONE closes. The frontend does the
 //          moving (its router, or the host).
 //
-// Only what is drawn lives here: the frontend fills the columns (rebuilding
-// them when who is where changes, never per frame) and says what changed.
-// No input router, no network.
+// The frontend fills the columns (rebuilding them when who is where changes,
+// never per frame) and says what changed; the view keeps its own animation,
+// the pick and the board's scroll, and reports picks and moves
+// (PortsViewBoardInput). No input router, no network.
 
 #include <cstdint>
 #include <string>

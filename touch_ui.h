@@ -41,8 +41,8 @@ struct TouchUi
     const RetroPad* lit     = nullptr;
     bool           action_lit = false;
     TouchFocus*    focus   = nullptr;     // nullptr: not tracked
-    // The touch pad's state this frame (pad_layout_draw adds the parts its
-    // fingers hold); nullptr: not collected.
+    // The touch pad's state this frame (pad_layout_draw presses the parts its
+    // fingers hold and sets a held stick's axes); nullptr: not collected.
     RetroPad*      pad     = nullptr;
 };
 

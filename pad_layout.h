@@ -1,8 +1,8 @@
 #pragma once
 
 // The touch pad's parts (GAMEPAD, REMOTE PLAY): blocks like piccolo's pad
-// picture (retroui's pad_picture), lit yellow while held; a held stick's
-// nub follows the finger.
+// picture (retroui's pad_picture), lit while held (yellow; with a PadLook, the
+// theme's held color); a held stick's nub follows the finger.
 //
 // A layout is a table of parts in the mockups' dp (a 390 x 844 portrait
 // phone, 844 x 390 landscape...), fitted to the real screen (PadFrame), plus
@@ -212,8 +212,11 @@ float pad_size(const PadFrame* frame, float dp);
 
 // Draws the layout's parts (at its alpha, the held ones lit: from ui->fingers
 // and ui->lit); the action button only with layout->action_label set,
-// labelled with it (layout->action_held / _pressed say when). Parts newly
-// held by a finger this frame are added to ui->fingers->presses.
+// labelled with it (layout->action_held / _pressed say when). It also plays
+// them: the RetroPad buttons the fingers hold go into ui->pad (retropad_press)
+// and a held stick's position into ui->pad->analog; a finger that goes down on
+// a stick becomes its owner (ui->fingers); layout->held, action_* and menu_*
+// are set for this frame.
 void pad_layout_draw(const TouchUi* ui, const PadFrame* frame, PadLayout* layout);
 
 // One part at screen position (retro pixels), at `alpha`; `held` lit;

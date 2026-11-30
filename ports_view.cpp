@@ -24,7 +24,7 @@ constexpr float CHIP_PADDING = 4.0f;
 constexpr float YOURS_BAR    = 2.0f;    // marks the viewer's own chips
 constexpr float GAP          = 3.0f;
 constexpr float PEEK         = CARD_PADDING + HEADER;   // risen this far, only the first line shows
-constexpr float STATUS_GAP   = 6.0f;    // between the tabs and what follows (piccolo's status line)
+constexpr float STATUS_GAP   = 6.0f;    // between the tabs and what follows (what the frontend puts after the tabs)
 
 // The board.
 constexpr float BOARD_MARGIN = 8.0f;

@@ -17,8 +17,10 @@ struct ImVec4;
 // palettes (decided by Andrés, 2026-11-14, renamed 2026-11-19): BLUE (navy, the
 // default), ATOMIC PURPLE (the indigo GameCube controller), ZSNES (a blue
 // gradient bar with grey boxes behind the menu titles) and BLACK (flat, the
-// dropdowns the same color as the bar); every color can also be set on its own
-// in SETTINGS > INTERFACE.
+// dropdowns the same color as the bar), and the console themes 8-BIT GRAY,
+// 8-BIT RED, 16-BIT GRAY A and 16-BIT GRAY B (the hardware's plastic and
+// buttons, flat); every color can also be set on its own in
+// SETTINGS > INTERFACE.
 struct RetroUiPalette
 {
     uint32_t background;       // behind the game and the menu
@@ -257,9 +259,6 @@ void retro_ui_begin_window(int32_t scale);
 bool retro_ui_close_button();
 void retro_ui_end_window();
 
-// ImGui::Button, raised (the palette's button colors and edges) with its
-// label drawn shadowed (with the palette's shadows). Same return value. Use
-// inside the theme. _sized: a given size (0 = fit the label, like ImGui).
 // A scrolling list in a field-colored box (BeginChild / EndChild): sunken
 // in a theme whose buttons have a raised edge, no edge in a flat theme.
 // retro_ui_end_list() always goes with retro_ui_begin_list().
@@ -270,6 +269,9 @@ void retro_ui_end_list();
 // in a theme whose buttons have one; nothing in a flat theme.
 void retro_ui_raised_item_edge();
 
+// ImGui::Button, raised (the palette's button colors and edges) with its
+// label drawn shadowed (with the palette's shadows). Same return value. Use
+// inside the theme. _sized: a given size (0 = fit the label, like ImGui).
 bool retro_ui_button(const char* label);
 bool retro_ui_button_sized(const char* label, float width, float height);
 

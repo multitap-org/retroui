@@ -996,7 +996,6 @@ void retro_ui_layer_unclip()
 // Theme for windows and widgets
 // ---------------------------------------------------------------------------
 
-
 // A selected list entry: halfway between the highlight and the window, so
 // it can be told apart from the hovered one (the highlight) next to it.
 static uint32_t selected_color()
@@ -1102,9 +1101,6 @@ void retro_ui_pop_theme()
     ImGui::PopFont();
 }
 
-// The title bar as a gradient (title_top -> title_bottom), with the title
-// text drawn again on it (shadowed with the palette's shadows): ImGui's own
-// title bar is one flat color.
 // Page mode's header, where the title bar is: the screen's background, a
 // square at the left for the back arrow (retro_ui_close_button draws it),
 // then the title, as piccoletto's pages.
@@ -1122,6 +1118,9 @@ static void draw_page_header(ImGuiWindow* window)
     draw_list->PopClipRect();
 }
 
+// The title bar as a gradient (title_top -> title_bottom), with the title
+// text drawn again on it (shadowed with the palette's shadows): ImGui's own
+// title bar is one flat color.
 static void draw_title_bar()
 {
     ImGuiWindow* window = ImGui::GetCurrentWindow();
@@ -1202,9 +1201,7 @@ void retro_ui_end_window()
 }
 
 // ---------------------------------------------------------------------------
-// Combo with the font's arrow
-// ---------------------------------------------------------------------------
-// Checkbox with the font's check mark
+// Widgets
 // ---------------------------------------------------------------------------
 
 // The raised edge of a button or check box: light top/left, dark bottom/right.
@@ -1611,6 +1608,8 @@ void retro_ui_separator_text(const char* label)
     ImGui::PopStyleColor();
 }
 
+// ---------------------------------------------------------------------------
+// Combo with the font's arrow
 // ---------------------------------------------------------------------------
 
 bool retro_ui_begin_combo(const char* label, const char* preview)
