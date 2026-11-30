@@ -195,6 +195,11 @@ float pad_size(const PadFrame* frame, float dp);
 
 // --- pad_layout_parts.cpp: how a part looks ---------------------------------
 
+// The yellow of a lit part (and of what EDIT LAYOUT has picked): the same in
+// every theme, as in piccolo's pad picture. (A part drawn with a look takes the
+// theme's held color instead.)
+constexpr uint32_t PAD_PART_LIT = 0xFFFFDC50u;
+
 // A part's side left open (a d-pad arm's, toward the middle square, whose
 // outline it shares): no face and no outline on that line.
 enum class PadSide

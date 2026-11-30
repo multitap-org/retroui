@@ -26,9 +26,7 @@ bool pad_button(const TouchUi* ui, const PadFrame* frame, const char* id, float 
 
 // --- A part's look ----------------------------------------------------------
 
-// The yellow of a lit part: the same in every theme, as in piccolo's pad picture.
-// (Only without a look; with one the theme gives each kind's held color.)
-constexpr uint32_t PART_LIT      = 0xFFFFDC50u;
+// The text on a lit part (the yellow is PAD_PART_LIT, pad_layout.h).
 constexpr uint32_t PART_LIT_TEXT = 0xFF000000u;
 
 // A held part with a look: never fainter than this, so a press shows
@@ -238,7 +236,7 @@ void pad_part_draw_open(const TouchUi* ui, const PadPart* part, float x, float y
     uint32_t face = overlay ? palette->button_face : palette->field_face;
     uint32_t text = overlay ? palette->text_highlight : palette->field_text;
     uint32_t nub = overlay ? palette->field_face : palette->button_face;
-    uint32_t lit = PART_LIT;
+    uint32_t lit = PAD_PART_LIT;
     uint32_t lit_text = PART_LIT_TEXT;
     float face_alpha = alpha;
     float nub_alpha = alpha;

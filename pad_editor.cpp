@@ -10,7 +10,6 @@
 constexpr float SNAP_DP       = 8.0f;
 constexpr float SIZE_STEP     = 0.1f;
 constexpr float OPACITY_STEP  = 0.1f;
-constexpr uint32_t PICKED     = 0xFFFFDC50u;   // the lit yellow
 constexpr float HANDLE        = 4.0f;          // corner squares, retro pixels
 
 // Toolbar, in retro pixels.
@@ -140,12 +139,12 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
         height += 4.0f;
         if (group == editor->selected)
         {
-            touch_ui_outline(ui, x, y, width, height, 1.0f, PICKED);
+            touch_ui_outline(ui, x, y, width, height, 1.0f, PAD_PART_LIT);
             float half = HANDLE * 0.5f;
-            touch_ui_rect(ui, x - half, y - half, HANDLE, HANDLE, PICKED);
-            touch_ui_rect(ui, x + width - half, y - half, HANDLE, HANDLE, PICKED);
-            touch_ui_rect(ui, x - half, y + height - half, HANDLE, HANDLE, PICKED);
-            touch_ui_rect(ui, x + width - half, y + height - half, HANDLE, HANDLE, PICKED);
+            touch_ui_rect(ui, x - half, y - half, HANDLE, HANDLE, PAD_PART_LIT);
+            touch_ui_rect(ui, x + width - half, y - half, HANDLE, HANDLE, PAD_PART_LIT);
+            touch_ui_rect(ui, x - half, y + height - half, HANDLE, HANDLE, PAD_PART_LIT);
+            touch_ui_rect(ui, x + width - half, y + height - half, HANDLE, HANDLE, PAD_PART_LIT);
         }
         else
         {
@@ -173,7 +172,7 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
     float y = bar_y + BAR_PADDING;
     touch_ui_text(ui, x, y, "EDIT LAYOUT", palette->text_highlight, TouchText::normal);
     const char* group_name = pad_group_label(editor->selected);
-    touch_ui_text(ui, x + inner - touch_ui_text_width(ui, group_name, TouchText::normal), y, group_name, PICKED,
+    touch_ui_text(ui, x + inner - touch_ui_text_width(ui, group_name, TouchText::normal), y, group_name, PAD_PART_LIT,
                   TouchText::normal);
     y += BAR_TITLE + BAR_GAP;
 
