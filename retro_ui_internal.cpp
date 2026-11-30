@@ -1,8 +1,11 @@
 // What the library's own files share: the pixel font pushed at a block, the
-// sampler switch, the bevel and the window's drop shadow. The rest of the
-// retro_ui_*.cpp files are listed in retro_ui.h.
+// sampler switch, the bevel, the window's drop shadow, a click in a rectangle
+// and "label###id". The rest of the retro_ui_*.cpp files are listed in
+// retro_ui.h.
 
 #include "retro_ui.h"
+
+#include <cstdio>
 
 #include "imgui.h"
 #include "imgui_internal.h"   // ImGuiWindow, the window list
@@ -84,4 +87,13 @@ bool retro_ui_internal_clicked_in(float x, float y, float width, float height)
     const ImGuiIO& io = ImGui::GetIO();
     return io.MouseClicked[0] && io.MousePos.x >= x && io.MousePos.x < x + width && io.MousePos.y >= y &&
            io.MousePos.y < y + height;
+}
+
+// --- ImGui labels -----------------------------------------------------------
+
+// "label###id": the text shown, and the id that keeps the item the same when
+// the text changes. `out` is cut short when they don't fit.
+void retro_ui_internal_label_with_id(char* out, size_t out_size, const char* label, const char* id)
+{
+    std::snprintf(out, out_size, "%s###%s", label, id);
 }

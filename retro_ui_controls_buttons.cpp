@@ -11,13 +11,14 @@
 #include "imgui_internal.h"   // BringWindowToDisplayFront
 
 #include "retro_ui.h"
+#include "retro_ui_internal.h"
 
 // --- Id and move buttons ----------------------------------------------------
 
 bool retro_ui_id_button(const char* id, const char* label)
 {
     char imgui_label[300] = {};
-    std::snprintf(imgui_label, sizeof(imgui_label), "%s###%s", label, id);
+    retro_ui_internal_label_with_id(imgui_label, sizeof(imgui_label), label, id);
     return retro_ui_button(imgui_label);
 }
 
@@ -51,7 +52,7 @@ int32_t retro_ui_equal_buttons(const RetroUiRowButton* buttons, uint32_t count, 
         char imgui_label[300] = {};
         if (buttons[i].id != nullptr)
         {
-            std::snprintf(imgui_label, sizeof(imgui_label), "%s###%s", buttons[i].label, buttons[i].id);
+            retro_ui_internal_label_with_id(imgui_label, sizeof(imgui_label), buttons[i].label, buttons[i].id);
         }
         else
         {

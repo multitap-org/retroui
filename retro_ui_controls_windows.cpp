@@ -11,6 +11,7 @@
 #include "imgui_internal.h"   // BringWindowToDisplayFront
 
 #include "retro_ui.h"
+#include "retro_ui_internal.h"
 
 // --- Windows ----------------------------------------------------------------
 
@@ -86,7 +87,7 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         ImGui::SetNextWindowFocus();
     }
     char title[300] = {};
-    std::snprintf(title, sizeof(title), "%s###%s", window->title != nullptr ? window->title : "", window->id);
+    retro_ui_internal_label_with_id(title, sizeof(title), window->title != nullptr ? window->title : "", window->id);
     bool visible = ImGui::Begin(title, nullptr, flags);
     if (page)
     {
@@ -149,7 +150,7 @@ void retro_ui_window_chrome(float* width, float* height)
 bool retro_ui_section_header(const char* id, const char* label, bool open_at_first)
 {
     char imgui_label[300] = {};
-    std::snprintf(imgui_label, sizeof(imgui_label), "%s###%s", label, id);
+    retro_ui_internal_label_with_id(imgui_label, sizeof(imgui_label), label, id);
     return retro_ui_collapsing_header(imgui_label, open_at_first ? ImGuiTreeNodeFlags_DefaultOpen : 0);
 }
 
@@ -212,7 +213,7 @@ void retro_ui_end_tabs()
 bool retro_ui_begin_tab(const char* id, const char* label, bool select)
 {
     char imgui_label[300] = {};
-    std::snprintf(imgui_label, sizeof(imgui_label), "%s###%s", label, id);
+    retro_ui_internal_label_with_id(imgui_label, sizeof(imgui_label), label, id);
     if (g_tab_bar_depth > 0 && g_tab_bar_depth <= TAB_BAR_DEPTH_MAX)
     {
         TabBarLayout* layout = &g_tab_bars[g_tab_bar_depth - 1];
@@ -290,7 +291,7 @@ void retro_ui_end_scroll_area()
 bool retro_ui_begin_modal(const RetroUiModal* modal, bool open)
 {
     char title[300] = {};
-    std::snprintf(title, sizeof(title), "%s###%s", modal->title != nullptr ? modal->title : "", modal->id);
+    retro_ui_internal_label_with_id(title, sizeof(title), modal->title != nullptr ? modal->title : "", modal->id);
     if (open && !ImGui::IsPopupOpen(title))
     {
         ImGui::OpenPopup(title);

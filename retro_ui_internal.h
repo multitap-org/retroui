@@ -3,6 +3,7 @@
 // What the library's own files share (retro_ui_internal.cpp and the constants
 // below). Private: never included by a frontend.
 
+#include <cstddef>
 #include <cstdint>
 
 #include "imgui.h"
@@ -29,3 +30,6 @@ void retro_ui_internal_push_theme_colors();
 
 // retro_ui_internal.cpp: Clicks
 bool retro_ui_internal_clicked_in(float x, float y, float width, float height);
+
+// retro_ui_internal.cpp: ImGui labels
+void retro_ui_internal_label_with_id(char* out, size_t out_size, const char* label, const char* id);
