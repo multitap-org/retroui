@@ -354,8 +354,8 @@ static void draw_pager(ImDrawList* draw_list, const ContinueViewShelf* shelf, fl
     }
     const RetroUiPalette* palette = retro_ui_palette();
     float text_height = std::ceil(font);
-    const char* left = "\xE2\x97\x80";    // U+25C0
-    const char* right = "\xE2\x96\xB6";   // U+25B6
+    const char* left = PIXEL_FONT_UTF8_ARROW_LEFT;
+    const char* right = PIXEL_FONT_UTF8_ARROW_RIGHT;
     char count[32] = {};
     std::snprintf(count, sizeof(count), "%u/%u", shelf->page + 1, shelf->page_count);
     ImFont* imfont = ImGui::GetFont();

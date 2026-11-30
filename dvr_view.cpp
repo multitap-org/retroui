@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "imgui.h"
+#include "pixel_font_imgui.h"
 #include "retro_ui.h"
 #include "retro_ui_internal.h"
 
@@ -270,7 +271,7 @@ static void draw_track(const DvrView* view, float y, float width, float block, c
     retro_ui_layer_rect(x - block, cursor_y - 4.0f * block, 3.0f * block, 9.0f * block, palette->section);
     if (view->playing)
     {
-        retro_ui_layer_text(x - 2.0f * block, cursor_y - 13.0f * block, "\xE2\x96\xB6", palette->section);   // ▶
+        retro_ui_layer_text(x - 2.0f * block, cursor_y - 13.0f * block, PIXEL_FONT_UTF8_ARROW_RIGHT, palette->section);
     }
 }
 

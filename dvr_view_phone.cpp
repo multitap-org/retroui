@@ -8,6 +8,7 @@
 #include <cstdio>
 
 #include "imgui.h"
+#include "pixel_font_imgui.h"
 #include "retro_ui.h"
 #include "touch_ui.h"
 
@@ -305,8 +306,8 @@ void dvr_view_draw_phone(const DvrView* view, RetroUiFont* pixel_font, int32_t s
     ui.palette = *retro_ui_palette();
     float width = touch_ui_width(&ui);
     float height = touch_ui_height(&ui);
-    const char* back_arrow = "\xE2\x97\x80";      // ◀
-    const char* forward_arrow = "\xE2\x96\xB6";   // ▶
+    const char* back_arrow = PIXEL_FONT_UTF8_ARROW_LEFT;
+    const char* forward_arrow = PIXEL_FONT_UTF8_ARROW_RIGHT;
 
     touch_ui_begin_overlay(&ui, "##dvr_phone");
     if (areas->upright)
