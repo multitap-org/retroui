@@ -10,6 +10,17 @@
 #include "retro_ui.h"
 #include "touch_ui.h"
 
+// The answer time is up: REVERT happens by itself (a clock that went back
+// does not count).
+static bool timed_out(uint64_t asked_ms, uint64_t now_ms)
+{
+    return now_ms >= asked_ms && now_ms - asked_ms >= SHADER_CHECK_ANSWER_MS;
+}
+
+// ---------------------------------------------------------------------------
+// The window (desktop)
+// ---------------------------------------------------------------------------
+
 ShaderCheckChoice shader_check_view_draw_window(ImFont* pixel_font, int32_t scale, const ShaderCheckText* text,
                                                 const char* preset, double measured_fps, double target_fps,
                                                 uint64_t asked_ms, uint64_t now_ms)
@@ -61,8 +72,7 @@ ShaderCheckChoice shader_check_view_draw_window(ImFont* pixel_font, int32_t scal
             choice = ShaderCheckChoice::keep;
         }
         ImGui::SameLine();
-        if (retro_ui_countdown_button(text->revert, seconds, "revert") ||
-            (now_ms >= asked_ms && now_ms - asked_ms >= SHADER_CHECK_ANSWER_MS))
+        if (retro_ui_countdown_button(text->revert, seconds, "revert") || timed_out(asked_ms, now_ms))
         {
             choice = ShaderCheckChoice::revert;
         }
@@ -162,7 +172,7 @@ ShaderCheckChoice shader_check_view_draw_sheet(const TouchUi* ui, const ShaderCh
     std::snprintf(revert, sizeof(revert), text->revert, seconds);
     if (touch_ui_button(ui, "##shader_check_revert", text_x + inner - half, text_y, half, SHEET_BUTTON, revert,
                         TouchButton::primary, TouchText::normal) ||
-        (now_ms >= asked_ms && now_ms - asked_ms >= SHADER_CHECK_ANSWER_MS))
+        timed_out(asked_ms, now_ms))
     {
         choice = ShaderCheckChoice::revert;
     }
