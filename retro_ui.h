@@ -202,7 +202,7 @@ bool retro_ui_page_upright();
 void retro_ui_set_page_request(int delta);
 int  retro_ui_tab_switch(int current, int count);
 
-// --- retro_ui_menu_bar.cpp: the menu bar and the status line ----------------
+// --- retro_ui_menu_bar.cpp: the menu bar ----------------
 
 // A menu on the bar: its title and its items. Picking an item makes the bar
 // return that item's id (the frontend's own action numbers, >= 0); an item
@@ -239,12 +239,6 @@ int32_t retro_ui_menu_bar(RetroUiFont* pixel_font, int32_t scale, const RetroUiM
 // The menu bar's height in window pixels at `scale` (what's below it is the
 // screen's free area).
 float retro_ui_menu_bar_height(int32_t scale);
-
-// One line of text at the bottom left of the window, behind other windows, in
-// the pixel font with a drop shadow.
-void retro_ui_status_line(RetroUiFont* pixel_font, int32_t scale, const char* text);
-// The same, starting `left` retro pixels from the left (past the ports' tabs).
-void retro_ui_status_line_from(RetroUiFont* pixel_font, int32_t scale, const char* text, float left);
 
 // --- retro_ui_layer.cpp: layers over the game -------------------------------
 

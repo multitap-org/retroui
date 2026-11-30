@@ -1,5 +1,5 @@
-// The menu bar and its dropdowns, and the status line at the bottom. The other
-// parts of the UI are listed in retro_ui.h.
+// The menu bar and its dropdowns. The other parts of the UI are listed in
+// retro_ui.h.
 
 #include "retro_ui.h"
 
@@ -234,34 +234,4 @@ int32_t retro_ui_menu_bar(ImFont* pixel_font, int32_t scale, const RetroUiMenu* 
     ImGui::PopStyleVar(8);
     ImGui::PopFont();
     return picked;
-}
-
-// --- The status line --------------------------------------------------------
-
-void retro_ui_status_line_from(ImFont* pixel_font, int32_t scale, const char* text, float left)
-{
-    float block = static_cast<float>(scale);
-    const ImGuiIO& io = ImGui::GetIO();
-
-    // A transparent, input-less window over the whole screen, kept behind every
-    // other window, just to have somewhere to draw.
-    ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
-    ImGui::SetNextWindowSize(io.DisplaySize);
-    ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoBackground |
-                             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus |
-                             ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
-    ImGui::Begin("##retro_status", nullptr, flags);
-    retro_ui_internal_push_pixel_font(pixel_font, block);
-    retro_ui_internal_use_nearest_sampler();
-    // `left` retro pixels from the left, 4 from the bottom (line = 7, glyph starts 1 down).
-    ImVec2 position = ImVec2(left * block, io.DisplaySize.y - (4.0f + 6.0f) * block);
-    draw_label(ImGui::GetWindowDrawList(), position, text, false);
-    retro_ui_internal_use_linear_sampler();
-    ImGui::PopFont();
-    ImGui::End();
-}
-
-void retro_ui_status_line(ImFont* pixel_font, int32_t scale, const char* text)
-{
-    retro_ui_status_line_from(pixel_font, scale, text, 4.0f);
 }
