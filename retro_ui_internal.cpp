@@ -75,3 +75,13 @@ void retro_ui_internal_draw_window_shadow(float block)
     draw_list->AddRectFilled(ImVec2(min.x + offset, max.y), ImVec2(max.x, max.y + offset), color);
     draw_list->PopClipRect();
 }
+
+// --- Clicks -----------------------------------------------------------------
+
+// The mouse was clicked this frame inside the rectangle (window pixels).
+bool retro_ui_internal_clicked_in(float x, float y, float width, float height)
+{
+    const ImGuiIO& io = ImGui::GetIO();
+    return io.MouseClicked[0] && io.MousePos.x >= x && io.MousePos.x < x + width && io.MousePos.y >= y &&
+           io.MousePos.y < y + height;
+}

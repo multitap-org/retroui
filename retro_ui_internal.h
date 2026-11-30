@@ -26,3 +26,6 @@ void retro_ui_internal_draw_window_shadow(float block);
 
 // retro_ui_palette.cpp: The palette as ImGui's colors
 void retro_ui_internal_push_theme_colors();
+
+// retro_ui_internal.cpp: Clicks
+bool retro_ui_internal_clicked_in(float x, float y, float width, float height);

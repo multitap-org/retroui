@@ -7,6 +7,7 @@
 #include "pixel_font_imgui.h"
 #include "port_indicators.h"
 #include "retro_ui.h"
+#include "retro_ui_internal.h"
 
 // ---------------------------------------------------------------------------
 // Layout, in retro pixels
@@ -436,13 +437,6 @@ void ports_view_draw_tabs(PortsView* view, ImFont* pixel_font, int32_t scale, co
 // Board
 // ---------------------------------------------------------------------------
 
-static bool clicked_in(float x, float y, float width, float height)
-{
-    const ImGuiIO& io = ImGui::GetIO();
-    return io.MouseClicked[0] && io.MousePos.x >= x && io.MousePos.x < x + width && io.MousePos.y >= y &&
-           io.MousePos.y < y + height;
-}
-
 void ports_view_open_board(PortsView* view)
 {
     view->board_rise = 0.0f;
@@ -558,8 +552,8 @@ static void draw_rows(PortsView* view, const PortsViewText* text, float x, float
             float chip_x = line_x + static_cast<float>(i % ROW_CHIPS) * (chip_width + gap);
             float this_y = chip_y + static_cast<float>(i / ROW_CHIPS) * (view->chip_height + GAP) * block;
             draw_chip(view, chip, text, chip_x, this_y, chip_width, block, has_pick && !view->done_focus && chip->key == view->picked);
-            if (!chip->gone && clicked_in(chip_x, this_y, chip_width, view->chip_height * block) &&
-                clicked_in(x, y, width, height))
+            if (!chip->gone && retro_ui_internal_clicked_in(chip_x, this_y, chip_width, view->chip_height * block) &&
+                retro_ui_internal_clicked_in(x, y, width, height))
             {
                 bool same = has_pick && chip->key == view->picked;
                 view->has_pick = !same;
@@ -568,7 +562,7 @@ static void draw_rows(PortsView* view, const PortsViewText* text, float x, float
                 chip_clicked = true;
             }
         }
-        if (!chip_clicked && target && clicked_in(x, row_y, width, card) && clicked_in(x, y, width, height))
+        if (!chip_clicked && target && retro_ui_internal_clicked_in(x, row_y, width, card) && retro_ui_internal_clicked_in(x, y, width, height))
         {
             input->move = true;
             input->key = view->picked;
@@ -645,7 +639,7 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     }
     retro_ui_layer_text(done_x + std::floor((done_width - retro_ui_layer_text_width(text->done)) * 0.5f),
                         header_y + text_offset - block, text->done, palette->text_highlight);
-    input->done = clicked_in(done_x, header_y, done_width, header_height);
+    input->done = retro_ui_internal_clicked_in(done_x, header_y, done_width, header_height);
     float hint_y = header_y + header_height + gap;
     float hint_height = BOARD_HINT * block;
     retro_ui_layer_rect(margin, hint_y, inner_width, hint_height, retro_ui_color_set_alpha(palette->panel_dark, CARD_ALPHA));
@@ -729,7 +723,7 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
         {
             const PortsViewChip* chip = &column->chips[i];
             draw_chip(view, chip, text, line_x, chip_y, chip_width, block, has_pick && !view->done_focus && chip->key == view->picked);
-            if (!chip->gone && clicked_in(line_x, chip_y, chip_width, view->chip_height * block))
+            if (!chip->gone && retro_ui_internal_clicked_in(line_x, chip_y, chip_width, view->chip_height * block))
             {
                 // A click picks it; another click on it puts it down.
                 bool same = has_pick && chip->key == view->picked;
@@ -740,7 +734,7 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
             }
             chip_y += (view->chip_height + GAP) * block;
         }
-        if (!chip_clicked && has_pick && port != picked_port && clicked_in(x, content_y, column_width, content_height))
+        if (!chip_clicked && has_pick && port != picked_port && retro_ui_internal_clicked_in(x, content_y, column_width, content_height))
         {
             input->move = true;
             input->key = view->picked;

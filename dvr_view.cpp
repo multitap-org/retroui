@@ -4,6 +4,7 @@
 
 #include "imgui.h"
 #include "retro_ui.h"
+#include "retro_ui_internal.h"
 
 // Sizes in retro pixels (times `scale` window pixels).
 constexpr float MARGIN      = 4.0f;    // from the screen's sides
@@ -37,14 +38,6 @@ constexpr uint32_t BUMP_STEPS = 5;
 constexpr uint32_t BUMP_RED   = 0xFF4F5AFFu;
 constexpr uint32_t BUMP_WHITE = 0xFFFFFFFFu;
 constexpr float    BUMP_PUSH[BUMP_STEPS] = {3.0f, 2.0f, -1.0f, 0.0f, 0.0f};
-
-
-static bool clicked_in(float x, float y, float width, float height)
-{
-    const ImGuiIO& io = ImGui::GetIO();
-    return io.MouseClicked[0] && io.MousePos.x >= x && io.MousePos.x < x + width && io.MousePos.y >= y &&
-           io.MousePos.y < y + height;
-}
 
 // A chip: its face, its bottom rows darker, the text centred in what's
 // above the lip. Returns its width (window pixels).
@@ -105,7 +98,7 @@ static void draw_header(const DvrViewText* text, float top, float width, float b
         float exit_x = right - exit_w;
         draw_chip(exit_x, y + block, CHIP * block, CHIP_PAD, text->exit, palette->button_face, palette->button_text,
                   block);
-        if (clicked_in(exit_x, y + block, exit_w, CHIP * block))
+        if (retro_ui_internal_clicked_in(exit_x, y + block, exit_w, CHIP * block))
         {
             input->action = DvrViewAction::back_to_now;
         }
@@ -201,7 +194,7 @@ static void draw_thumbs(const DvrView* view, float top, float width, float block
             retro_ui_layer_text(x + std::floor((w - label_w) * 0.5f / block) * block, *label_y, thumb->label,
                                 big ? palette->text_highlight : palette->text_disabled);
         }
-        if (clicked_in(x, y, w, h))
+        if (retro_ui_internal_clicked_in(x, y, w, h))
         {
             input->clicked = static_cast<int32_t>(i);
         }
@@ -301,7 +294,7 @@ static void draw_hints(const DvrView* view, float y, float width, float block, D
             float w = draw_chip(x, y, BUTTON * block, BUTTON_PAD, hint->label,
                                 hint->lit ? palette->highlight : palette->button_face,
                                 hint->lit ? palette->text_highlight : palette->button_text, block);
-            if (clicked_in(x, y, w, BUTTON * block))
+            if (retro_ui_internal_clicked_in(x, y, w, BUTTON * block))
             {
                 input->action = hint->action;
             }
@@ -330,7 +323,7 @@ static void draw_hints(const DvrView* view, float y, float width, float block, D
         x += 4.0f * block;
         retro_ui_layer_text(x, chip_y + block, hint->label, hint->lit ? palette->text_highlight : palette->text);
         x += std::floor(retro_ui_layer_text_width(hint->label));
-        if (clicked_in(start, chip_y, x - start, CHIP * block))
+        if (retro_ui_internal_clicked_in(start, chip_y, x - start, CHIP * block))
         {
             input->action = hint->action;
         }
