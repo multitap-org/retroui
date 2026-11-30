@@ -5,6 +5,7 @@
 
 #include "retro_ui.h"
 
+#include <cmath>
 #include <cstdio>
 
 #include "imgui.h"
@@ -96,4 +97,16 @@ bool retro_ui_internal_clicked_in(float x, float y, float width, float height)
 void retro_ui_internal_label_with_id(char* out, size_t out_size, const char* label, const char* id)
 {
     std::snprintf(out, out_size, "%s###%s", label, id);
+}
+
+// --- Equal columns ----------------------------------------------------------
+
+// Column `index` of `count` that split `total` with `gap` between them: whole
+// pixels, and the last one takes what rounding left, so the row ends exactly
+// at `total`.
+float retro_ui_internal_equal_column(float total, float gap, uint32_t count, uint32_t index)
+{
+    float gaps = gap * static_cast<float>(count - 1);
+    float column = std::floor((total - gaps) / static_cast<float>(count));
+    return index + 1 < count ? column : total - gaps - column * static_cast<float>(count - 1);
 }

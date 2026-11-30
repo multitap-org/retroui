@@ -36,10 +36,9 @@ int32_t retro_ui_equal_buttons(const RetroUiRowButton* buttons, uint32_t count, 
         return -1;
     }
     float row = width > 0.0f ? width : ImGui::GetContentRegionAvail().x;
-    float gaps = retro_ui_item_spacing() * static_cast<float>(count - 1);
     // Whole pixels; the last column takes what rounding left, so the row
     // ends exactly at `width` (rows of other counts end there too).
-    float column = std::floor((row - gaps) / static_cast<float>(count));
+    float gap = retro_ui_item_spacing();
     int32_t pressed = -1;
     for (uint32_t i = 0; i < count; i++)
     {
@@ -47,7 +46,7 @@ int32_t retro_ui_equal_buttons(const RetroUiRowButton* buttons, uint32_t count, 
         {
             ImGui::SameLine();
         }
-        float this_width = i + 1 < count ? column : row - gaps - column * static_cast<float>(count - 1);
+        float this_width = retro_ui_internal_equal_column(row, gap, count, i);
         retro_ui_begin_disabled(!buttons[i].enabled);
         char imgui_label[300] = {};
         if (buttons[i].id != nullptr)

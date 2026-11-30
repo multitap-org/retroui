@@ -223,11 +223,8 @@ bool retro_ui_begin_tab(const char* id, const char* label, bool select)
         {
             // Whole pixels; the last tab takes what rounding left, so the bar
             // ends exactly at its right edge.
-            float gaps = ImGui::GetStyle().ItemInnerSpacing.x * static_cast<float>(layout->count - 1);
-            float column = std::floor((layout->width - gaps) / static_cast<float>(layout->count));
-            float this_width = index + 1 < layout->count
-                                   ? column
-                                   : layout->width - gaps - column * static_cast<float>(layout->count - 1);
+            float this_width =
+                retro_ui_internal_equal_column(layout->width, ImGui::GetStyle().ItemInnerSpacing.x, layout->count, index);
             ImGui::SetNextItemWidth(this_width > 1.0f ? this_width : 1.0f);
         }
     }

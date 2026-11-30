@@ -33,3 +33,6 @@ bool retro_ui_internal_clicked_in(float x, float y, float width, float height);
 
 // retro_ui_internal.cpp: ImGui labels
 void retro_ui_internal_label_with_id(char* out, size_t out_size, const char* label, const char* id);
+
+// retro_ui_internal.cpp: Equal columns
+float retro_ui_internal_equal_column(float total, float gap, uint32_t count, uint32_t index);

@@ -11,6 +11,7 @@
 #include "imgui_internal.h"   // ImGuiWindow, the window list
 
 #include "pixel_font_imgui.h"
+#include "retro_ui_internal.h"
 
 // --- Raised edges and the pixel ---------------------------------------------
 
@@ -161,11 +162,6 @@ static bool choice_buttons(const char* id, const char* const* labels, uint32_t c
     float block = retro_pixel();
     bool changed = false;
     float gap = width > 0.0f ? ImGui::GetStyle().ItemSpacing.x : block;
-    float column = 0.0f;
-    if (width > 0.0f && count > 0)
-    {
-        column = std::floor((width - gap * static_cast<float>(count - 1)) / static_cast<float>(count));
-    }
     ImGui::PushID(id);
     for (uint32_t i = 0; i < count; i++)
     {
@@ -177,8 +173,7 @@ static bool choice_buttons(const char* id, const char* const* labels, uint32_t c
         if (width > 0.0f)
         {
             // Whole pixels; the last takes what rounding left, so the row ends at `width`.
-            size.x = i + 1 < count ? column : width - gap * static_cast<float>(count - 1) -
-                                                  column * static_cast<float>(count - 1);
+            size.x = retro_ui_internal_equal_column(width, gap, count, i);
         }
         ImGui::PushID(static_cast<int>(i));
         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
