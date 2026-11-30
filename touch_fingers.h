@@ -39,6 +39,3 @@ void touch_fingers_event(TouchFingers* fingers, const SDL_Event* event, float di
 
 // After the frame is drawn: drops the lifted fingers, clears `began` and `presses`.
 void touch_fingers_end_frame(TouchFingers* fingers);
-
-// The fingers down now (lifted ones not counted).
-int32_t touch_fingers_down(const TouchFingers* fingers);

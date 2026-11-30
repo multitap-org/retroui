@@ -189,8 +189,3 @@ void pad_picture_draw_floating(const InputLayout* layout, InputMapControl lit, b
                   static_cast<float>(static_cast<int>(io.DisplaySize.y - 46.0f * unit - margin)));
     draw_pad(ImGui::GetForegroundDrawList(), origin, layout, view_for(lit), lit, minus, unit, 0.8f);
 }
-
-void pad_picture_draw(const InputLayout* layout, InputMapControl lit, bool minus, float unit)
-{
-    pad_picture_draw_view(layout, view_for(lit), lit, minus, unit);
-}

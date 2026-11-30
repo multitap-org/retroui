@@ -1326,13 +1326,6 @@ void retro_ui_text_wrapped(const char* text)
     ImGui::PopTextWrapPos();
 }
 
-void retro_ui_text_wrapped_at(const char* text, float wrap_x)
-{
-    ImGui::PushTextWrapPos(wrap_x);
-    ImGui::TextUnformatted(text);
-    ImGui::PopTextWrapPos();
-}
-
 void retro_ui_dim_text_wrapped_at(const char* text, float wrap_x)
 {
     ImGui::PushTextWrapPos(wrap_x);
@@ -1392,11 +1385,6 @@ void retro_ui_same_line()
 void retro_ui_same_line_at(float x)
 {
     ImGui::SameLine(x);
-}
-
-void retro_ui_same_line_gap(float gap)
-{
-    ImGui::SameLine(0.0f, gap);
 }
 
 void retro_ui_set_cursor_x(float x)

@@ -415,9 +415,8 @@ void retro_ui_end_group();
 void retro_ui_text(const char* text);
 void retro_ui_text_format(const char* format, ...) RETRO_UI_PRINTF(1, 2);   // printf-style
 void retro_ui_text_wrapped(const char* text);              // wraps at the window's edge
-// Wraps `wrap_x` from the window's left edge (0: at the window's edge), in
-// the text color or greyed out: a paragraph kept narrower than the window.
-void retro_ui_text_wrapped_at(const char* text, float wrap_x);
+// Greyed out, wrapped `wrap_x` from the window's left edge (0: at the
+// window's edge): a paragraph kept narrower than the window.
 void retro_ui_dim_text_wrapped_at(const char* text, float wrap_x);
 void retro_ui_text_colored(uint32_t argb, const char* text);
 void retro_ui_label(const char* text);                     // lined up with the controls beside it
@@ -429,7 +428,6 @@ void retro_ui_label_fit(const char* text, float width);
 
 void retro_ui_same_line();              // the next item goes on this line
 void retro_ui_same_line_at(float x);    // ...starting `x` from the window's left edge (a column)
-void retro_ui_same_line_gap(float gap); // ...`gap` after the last item (set apart from it)
 void retro_ui_set_cursor_x(float x);    // the next item starts `x` from the window's left edge
                                         // (on the line it's on: centered in a column, say)
 void retro_ui_down_to(float y);         // the next item starts at least `y` down from the window's top

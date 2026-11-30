@@ -106,13 +106,3 @@ void touch_fingers_end_frame(TouchFingers* fingers)
     fingers->count = kept;
     fingers->presses = 0;
 }
-
-int32_t touch_fingers_down(const TouchFingers* fingers)
-{
-    int32_t down = 0;
-    for (int32_t i = 0; i < fingers->count; i++)
-    {
-        down += fingers->fingers[i].lifted ? 0 : 1;
-    }
-    return down;
-}

@@ -1865,11 +1865,6 @@ void retro_ui_push_section_text()
     ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(attention()));
 }
 
-uint32_t retro_ui_attention_color()
-{
-    return retro_ui_color_imgui(attention());
-}
-
 void retro_ui_pop_section_text()
 {
     ImGui::PopStyleColor();

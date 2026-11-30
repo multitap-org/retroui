@@ -61,9 +61,8 @@ enum class PadGroup
 };
 constexpr int32_t PAD_GROUP_COUNT = static_cast<int32_t>(PadGroup::count);
 
-// "D-PAD" etc. (shown while editing) and "dpad" etc. (the settings keys).
+// "D-PAD" etc. (shown while editing).
 const char* pad_group_label(PadGroup group);
-const char* pad_group_key(PadGroup group);
 
 struct PadPart
 {
@@ -219,18 +218,6 @@ float pad_size(const PadFrame* frame, float dp);
 // are set for this frame.
 void pad_layout_draw(const TouchUi* ui, const PadFrame* frame, PadLayout* layout);
 
-// One part at screen position (retro pixels), at `alpha`; `held` lit;
-// `overlay`: in the button color (over a picture) instead of the field color
-// (on the pad's body). A stick's nub is drawn at (stick_x, stick_y), -1..1
-// from the middle. With `look`: the theme's pad colors for the part's kind at
-// its opacities instead (alpha and overlay unused), each part outlined. The
-// kind comes from part->group (d-pad, face: by its RetroPad button, shoulders,
-// center), part->kind (stick, action, menu); see pad_layout_color_group for a
-// six-face style's L / R.
-
-void pad_part_draw(const TouchUi* ui, const PadPart* part, float x, float y, float width, float height, float alpha, bool held,
-                   bool overlay, float stick_x, float stick_y, const PadLook* look = nullptr);
-
 // A part's side left open (a d-pad arm's, toward the middle square, whose
 // outline it shares): no face and no outline on that line.
 enum class PadSide
@@ -242,7 +229,14 @@ enum class PadSide
     right,
 };
 
-// pad_part_draw with a side open (see PadSide).
+// One part at screen position (retro pixels), at `alpha`; `held` lit;
+// `overlay`: in the button color (over a picture) instead of the field color
+// (on the pad's body). A stick's nub is drawn at (stick_x, stick_y), -1..1
+// from the middle. With `look`: the theme's pad colors for the part's kind at
+// its opacities instead (alpha and overlay unused), each part outlined. The
+// kind comes from part->group (d-pad, face: by its RetroPad button, shoulders,
+// center), part->kind (stick, action, menu); see pad_layout_color_group for a
+// six-face style's L / R. `open`: a side left open (see PadSide).
 void pad_part_draw_open(const TouchUi* ui, const PadPart* part, float x, float y, float width, float height, float alpha,
                         bool held, bool overlay, float stick_x, float stick_y, const PadLook* look, PadSide open);
 
@@ -265,8 +259,4 @@ void pad_block(const TouchUi* ui, const PadFrame* frame, float x, float y, float
 // A button in reference dp (touch_ui_button with the frame applied).
 bool pad_button(const TouchUi* ui, const PadFrame* frame, const char* id, float x, float y, float width, float height,
                 const char* label, TouchButton style, TouchText size);
-
-// Text at reference dp (x, y); `centered`: x is the middle.
-void pad_text(const TouchUi* ui, const PadFrame* frame, float x, float y, const char* text, uint32_t argb, TouchText size,
-              bool centered);
 

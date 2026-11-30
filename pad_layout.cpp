@@ -29,11 +29,6 @@ const char* pad_group_label(PadGroup group)
     return GROUP_LABELS[static_cast<int32_t>(group)];
 }
 
-const char* pad_group_key(PadGroup group)
-{
-    return GROUP_KEYS[static_cast<int32_t>(group)];
-}
-
 void pad_layout_reset(PadLayout* layout)
 {
     for (int32_t g = 0; g < PAD_GROUP_COUNT; g++)
@@ -304,17 +299,6 @@ bool pad_button(const TouchUi* ui, const PadFrame* frame, const char* id, float 
                            style, size);
 }
 
-void pad_text(const TouchUi* ui, const PadFrame* frame, float x, float y, const char* text, uint32_t argb, TouchText size,
-              bool centered)
-{
-    float left = pad_x(frame, x);
-    if (centered)
-    {
-        left -= touch_ui_text_width(ui, text, size) * 0.5f;
-    }
-    touch_ui_text(ui, std::floor(left), pad_y(frame, y), text, argb, size);
-}
-
 // A held part with a look: never fainter than this, so a press shows
 // even on a see-through pad.
 constexpr float LIT_ALPHA_MIN = 0.6f;
@@ -504,7 +488,7 @@ void pad_layout_part_screen_rect(const TouchUi* ui, const PadFrame* frame, const
     }
     // Any other part: its edges on the window's pixels, grown by a pixel
     // where its label (or a stick's nub, centered the same way in
-    // pad_part_draw) wouldn't sit exactly in the middle.
+    // pad_part_draw_open) wouldn't sit exactly in the middle.
     float left = window_pixels(ui, pad_x(frame, rx));
     float top = window_pixels(ui, pad_y(frame, ry));
     float w = window_pixels(ui, pad_x(frame, rx + rw)) - left;
@@ -518,12 +502,6 @@ void pad_layout_part_screen_rect(const TouchUi* ui, const PadFrame* frame, const
     *y = retro_pixels(ui, top);
     *width = retro_pixels(ui, w);
     *height = retro_pixels(ui, h);
-}
-
-void pad_part_draw(const TouchUi* ui, const PadPart* part, float x, float y, float width, float height, float alpha, bool held,
-                   bool overlay, float stick_x, float stick_y, const PadLook* look)
-{
-    pad_part_draw_open(ui, part, x, y, width, height, alpha, held, overlay, stick_x, stick_y, look, PadSide::none);
 }
 
 void pad_part_draw_open(const TouchUi* ui, const PadPart* part, float x, float y, float width, float height, float alpha,
@@ -615,7 +593,7 @@ void pad_part_draw_open(const TouchUi* ui, const PadPart* part, float x, float y
 
 // A held stick's position, -1..1 on each axis: where its finger is from the
 // block's middle, full tilt at the edge the nub can reach (40% of the block,
-// see pad_part_draw) and kept there when the finger goes past it.
+// see pad_part_draw_open) and kept there when the finger goes past it.
 static float stick_axis(float finger, float start, float size)
 {
     float travel = size * 0.3f;   // (size - the nub's 40%) / 2

@@ -17,8 +17,6 @@ enum class PadView
 // At the cursor, centered, 100 x 46 units big. `layout` nullptr = every part;
 // `lit` count = none; `minus`: a lit stick is pushed left / up (else right / down).
 // A lit paddle shows the back; a lit L4 / R4, the extra shoulders.
-void pad_picture_draw(const InputLayout* layout, InputMapControl lit, bool minus, float unit);
-
 void pad_picture_draw_view(const InputLayout* layout, PadView view, InputMapControl lit, bool minus, float unit);
 
 // Over everything, in the screen's bottom right corner (no window, no
