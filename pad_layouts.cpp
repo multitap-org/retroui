@@ -45,6 +45,7 @@ static const PadPart GAMEPAD_PORTRAIT[] = {
     {"##lstick", "", 48, 652, 112, 112, STICK, NORMAL, LSTICK},
     {"##rstick", "", 230, 652, 112, 112, STICK, NORMAL, RSTICK},
 };
+constexpr int32_t GAMEPAD_PORTRAIT_COUNT = static_cast<int32_t>(sizeof(GAMEPAD_PORTRAIT) / sizeof(GAMEPAD_PORTRAIT[0]));
 
 // GAMEPAD and REMOTE PLAY, landscape (844 x 390 dp): the same layout for
 // both and for piccolo's touch pad (Andrés: one experience in both apps),
@@ -78,6 +79,7 @@ static const PadPart LANDSCAPE_PAD[] = {
     {"##start", "START", 450, 350, 76, 36, BUTTON, NORMAL, CENTER},
     {"##hotkey", "HOTKEY", 534, 350, 124, 36, ACTION, NORMAL, CENTER},
 };
+constexpr int32_t LANDSCAPE_PAD_COUNT = static_cast<int32_t>(sizeof(LANDSCAPE_PAD) / sizeof(LANDSCAPE_PAD[0]));
 
 // REMOTE PLAY, portrait, under the picture (390 x 420 dp: the controls of the
 // mockup's lower half, shrunk to whatever room the picture leaves). The whole
@@ -108,6 +110,7 @@ static const PadPart REMOTE_BELOW[] = {
     {"##lstick", "", 60, 312, 96, 96, STICK, NORMAL, LSTICK},
     {"##rstick", "", 234, 312, 96, 96, STICK, NORMAL, RSTICK},
 };
+constexpr int32_t REMOTE_BELOW_COUNT = static_cast<int32_t>(sizeof(REMOTE_BELOW) / sizeof(REMOTE_BELOW[0]));
 
 // REMOTE PLAY, portrait, over a tall picture (390 x 844 dp): the controls
 // over its lower half (the DS's bottom screen), small and see-through; the
@@ -133,6 +136,7 @@ static const PadPart REMOTE_OVERLAY_PORTRAIT[] = {
     {"##start", "START", 219, 806, 76, 32, BUTTON, NORMAL, CENTER},
     {"##hotkey", "HOTKEY", 155, 744, 80, 32, ACTION, NORMAL, CENTER},
 };
+constexpr int32_t REMOTE_OVERLAY_PORTRAIT_COUNT = static_cast<int32_t>(sizeof(REMOTE_OVERLAY_PORTRAIT) / sizeof(REMOTE_OVERLAY_PORTRAIT[0]));
 
 // MINIMAL (Andrés, 2026-11-27): only the controller's own buttons, where it
 // has them, bigger (mockups: piccolo-agents docs/mockups/pad-layouts). The
@@ -154,6 +158,7 @@ static const PadPart TWO_LANDSCAPE[] = {
     {"##menu", "", 402, 350, 40, 36, MENU, BIG, CENTER},
     {"##start", "START", 450, 350, 76, 36, BUTTON, NORMAL, CENTER},
 };
+constexpr int32_t TWO_LANDSCAPE_COUNT = static_cast<int32_t>(sizeof(TWO_LANDSCAPE) / sizeof(TWO_LANDSCAPE[0]));
 
 // NES / Game Boy, upright under the picture (390 x 420).
 static const PadPart TWO_BELOW[] = {
@@ -168,6 +173,7 @@ static const PadPart TWO_BELOW[] = {
     {"##menu", "", 175, 376, 40, 32, MENU, BIG, CENTER},
     {"##start", "START", 219, 376, 76, 32, BUTTON, NORMAL, CENTER},
 };
+constexpr int32_t TWO_BELOW_COUNT = static_cast<int32_t>(sizeof(TWO_BELOW) / sizeof(TWO_BELOW[0]));
 
 // Super Nintendo (PadMinimal::snes), sideways: L and R, the d-pad, X Y A B.
 static const PadPart SNES_LANDSCAPE[] = {
@@ -186,6 +192,7 @@ static const PadPart SNES_LANDSCAPE[] = {
     {"##menu", "", 402, 350, 40, 36, MENU, BIG, CENTER},
     {"##start", "START", 450, 350, 76, 36, BUTTON, NORMAL, CENTER},
 };
+constexpr int32_t SNES_LANDSCAPE_COUNT = static_cast<int32_t>(sizeof(SNES_LANDSCAPE) / sizeof(SNES_LANDSCAPE[0]));
 
 // Super Nintendo, upright under the picture (390 x 420).
 static const PadPart SNES_BELOW[] = {
@@ -204,8 +211,7 @@ static const PadPart SNES_BELOW[] = {
     {"##menu", "", 175, 376, 40, 32, MENU, BIG, CENTER},
     {"##start", "START", 219, 376, 76, 32, BUTTON, NORMAL, CENTER},
 };
-
-#define COUNT(table) static_cast<int32_t>(sizeof(table) / sizeof(table[0]))
+constexpr int32_t SNES_BELOW_COUNT = static_cast<int32_t>(sizeof(SNES_BELOW) / sizeof(SNES_BELOW[0]));
 
 static void define(PadLayouts* layouts, PadLayoutId id, const char* name, const PadPart* parts, int32_t count, float width,
                    float height, float alpha)
@@ -224,20 +230,20 @@ static void define(PadLayouts* layouts, PadLayoutId id, const char* name, const 
 void pad_layouts_init(PadLayouts* layouts)
 {
     define(layouts, PadLayoutId::gamepad_portrait, "gamepad_portrait", GAMEPAD_PORTRAIT,
-           static_cast<int32_t>(sizeof(GAMEPAD_PORTRAIT) / sizeof(GAMEPAD_PORTRAIT[0])), 390.0f, 844.0f, 1.0f);
+           GAMEPAD_PORTRAIT_COUNT, 390.0f, 844.0f, 1.0f);
     define(layouts, PadLayoutId::gamepad_landscape, "gamepad_landscape", LANDSCAPE_PAD,
-           static_cast<int32_t>(sizeof(LANDSCAPE_PAD) / sizeof(LANDSCAPE_PAD[0])), 844.0f, 390.0f, 1.0f);
+           LANDSCAPE_PAD_COUNT, 844.0f, 390.0f, 1.0f);
     define(layouts, PadLayoutId::remote_below, "remote_below", REMOTE_BELOW,
-           static_cast<int32_t>(sizeof(REMOTE_BELOW) / sizeof(REMOTE_BELOW[0])), 390.0f, 420.0f, 1.0f);
+           REMOTE_BELOW_COUNT, 390.0f, 420.0f, 1.0f);
     define(layouts, PadLayoutId::remote_overlay_portrait, "remote_overlay_portrait", REMOTE_OVERLAY_PORTRAIT,
-           static_cast<int32_t>(sizeof(REMOTE_OVERLAY_PORTRAIT) / sizeof(REMOTE_OVERLAY_PORTRAIT[0])), 390.0f, 844.0f, 0.2f);
+           REMOTE_OVERLAY_PORTRAIT_COUNT, 390.0f, 844.0f, 0.2f);
     define(layouts, PadLayoutId::remote_overlay_landscape, "remote_overlay_landscape", LANDSCAPE_PAD,
-           static_cast<int32_t>(sizeof(LANDSCAPE_PAD) / sizeof(LANDSCAPE_PAD[0])), 844.0f, 390.0f, 0.2f);
-    define(layouts, PadLayoutId::two_below, "two_below", TWO_BELOW, COUNT(TWO_BELOW), 390.0f, 420.0f, 1.0f);
-    define(layouts, PadLayoutId::two_overlay_landscape, "two_overlay_landscape", TWO_LANDSCAPE, COUNT(TWO_LANDSCAPE), 844.0f,
+           LANDSCAPE_PAD_COUNT, 844.0f, 390.0f, 0.2f);
+    define(layouts, PadLayoutId::two_below, "two_below", TWO_BELOW, TWO_BELOW_COUNT, 390.0f, 420.0f, 1.0f);
+    define(layouts, PadLayoutId::two_overlay_landscape, "two_overlay_landscape", TWO_LANDSCAPE, TWO_LANDSCAPE_COUNT, 844.0f,
            390.0f, 0.2f);
-    define(layouts, PadLayoutId::snes_below, "snes_below", SNES_BELOW, COUNT(SNES_BELOW), 390.0f, 420.0f, 1.0f);
-    define(layouts, PadLayoutId::snes_overlay_landscape, "snes_overlay_landscape", SNES_LANDSCAPE, COUNT(SNES_LANDSCAPE),
+    define(layouts, PadLayoutId::snes_below, "snes_below", SNES_BELOW, SNES_BELOW_COUNT, 390.0f, 420.0f, 1.0f);
+    define(layouts, PadLayoutId::snes_overlay_landscape, "snes_overlay_landscape", SNES_LANDSCAPE, SNES_LANDSCAPE_COUNT,
            844.0f, 390.0f, 0.2f);
 }
 
