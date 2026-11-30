@@ -110,6 +110,7 @@ struct DvrView
 };
 
 constexpr float DVR_VIEW_BUMP_SECONDS = 0.45f;
+constexpr uint32_t DVR_VIEW_BUMP_RED = 0xFF4F5AFFu;   // the bounce's red border (desktop and phone)
 
 // What the mouse / a finger did this frame.
 struct DvrViewInput

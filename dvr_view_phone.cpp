@@ -33,7 +33,6 @@ constexpr float SIDE_STRIP = 0.27f;   // sideways: the selected picture's height
 constexpr uint32_t PANEL       = 0xFF000000u;   // behind the panel: black, like the sides of a game
 constexpr uint32_t AFTER_SHADE = 0x99000000u;   // a picture after the cursor, darker
 constexpr uint32_t KEPT_LINE   = 0xFFE8B840u;   // the kept lane (yellow, as on the desktop)
-constexpr uint32_t BUMP_RED    = 0xFF4F5AFFu;
 
 // The pictures' sizes for a strip `width` wide showing `shown` of them
 // (one of them the bigger selected one), the selected one at most
@@ -193,7 +192,7 @@ static void draw_strip(const TouchUi* ui, const DvrView* view, float x, float y,
         uint32_t edge = selected ? 0xFFFFFFFFu : palette->panel_dark;
         if (selected && view->bump_direction != 0)
         {
-            edge = BUMP_RED;
+            edge = DVR_VIEW_BUMP_RED;
         }
         touch_ui_rect(ui, left - BORDER, top - BORDER, w + 2.0f * BORDER, h + 2.0f * BORDER, edge);
         const DvrViewThumb* thumb = &view->thumbs[i];
