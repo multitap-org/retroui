@@ -25,7 +25,6 @@ constexpr float CHIP_PADDING = 4.0f;
 constexpr float YOURS_BAR    = 2.0f;    // marks the viewer's own chips
 constexpr float GAP          = 3.0f;
 constexpr float PEEK         = CARD_PADDING + HEADER;   // risen this far, only the first line shows
-constexpr float STATUS_GAP   = 6.0f;    // between the tabs and what follows (what the frontend puts after the tabs)
 
 // The board.
 constexpr float BOARD_MARGIN = 8.0f;
@@ -309,15 +308,6 @@ static float tab_step(const PortsView* view)
         step = fits < step ? std::floor(fits) : step;
     }
     return step < 1.0f ? 1.0f : step;
-}
-
-float ports_view_tabs_width(const PortsView* view)
-{
-    if (view->port_count == 0)
-    {
-        return 0.0f;
-    }
-    return TABS_LEFT + static_cast<float>(view->port_count - 1) * tab_step(view) + TAB_WIDTH + STATUS_GAP;
 }
 
 static void draw_tab(const PortsView* view, uint32_t port, const PortsViewText* text, float block, float screen_height)

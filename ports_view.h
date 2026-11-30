@@ -103,9 +103,6 @@ void ports_view_pop(PortsView* view, const bool* changed, uint64_t now_ms);
 // The tabs are up or moving (the frontend refreshes pings meanwhile).
 bool ports_view_tabs_visible(const PortsView* view);
 
-// How far the tabs reach from the left edge, in retro pixels (0 = none).
-float ports_view_tabs_width(const PortsView* view);
-
 // The tabs, behind every window. `peek`: at their first line when nothing
 // changed; `hidden`: down (the board covers them); `front`: above every
 // window (a frontend that draws its screens in a window), else behind them.
