@@ -3,8 +3,12 @@
 // Controls drawn inside a window, and the row they sit in, with no ImGui in
 // their signatures: plain ids, labels, values and flags. A frontend's windows
 // draw with these and leave the layout (widths, spacing, alignment, IDs,
-// greying out) to retroui. Another GUI toolkit would reimplement this file.
-// Use inside the theme (retro_ui_push_theme).
+// greying out) to retroui. Another GUI toolkit would reimplement these
+// (retro_ui_controls_*.cpp). Use inside the theme (retro_ui_push_theme).
+//
+// The declarations are in the order of the files that define them, each section
+// named by its file: retro_ui_controls_fields.cpp, _lists.cpp, _buttons.cpp,
+// _windows.cpp, _layout.cpp and _canvas.cpp.
 //
 // A row:
 //
@@ -28,6 +32,8 @@
 #else
 #define RETRO_UI_PRINTF(format_index, first_argument)
 #endif
+
+// --- retro_ui_controls_fields.cpp: a row and the controls that fill it ------
 
 struct RetroUiRow
 {
@@ -62,25 +68,6 @@ void retro_ui_reserve_button(const char* label);
 
 // A button right after the last control, on the same line.
 bool retro_ui_row_button(const char* id, const char* label);
-
-// A button where the cursor is, its id kept while its label changes (the
-// language): focus and keyboard navigation stay on it.
-bool retro_ui_id_button(const char* id, const char* label);
-
-// A square button as tall as a control with a triangle pointing up (or
-// down): moves an item along a list.
-bool retro_ui_move_button(const char* id, bool up);
-
-// The width of `text` in the current font.
-float retro_ui_text_width(const char* text);
-
-// The label column's width for labels up to `widest` wide (text and spacing).
-float retro_ui_label_column_width(float widest);
-
-// Greyed-out text with a tooltip (`help` may be nullptr).
-void retro_ui_dim_text(const char* text, const char* help);
-// The same, lined up with the controls beside it (as retro_ui_label).
-void retro_ui_dim_label(const char* text, const char* help);
 
 // Controls. Each fills the width left on its line (less the end button's
 // room inside a row, and a reserved button's). True when the value changed.
@@ -152,14 +139,6 @@ float retro_ui_code_boxes_height();
 // it. True when either was clicked (the caller opens a picker).
 bool retro_ui_picker_field(const char* id, const char* hint, const char* value, const char* help);
 
-// `text` copied into `out` (cut to `out_size`, always ends in '\0') with a
-// space put between every two '#' in a row, so ImGui does not read "##" as an
-// id marker and hide the rest. The list-style rows (retro_ui_choice_item*,
-// retro_ui_list_item*, retro_ui_table_row) call it on their label: it is
-// shown text there, whatever the caller got it from. The ids stay the row
-// index / "###item", so they do not change.
-void retro_ui_shown_text(const char* text, char* out, size_t out_size);
-
 // A list to pick one from:
 //   if (retro_ui_begin_choice("id", preview)) {
 //       for each item: if (retro_ui_choice_item(i, label, i == current)) picked = i;
@@ -174,6 +153,16 @@ bool retro_ui_choice_item_repick(uint32_t index, const char* label, bool selecte
 void retro_ui_end_choice();
 // Inside a choice: its list opened this frame (read what it lists afresh).
 bool retro_ui_choice_opened();
+
+// --- retro_ui_controls_lists.cpp: list rows, clipped lists, tables ----------
+
+// `text` copied into `out` (cut to `out_size`, always ends in '\0') with a
+// space put between every two '#' in a row, so ImGui does not read "##" as an
+// id marker and hide the rest. The list-style rows (retro_ui_choice_item*,
+// retro_ui_list_item*, retro_ui_table_row) call it on their label: it is
+// shown text there, whatever the caller got it from. The ids stay the row
+// index / "###item", so they do not change.
+void retro_ui_shown_text(const char* text, char* out, size_t out_size);
 
 // An item of a list (retro_ui_begin_list): `label`, highlighted while
 // `selected`, and `note` (nullptr: none) dimmed at the list's right end (e.g.
@@ -207,6 +196,37 @@ float retro_ui_list_height(uint32_t rows);
 // One at a time (not nested); the steps end it.
 void retro_ui_begin_clipped(uint32_t count);
 bool retro_ui_clipped_step(uint32_t* first, uint32_t* end);
+
+// A table with a row of headers, e.g. in a list (retro_ui_begin_list):
+//   if (retro_ui_begin_table("id", columns, count, padding)) {
+//       for each row: if (retro_ui_table_row(i, first, i == selected)) selected = i;
+//                     retro_ui_table_cell(second); ...
+//       retro_ui_end_table();
+//   }
+// `cell_padding`: the room on each side of a cell's text, across (a gap
+// between columns, so a long text doesn't run into the next one).
+struct RetroUiColumn
+{
+    const char* label = nullptr;   // its header
+    float       width = 0.0f;      // 0: what the other columns leave
+};
+bool retro_ui_begin_table(const char* id, const RetroUiColumn* columns, uint32_t count, float cell_padding);
+// A row starts: its first cell is `label`, selectable across the whole row.
+// True when clicked or activated, selected or not.
+bool retro_ui_table_row(uint32_t index, const char* label, bool selected);
+// The row's next cell.
+void retro_ui_table_cell(const char* text);
+void retro_ui_end_table();
+
+// --- retro_ui_controls_buttons.cpp: buttons outside a row, tiles ------------
+
+// A button where the cursor is, its id kept while its label changes (the
+// language): focus and keyboard navigation stay on it.
+bool retro_ui_id_button(const char* id, const char* label);
+
+// A square button as tall as a control with a triangle pointing up (or
+// down): moves an item along a list.
+bool retro_ui_move_button(const char* id, bool up);
 
 // Buttons at the right end of a line, in order. `same_line`: on the line of
 // the last item (e.g. after a check box); otherwise on a line of their own.
@@ -265,71 +285,10 @@ struct RetroUiTile
 };
 bool retro_ui_tile(const char* id, const char* label, const RetroUiTile* tile);
 
-// A table with a row of headers, e.g. in a list (retro_ui_begin_list):
-//   if (retro_ui_begin_table("id", columns, count, padding)) {
-//       for each row: if (retro_ui_table_row(i, first, i == selected)) selected = i;
-//                     retro_ui_table_cell(second); ...
-//       retro_ui_end_table();
-//   }
-// `cell_padding`: the room on each side of a cell's text, across (a gap
-// between columns, so a long text doesn't run into the next one).
-struct RetroUiColumn
-{
-    const char* label = nullptr;   // its header
-    float       width = 0.0f;      // 0: what the other columns leave
-};
-bool retro_ui_begin_table(const char* id, const RetroUiColumn* columns, uint32_t count, float cell_padding);
-// A row starts: its first cell is `label`, selectable across the whole row.
-// True when clicked or activated, selected or not.
-bool retro_ui_table_row(uint32_t index, const char* label, bool selected);
-// The row's next cell.
-void retro_ui_table_cell(const char* text);
-void retro_ui_end_table();
+// --- retro_ui_controls_windows.cpp: windows, tabs, areas, modals, keys ------
 
-// A question that must be answered: a modal window in the middle of the
-// screen over everything, `text` wrapped, then the YES and NO buttons. Call
-// it every frame; it opens while `asking` and closes once answered. Escape
-// (B on a gamepad) answers NO.
-enum class RetroUiAnswer
-{
-    none,   // not answered (yet)
-    yes,
-    no,
-};
-struct RetroUiQuestion
-{
-    const char* id    = nullptr;   // stable while the title changes
-    const char* title = nullptr;
-    const char* text  = nullptr;
-    const char* yes   = nullptr;   // the buttons' labels
-    const char* no    = nullptr;
-    float       width = 0.0f;      // set when it opens; 0: as wide as its contents
-};
-RetroUiAnswer retro_ui_question(const RetroUiQuestion* question, bool asking);
-
-// A modal window like the question's with contents of its own (more than
-// two answers). Call it every frame; it opens while `open`, and stays open
-// until retro_ui_close_modal (the caller decides when it's answered):
-//   if (retro_ui_begin_modal(&modal, open)) {
-//       ...; if (answered) retro_ui_close_modal();
-//       retro_ui_end_modal();
-//   }
-// Escape isn't handled: check retro_ui_key_pressed (B on a gamepad sends it).
-struct RetroUiModal
-{
-    const char* id    = nullptr;   // stable while the title changes
-    const char* title = nullptr;
-    float       width = 0.0f;      // set when it opens; 0: as wide as its contents
-    float       height = 0.0f;     // set when it opens; 0: as tall as its contents (one size for
-                                   // contents that come and go keeps it from jumping)
-};
-bool retro_ui_begin_modal(const RetroUiModal* modal, bool open);
-void retro_ui_close_modal();   // inside it: it closes (gone next frame)
-void retro_ui_end_modal();     // only when retro_ui_begin_modal was true
-
-// ---------------------------------------------------------------------------
-// Windows, text and layout. The window's frame is the theme's (light edge,
-// pixel X); positions and sizes are in window pixels.
+// The window's frame is the theme's (light edge, pixel X); positions and sizes
+// are in window pixels.
 
 struct RetroUiWindow
 {
@@ -406,6 +365,67 @@ void retro_ui_end_scroll_area();
 // rows set apart from the rest of the window (the running core's options).
 // Ended by retro_ui_end_scroll_area() too.
 bool retro_ui_begin_scroll_field(const char* id, float width, float height);
+
+// A question that must be answered: a modal window in the middle of the
+// screen over everything, `text` wrapped, then the YES and NO buttons. Call
+// it every frame; it opens while `asking` and closes once answered. Escape
+// (B on a gamepad) answers NO.
+enum class RetroUiAnswer
+{
+    none,   // not answered (yet)
+    yes,
+    no,
+};
+struct RetroUiQuestion
+{
+    const char* id    = nullptr;   // stable while the title changes
+    const char* title = nullptr;
+    const char* text  = nullptr;
+    const char* yes   = nullptr;   // the buttons' labels
+    const char* no    = nullptr;
+    float       width = 0.0f;      // set when it opens; 0: as wide as its contents
+};
+RetroUiAnswer retro_ui_question(const RetroUiQuestion* question, bool asking);
+
+// A modal window like the question's with contents of its own (more than
+// two answers). Call it every frame; it opens while `open`, and stays open
+// until retro_ui_close_modal (the caller decides when it's answered):
+//   if (retro_ui_begin_modal(&modal, open)) {
+//       ...; if (answered) retro_ui_close_modal();
+//       retro_ui_end_modal();
+//   }
+// Escape isn't handled: check retro_ui_key_pressed (B on a gamepad sends it).
+struct RetroUiModal
+{
+    const char* id    = nullptr;   // stable while the title changes
+    const char* title = nullptr;
+    float       width = 0.0f;      // set when it opens; 0: as wide as its contents
+    float       height = 0.0f;     // set when it opens; 0: as tall as its contents (one size for
+                                   // contents that come and go keeps it from jumping)
+};
+bool retro_ui_begin_modal(const RetroUiModal* modal, bool open);
+void retro_ui_close_modal();   // inside it: it closes (gone next frame)
+void retro_ui_end_modal();     // only when retro_ui_begin_modal was true
+
+// Keys a window reacts to on its own (Escape closes it, a number key picks a
+// slot), beyond the interface keys the frame loop drives every window with.
+
+enum class RetroUiKey
+{
+    escape,
+    enter,
+    space,
+    tab,
+    backspace,
+    digit_0, digit_1, digit_2, digit_3, digit_4, digit_5, digit_6, digit_7, digit_8, digit_9,
+    a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z,
+};
+
+// `key` went down this frame. `repeat`: also true again while it's held, at
+// the keyboard's repeat rate (as a text field repeats a held key).
+bool retro_ui_key_pressed(RetroUiKey key, bool repeat);
+
+// --- retro_ui_controls_layout.cpp: text, spacing, ids, metrics, the clock ---
 
 // What's drawn between these is one block: retro_ui_same_line() after it puts
 // the next item right of all of it, at its top (a column beside another).
@@ -486,7 +506,19 @@ void  retro_ui_window_size(float* width, float* height);   // the window being d
 // for two seconds).
 double retro_ui_seconds();
 
-// ---------------------------------------------------------------------------
+// The width of `text` in the current font.
+float retro_ui_text_width(const char* text);
+
+// The label column's width for labels up to `widest` wide (text and spacing).
+float retro_ui_label_column_width(float widest);
+
+// Greyed-out text with a tooltip (`help` may be nullptr).
+void retro_ui_dim_text(const char* text, const char* help);
+// The same, lined up with the controls beside it (as retro_ui_label).
+void retro_ui_dim_label(const char* text, const char* help);
+
+// --- retro_ui_controls_canvas.cpp: drawing in a window ----------------------
+
 // Drawing in a window (a QR code, a picture with marks over it): a canvas
 // takes `width` x `height` at the cursor, like a control would, and the
 // retro_ui_canvas_* calls after it draw there, in window pixels from its top
@@ -527,22 +559,3 @@ void retro_ui_ping_bars(bool known, uint32_t ping_ms, float block);
 // The ring that closes while a button is held to bind it (`progress` 0 .. 1),
 // as text in `argb` after the last item on its line; nothing at 0.
 void retro_ui_hold_ring(float progress, uint32_t argb);
-
-// ---------------------------------------------------------------------------
-// Keys a window reacts to on its own (Escape closes it, a number key picks a
-// slot), beyond the interface keys the frame loop drives every window with.
-
-enum class RetroUiKey
-{
-    escape,
-    enter,
-    space,
-    tab,
-    backspace,
-    digit_0, digit_1, digit_2, digit_3, digit_4, digit_5, digit_6, digit_7, digit_8, digit_9,
-    a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z,
-};
-
-// `key` went down this frame. `repeat`: also true again while it's held, at
-// the keyboard's repeat rate (as a text field repeats a held key).
-bool retro_ui_key_pressed(RetroUiKey key, bool repeat);
