@@ -23,6 +23,8 @@
 
 struct SettingsFile;
 
+// --- Types ------------------------------------------------------------------
+
 enum class PadPartKind
 {
     button,   // a block with its label
@@ -60,9 +62,6 @@ enum class PadGroup
     count,
 };
 constexpr int32_t PAD_GROUP_COUNT = static_cast<int32_t>(PadGroup::count);
-
-// "D-PAD" etc. (shown while editing).
-const char* pad_group_label(PadGroup group);
 
 struct PadPart
 {
@@ -131,34 +130,14 @@ struct PadLayout
 
 constexpr int32_t PAD_MAX_PARTS = 32;   // `held`'s bits
 
-// The d-pad's directions under a finger at (dx, dy) from its middle, in
-// halves of its size (-1..1 at its edges, y down): a bit each for
-// RetroPadButton up / down / left / right. Eight 45-degree sectors, so the
-// diagonals press two; nothing within PAD_DPAD_DEADZONE of the middle (a
-// resting thumb).
-constexpr float PAD_DPAD_DEADZONE = 0.15f;
-uint32_t pad_dpad_directions(float dx, float dy);
-
-// A style with only two face buttons (NES / Game Boy: A and B, no X / Y):
-// a finger between them presses both, as on the web page's pad
-// (piccolo-pad.js): within PAD_PAIR_REACH x the distance between their
-// middles of both middles. Elsewhere each button is its own.
-constexpr float PAD_PAIR_REACH = 0.62f;
-bool pad_pair_zone(float x, float y, float a_x, float a_y, float b_x, float b_y);
-
-// The face buttons take a finger in an invisible zone bigger than the block
-// they draw (Andrés, 2026-11-25: "oversized zones so you can press B+A"):
-// PAD_FACE_REACH x the block's shorter side more on every side. Neighbours'
-// zones overlap, so a thumb between two presses both (any style: SNES' B+A
-// too); the diamond's middle stays out of all four.
-constexpr float PAD_FACE_REACH = 0.25f;
-// A face button's touch zone from its block (retro pixels, top left and size).
-void pad_face_zone(float x, float y, float width, float height, float* zone_x, float* zone_y, float* zone_width,
-                   float* zone_height);
-
 constexpr float PAD_SCALE_MIN = 0.5f;
 constexpr float PAD_SCALE_MAX = 2.0f;
 constexpr float PAD_ALPHA_MIN = 0.1f;
+
+// --- pad_layout.cpp: the layout's data, its edits and the frames ------------
+
+// "D-PAD" etc. (shown while editing).
+const char* pad_group_label(PadGroup group);
 
 // Back to the defaults (every group in place, the default alpha).
 void pad_layout_reset(PadLayout* layout);
@@ -185,6 +164,11 @@ bool pad_layout_shown_part(const PadLayout* layout, int32_t part, PadPart* shown
 // A group's bounding box with its change applied, in reference dp.
 void pad_layout_group_rect(const PadLayout* layout, PadGroup group, float* x, float* y, float* width, float* height);
 
+// The group that picks a part's colors: its own, except in a six-face style,
+// where the parts on L / R sit in the face buttons' grid and take the face
+// colors. Draw with a copy of the part whose `group` is this one.
+PadGroup pad_layout_color_group(const PadLayout* layout, const PadPart* part);
+
 // Reference dp -> the screen's retro pixels: x_retro = x + dp * dp_scale.
 struct PadFrame
 {
@@ -209,14 +193,7 @@ float pad_x(const PadFrame* frame, float dp);
 float pad_y(const PadFrame* frame, float dp);
 float pad_size(const PadFrame* frame, float dp);
 
-// Draws the layout's parts (at its alpha, the held ones lit: from ui->fingers
-// and ui->lit); the action button only with layout->action_label set,
-// labelled with it (layout->action_held / _pressed say when). It also plays
-// them: the RetroPad buttons the fingers hold go into ui->pad (retropad_press)
-// and a held stick's position into ui->pad->analog; a finger that goes down on
-// a stick becomes its owner (ui->fingers); layout->held, action_* and menu_*
-// are set for this frame.
-void pad_layout_draw(const TouchUi* ui, const PadFrame* frame, PadLayout* layout);
+// --- pad_layout_parts.cpp: how a part looks ---------------------------------
 
 // A part's side left open (a d-pad arm's, toward the middle square, whose
 // outline it shares): no face and no outline on that line.
@@ -248,11 +225,6 @@ void pad_part_draw_open(const TouchUi* ui, const PadPart* part, float x, float y
 void pad_layout_part_screen_rect(const TouchUi* ui, const PadFrame* frame, const PadLayout* layout, int32_t index,
                                  const PadPart* shown, float* x, float* y, float* width, float* height, PadSide* open);
 
-// The group that picks a part's colors: its own, except in a six-face style,
-// where the parts on L / R sit in the face buttons' grid and take the face
-// colors. Draw with a copy of the part whose `group` is this one.
-PadGroup pad_layout_color_group(const PadLayout* layout, const PadPart* part);
-
 // A flat block (the pad's body, a bezel) in reference dp.
 void pad_block(const TouchUi* ui, const PadFrame* frame, float x, float y, float width, float height, uint32_t argb);
 
@@ -260,3 +232,38 @@ void pad_block(const TouchUi* ui, const PadFrame* frame, float x, float y, float
 bool pad_button(const TouchUi* ui, const PadFrame* frame, const char* id, float x, float y, float width, float height,
                 const char* label, TouchButton style, TouchText size);
 
+// --- pad_layout_play.cpp: the layout being played ---------------------------
+
+// The d-pad's directions under a finger at (dx, dy) from its middle, in
+// halves of its size (-1..1 at its edges, y down): a bit each for
+// RetroPadButton up / down / left / right. Eight 45-degree sectors, so the
+// diagonals press two; nothing within PAD_DPAD_DEADZONE of the middle (a
+// resting thumb).
+constexpr float PAD_DPAD_DEADZONE = 0.15f;
+uint32_t pad_dpad_directions(float dx, float dy);
+
+// A style with only two face buttons (NES / Game Boy: A and B, no X / Y):
+// a finger between them presses both, as on the web page's pad
+// (piccolo-pad.js): within PAD_PAIR_REACH x the distance between their
+// middles of both middles. Elsewhere each button is its own.
+constexpr float PAD_PAIR_REACH = 0.62f;
+bool pad_pair_zone(float x, float y, float a_x, float a_y, float b_x, float b_y);
+
+// The face buttons take a finger in an invisible zone bigger than the block
+// they draw (Andrés, 2026-11-25: "oversized zones so you can press B+A"):
+// PAD_FACE_REACH x the block's shorter side more on every side. Neighbours'
+// zones overlap, so a thumb between two presses both (any style: SNES' B+A
+// too); the diamond's middle stays out of all four.
+constexpr float PAD_FACE_REACH = 0.25f;
+// A face button's touch zone from its block (retro pixels, top left and size).
+void pad_face_zone(float x, float y, float width, float height, float* zone_x, float* zone_y, float* zone_width,
+                   float* zone_height);
+
+// Draws the layout's parts (at its alpha, the held ones lit: from ui->fingers
+// and ui->lit); the action button only with layout->action_label set,
+// labelled with it (layout->action_held / _pressed say when). It also plays
+// them: the RetroPad buttons the fingers hold go into ui->pad (retropad_press)
+// and a held stick's position into ui->pad->analog; a finger that goes down on
+// a stick becomes its owner (ui->fingers); layout->held, action_* and menu_*
+// are set for this frame.
+void pad_layout_draw(const TouchUi* ui, const PadFrame* frame, PadLayout* layout);
