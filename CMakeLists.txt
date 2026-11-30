@@ -26,7 +26,12 @@ add_library(retroui STATIC
     retro_ui_window.cpp
     retro_ui_widgets.cpp
     retro_ui_frame_end.cpp
-    retro_ui_controls.cpp
+    retro_ui_controls_fields.cpp
+    retro_ui_controls_lists.cpp
+    retro_ui_controls_buttons.cpp
+    retro_ui_controls_windows.cpp
+    retro_ui_controls_layout.cpp
+    retro_ui_controls_canvas.cpp
     game_view.cpp
     retro_ui_theme.cpp
     shader_check_view.cpp

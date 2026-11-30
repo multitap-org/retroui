@@ -1,0 +1,571 @@
+// A row (marker, label, end button) and the controls that fill it: check, number,
+// slider, color, text and edit fields, code boxes, picker and choice (combo). The
+// row's state is shared by every control here, which is why they stay together.
+// The other parts of the controls are listed in retro_ui_controls.h.
+
+#include "retro_ui_controls.h"
+
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+
+#include "imgui.h"
+
+#include "pixel_font_imgui.h"
+#include "retro_ui.h"
+
+// --- The row ----------------------------------------------------------------
+
+// File state, as ImGui's own (an immediate-mode GUI keeps one current
+// window, line and ID stack): it is only touched between a begin and its end
+// in one frame, on the UI thread.
+//
+// Room kept on the right of the controls: the row's end button (for every
+// control in the row) and a reserved button (for the next control only).
+static float g_row_reserved = 0.0f;
+static float g_next_reserved = 0.0f;
+// The next control's width set by retro_ui_next_width (0: none).
+static float g_next_width = 0.0f;
+
+// The width the next control fills, and the reserved button (or the width
+// set for it) is used up.
+static float take_control_width()
+{
+    float width = ImGui::GetContentRegionAvail().x - g_row_reserved - g_next_reserved;
+    if (g_next_width > 0.0f)
+    {
+        width = g_next_width;
+    }
+    g_next_reserved = 0.0f;
+    g_next_width = 0.0f;
+    return width;
+}
+
+void retro_ui_next_width(float width)
+{
+    g_next_width = width;
+}
+
+void retro_ui_row_begin(const RetroUiRow* row)
+{
+    ImGui::PushID(row->id);
+    g_row_reserved = row->end_button != nullptr ? retro_ui_button_width(row->end_button) + retro_ui_item_spacing() : 0.0f;
+    g_next_reserved = 0.0f;
+    if (row->marker_column)
+    {
+        if (row->marker == nullptr)
+        {
+            ImGui::Dummy(ImGui::CalcTextSize("C"));
+        }
+        else
+        {
+            ImGui::TextColored(retro_ui_color_vec4(row->marker_color), "%s", row->marker);
+            if (row->marker_help != nullptr)
+            {
+                retro_ui_item_tooltip(row->marker_help);
+            }
+        }
+        ImGui::SameLine();
+    }
+    // Only when it is: ImGui counts BeginDisabled(false) too, and its color
+    // swatches then draw with a saved opacity that may be 0 (invisible).
+    if (!row->enabled)
+    {
+        ImGui::BeginDisabled();
+    }
+    if (row->label != nullptr)
+    {
+        ImGui::AlignTextToFramePadding();
+        float start = ImGui::GetCursorPosX();
+        bool clip = row->clip_label && row->label_width > 0.0f;
+        if (clip)
+        {
+            ImVec2 corner = ImGui::GetCursorScreenPos();
+            ImGui::PushClipRect(corner, ImVec2(corner.x + row->label_width - retro_ui_item_spacing(), corner.y + ImGui::GetFrameHeight()),
+                                true);
+        }
+        ImGui::TextUnformatted(row->label);
+        if (clip)
+        {
+            ImGui::PopClipRect();
+        }
+        if (row->help != nullptr)
+        {
+            retro_ui_item_tooltip(row->help);
+        }
+        if (retro_ui_page_upright())
+        {
+            // An upright page (a phone held up): a label column would leave
+            // the control too little width, so it goes under its label and
+            // takes the width (the next line starts at the window's left).
+        }
+        else if (row->label_width > 0.0f)
+        {
+            ImGui::SameLine(start + row->label_width);
+        }
+        else
+        {
+            ImGui::SameLine();
+        }
+    }
+}
+
+bool retro_ui_row_end(const RetroUiRow* row)
+{
+    bool pressed = false;
+    if (!row->enabled)
+    {
+        // A disabled item needs AllowWhenDisabled for its tooltip.
+        if (row->disabled_help != nullptr && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        {
+            retro_ui_tooltip(row->disabled_help);
+        }
+    }
+    // The end button fills the room kept for it: greyed out while hidden or
+    // while the row is disabled, so every row ends at the right edge.
+    if (row->end_button != nullptr)
+    {
+        bool usable = row->enabled && !row->end_button_hidden;
+        ImGui::SameLine(ImGui::GetContentRegionMax().x - retro_ui_button_width(row->end_button));
+        ImGui::PushID("end");
+        if (row->enabled && !usable)
+        {
+            ImGui::BeginDisabled();
+        }
+        pressed = retro_ui_button(row->end_button) && usable;
+        if (row->enabled && !usable)
+        {
+            ImGui::EndDisabled();
+        }
+        ImGui::PopID();
+        if (usable && row->end_button_help != nullptr)
+        {
+            retro_ui_item_tooltip(row->end_button_help);
+        }
+    }
+    if (!row->enabled)
+    {
+        ImGui::EndDisabled();
+    }
+    g_row_reserved = 0.0f;
+    g_next_reserved = 0.0f;
+    ImGui::PopID();
+    return pressed;
+}
+
+void retro_ui_reserve_button(const char* label)
+{
+    g_next_reserved += retro_ui_button_width(label) + retro_ui_item_spacing();
+}
+
+bool retro_ui_row_button(const char* id, const char* label)
+{
+    ImGui::SameLine();
+    ImGui::PushID(id);
+    bool pressed = retro_ui_button(label);
+    ImGui::PopID();
+    return pressed;
+}
+
+// --- Check, number, slider, color and text fields ---------------------------
+
+bool retro_ui_check(const char* id, const char* label, bool* value)
+{
+    ImGui::PushID(id);
+    char imgui_label[512] = {};
+    std::snprintf(imgui_label, sizeof(imgui_label), "%s###check", label);
+    bool changed = retro_ui_checkbox(imgui_label, value);
+    ImGui::PopID();
+    return changed;
+}
+
+float retro_ui_check_width(const char* label)
+{
+    return ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(label).x;
+}
+
+bool retro_ui_number_field_steps(const char* id, int32_t* value, int32_t step, int32_t fast_step)
+{
+    ImGui::PushID(id);
+    int number = static_cast<int>(*value);
+    ImGui::SetNextItemWidth(take_control_width());
+    retro_ui_push_field_text();
+    bool changed = ImGui::InputInt("##number", &number, step > 0 ? step : 1, static_cast<int>(fast_step));
+    retro_ui_pop_field_text();
+    ImGui::PopID();
+    *value = static_cast<int32_t>(number);
+    return changed;
+}
+
+bool retro_ui_number_field(const char* id, int32_t* value, int32_t step)
+{
+    return retro_ui_number_field_steps(id, value, step, 8);
+}
+
+float retro_ui_number_field_width(const char* widest)
+{
+    // The text with its padding, and the - and + buttons (a control's height
+    // square each) with theirs.
+    return ImGui::CalcTextSize(widest).x + ImGui::GetFrameHeight() * 2.0f + ImGui::GetStyle().FramePadding.x * 4.0f;
+}
+
+bool retro_ui_slider(const char* id, float* value, float min, float max, const char* format)
+{
+    ImGui::PushID(id);
+    ImGui::SetNextItemWidth(take_control_width());
+    bool changed = ImGui::SliderFloat("##slider", value, min, max, format);
+    ImGui::PopID();
+    return changed;
+}
+
+bool retro_ui_slider_int(const char* id, int32_t* value, int32_t min, int32_t max, const char* format)
+{
+    ImGui::PushID(id);
+    ImGui::SetNextItemWidth(take_control_width());
+    int number = static_cast<int>(*value);
+    bool changed = ImGui::SliderInt("##slider", &number, static_cast<int>(min), static_cast<int>(max), format);
+    *value = static_cast<int32_t>(number);
+    ImGui::PopID();
+    return changed;
+}
+
+bool retro_ui_color_field(const char* id, uint32_t* argb)
+{
+    ImGui::PushID(id);
+    ImVec4 color = retro_ui_color_vec4(*argb);
+    float rgb[3] = {color.x, color.y, color.z};
+    bool changed = ImGui::ColorEdit3("##color", rgb, ImGuiColorEditFlags_NoInputs | ImGuiColorEditFlags_NoLabel |
+                                                        ImGuiColorEditFlags_NoOptions | ImGuiColorEditFlags_NoAlpha |
+                                                        ImGuiColorEditFlags_NoBorder);
+    // (NoBorder: ImGui outlines a swatch in the field color by default, a
+    // thin line no theme draws; our raised edge below is its only frame.)
+    if (changed)
+    {
+        uint32_t picked = 0xFF000000u;
+        for (int i = 0; i < 3; i++)
+        {
+            float channel = rgb[i] < 0.0f ? 0.0f : (rgb[i] > 1.0f ? 1.0f : rgb[i]);
+            picked |= static_cast<uint32_t>(channel * 255.0f + 0.5f) << (16 - 8 * i);
+        }
+        *argb = picked;
+    }
+    retro_ui_raised_item_edge();
+    ImGui::SameLine();
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextDisabled("#%06X", static_cast<unsigned>(*argb & 0xFFFFFFu));
+    ImGui::PopID();
+    g_next_reserved = 0.0f;
+    return changed;
+}
+
+bool retro_ui_text_field(const char* id, const char* hint, const char* value, char* edited, size_t edited_size)
+{
+    // ImGui keeps its own copy of the text while the field is being edited;
+    // `edited` only seeds it, and holds the result when editing ends.
+    ImGui::PushID(id);
+    std::snprintf(edited, edited_size, "%s", value);
+    ImGui::SetNextItemWidth(take_control_width());
+    retro_ui_push_field_text();
+    ImGui::InputTextWithHint("##text", hint != nullptr ? hint : "", edited, edited_size);
+    retro_ui_pop_field_text();
+    bool done = ImGui::IsItemDeactivatedAfterEdit();
+    ImGui::PopID();
+    return done;
+}
+
+// --- The edit field ---------------------------------------------------------
+
+// UTF-8 characters in `text` (continuation bytes 10xxxxxx don't count).
+static uint32_t character_count(const char* text, int32_t length)
+{
+    uint32_t count = 0;
+    for (int32_t i = 0; i < length; i++)
+    {
+        if ((static_cast<unsigned char>(text[i]) & 0xC0u) != 0x80u)
+        {
+            count++;
+        }
+    }
+    return count;
+}
+
+// Byte offset where character number `characters` starts (or the end).
+static int32_t offset_of_character(const char* text, int32_t length, uint32_t characters)
+{
+    uint32_t count = 0;
+    for (int32_t i = 0; i < length; i++)
+    {
+        if ((static_cast<unsigned char>(text[i]) & 0xC0u) != 0x80u)
+        {
+            if (count == characters)
+            {
+                return i;
+            }
+            count++;
+        }
+    }
+    return length;
+}
+
+// Dear ImGui limits a field in bytes; the caller counts characters. Numbers
+// take digits only. UserData: the RetroUiEditField.
+static int edit_field_callback(ImGuiInputTextCallbackData* data)
+{
+    const RetroUiEditField* field = static_cast<const RetroUiEditField*>(data->UserData);
+    if (data->EventFlag == ImGuiInputTextFlags_CallbackCharFilter)
+    {
+        bool digit = data->EventChar >= '0' && data->EventChar <= '9';
+        return field->digits_only && !digit ? 1 : 0;   // 1 = drop the character
+    }
+    if (data->EventFlag == ImGuiInputTextFlags_CallbackEdit && field->max_characters > 0 &&
+        character_count(data->Buf, data->BufTextLen) > field->max_characters)
+    {
+        int32_t cut = offset_of_character(data->Buf, data->BufTextLen, field->max_characters);
+        data->DeleteChars(cut, data->BufTextLen - cut);
+    }
+    return 0;
+}
+
+// The code boxes' field: an edit field's filtering, and its caret kept at
+// the end, so a click or an arrow key can't send the next digit into the
+// middle while the boxes edge the last one (they show no caret of their own).
+static int code_boxes_callback(ImGuiInputTextCallbackData* data)
+{
+    if (data->EventFlag == ImGuiInputTextFlags_CallbackAlways)
+    {
+        data->CursorPos = data->BufTextLen;
+        data->SelectionStart = data->BufTextLen;
+        data->SelectionEnd = data->BufTextLen;
+        return 0;
+    }
+    return edit_field_callback(data);
+}
+
+bool retro_ui_edit_field(const char* id, char* buffer, size_t buffer_size, const RetroUiEditField* field)
+{
+    ImGui::PushID(id);
+    if (field->focus)
+    {
+        ImGui::SetKeyboardFocusHere();
+    }
+    ImGui::SetNextItemWidth(take_control_width());
+    ImGuiInputTextFlags flags = ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackEdit |
+                                ImGuiInputTextFlags_CallbackCharFilter;
+    if (field->read_only)
+    {
+        flags |= ImGuiInputTextFlags_ReadOnly;
+    }
+    if (field->decimal)
+    {
+        flags |= ImGuiInputTextFlags_CharsDecimal;
+    }
+    if (field->uppercase)
+    {
+        flags |= ImGuiInputTextFlags_CharsUppercase;
+    }
+    // The options aren't changed through UserData; Dear ImGui only takes a void*.
+    void* user_data = const_cast<RetroUiEditField*>(field);
+    retro_ui_push_field_text();
+    bool entered = false;
+    if (field->hint != nullptr)
+    {
+        entered = ImGui::InputTextWithHint("##edit", field->hint, buffer, buffer_size, flags, edit_field_callback, user_data);
+    }
+    else
+    {
+        entered = ImGui::InputText("##edit", buffer, buffer_size, flags, edit_field_callback, user_data);
+    }
+    retro_ui_pop_field_text();
+    ImGui::PopID();
+    return entered;
+}
+
+// --- Code boxes -------------------------------------------------------------
+
+// The code boxes' metrics: window pixels per retro pixel, and the bigger
+// font's size (one whole step up: the pixel font stays sharp).
+static float code_block()
+{
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    return block < 1.0f ? 1.0f : block;
+}
+
+static float code_font_size()
+{
+    return PIXEL_FONT_IMGUI_UNIT * (code_block() + 1.0f);
+}
+
+float retro_ui_code_boxes_height()
+{
+    return code_font_size() + code_block() * 6.0f;
+}
+
+bool retro_ui_code_boxes(const char* id, char* digits, size_t digits_size, const RetroUiCodeBoxes* boxes)
+{
+    uint32_t groups = boxes->groups > 0 ? boxes->groups : 1;
+    uint32_t group_digits = boxes->group_digits > 0 ? boxes->group_digits : 1;
+    uint32_t total = groups * group_digits;
+    float block = code_block();
+    float big = code_font_size();
+    float width = take_control_width();
+    float height = retro_ui_code_boxes_height();
+    ImGui::PushID(id);
+    ImVec2 origin = ImGui::GetCursorScreenPos();
+    bool entered = false;
+    bool typing = false;
+    if (boxes->editable)
+    {
+        // One field over all the boxes, invisible (its frame, text and caret):
+        // it takes the keys, the clicks and the gamepad's focus (and the
+        // touch keyboard), and the boxes drawn over it show what it holds.
+        if (boxes->focus)
+        {
+            ImGui::SetKeyboardFocusHere();
+        }
+        ImVec4 clear = ImVec4(0.0f, 0.0f, 0.0f, 0.0f);
+        ImGui::PushStyleColor(ImGuiCol_Text, clear);
+        ImGui::PushStyleColor(ImGuiCol_FrameBg, clear);
+        ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, clear);
+        ImGui::PushStyleColor(ImGuiCol_FrameBgActive, clear);
+        ImGui::PushStyleColor(ImGuiCol_TextSelectedBg, clear);
+        ImGui::PushStyleColor(ImGuiCol_InputTextCursor, clear);
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding,
+                            ImVec2(ImGui::GetStyle().FramePadding.x, std::floor((height - ImGui::GetFontSize()) * 0.5f)));
+        ImGui::SetNextItemWidth(width);
+        RetroUiEditField field = {};
+        field.digits_only = true;
+        field.max_characters = total;
+        void* user_data = &field;
+        entered = ImGui::InputText("##code", digits, digits_size,
+                                   ImGuiInputTextFlags_EnterReturnsTrue | ImGuiInputTextFlags_CallbackEdit |
+                                       ImGuiInputTextFlags_CallbackCharFilter | ImGuiInputTextFlags_CallbackAlways,
+                                   code_boxes_callback, user_data);
+        typing = ImGui::IsItemActive();
+        ImGui::PopStyleVar();
+        ImGui::PopStyleColor(6);
+    }
+    else
+    {
+        ImGui::Dummy(ImVec2(width, height));
+    }
+    // The boxes, over it. GetColorU32 takes the style's alpha: greyed out
+    // inside retro_ui_begin_disabled, like the controls around.
+    const RetroUiPalette* palette = retro_ui_palette();
+    ImU32 face = ImGui::GetColorU32(retro_ui_color_vec4(palette->field_face));
+    ImU32 edge = ImGui::GetColorU32(retro_ui_color_vec4(palette->highlight));
+    ImU32 edge_typing = ImGui::GetColorU32(retro_ui_color_vec4(palette->text_highlight));
+    ImU32 text = ImGui::GetColorU32(retro_ui_color_vec4(palette->field_text));
+    ImU32 missing = ImGui::GetColorU32(retro_ui_color_vec4(palette->text_disabled));
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    ImFont* font = ImGui::GetFont();
+    float gap = retro_ui_item_spacing();
+    float column = std::floor((width - gap * static_cast<float>(groups - 1)) / static_cast<float>(groups));
+    float digit_width = font->CalcTextSizeA(big, 1.0e6f, 0.0f, "0").x;
+    float pitch = digit_width + block * 2.0f;   // the digits a little apart, "_" too
+    float group_width = pitch * static_cast<float>(group_digits) - block * 2.0f;
+    size_t length = std::strlen(digits);
+    uint32_t next = length < total ? static_cast<uint32_t>(length) : total - 1;   // where typing goes
+    for (uint32_t g = 0; g < groups; g++)
+    {
+        float x = origin.x + (column + gap) * static_cast<float>(g);
+        float this_width = g + 1 < groups ? column : width - (column + gap) * static_cast<float>(groups - 1);
+        ImVec2 min = ImVec2(x, origin.y);
+        ImVec2 max = ImVec2(x + this_width, origin.y + height);
+        draw_list->AddRectFilled(min, max, face);
+        bool here = typing && next / group_digits == g;
+        float thickness = here ? block * 2.0f : block;
+        ImU32 outline = here ? edge_typing : edge;
+        draw_list->AddRectFilled(min, ImVec2(max.x, min.y + thickness), outline);
+        draw_list->AddRectFilled(ImVec2(min.x, max.y - thickness), max, outline);
+        draw_list->AddRectFilled(min, ImVec2(min.x + thickness, max.y), outline);
+        draw_list->AddRectFilled(ImVec2(max.x - thickness, min.y), max, outline);
+        float digit_x = std::floor(x + (this_width - group_width) * 0.5f);
+        float digit_y = std::floor(origin.y + (height - big) * 0.5f);
+        for (uint32_t d = 0; d < group_digits; d++)
+        {
+            size_t index = static_cast<size_t>(g * group_digits + d);
+            char glyph[2] = {index < length ? digits[index] : '_', '\0'};
+            draw_list->AddText(font, big, ImVec2(digit_x + pitch * static_cast<float>(d), digit_y),
+                               index < length ? text : missing, glyph);
+        }
+    }
+    ImGui::PopID();
+    return entered;
+}
+
+// --- Picker and choice ------------------------------------------------------
+
+bool retro_ui_picker_field(const char* id, const char* hint, const char* value, const char* help)
+{
+    // Read-only: it looks like any other field (and a long path can be
+    // scrolled), but a click opens the picker, as "..." does for whoever
+    // doesn't think of clicking the field.
+    ImGui::PushID(id);
+    const char* dots = "...";
+    char buffer[4096] = {};
+    std::snprintf(buffer, sizeof(buffer), "%s", value);
+    ImGui::SetNextItemWidth(take_control_width() - retro_ui_button_width(dots) - retro_ui_item_spacing());
+    retro_ui_push_field_text();
+    ImGui::InputTextWithHint("##field", hint != nullptr ? hint : "", buffer, sizeof(buffer),
+                             ImGuiInputTextFlags_ReadOnly);
+    retro_ui_pop_field_text();
+    bool clicked = ImGui::IsItemClicked(ImGuiMouseButton_Left);
+    if (help != nullptr)
+    {
+        retro_ui_item_tooltip(help);
+    }
+    ImGui::SameLine();
+    if (retro_ui_button(dots))
+    {
+        clicked = true;
+    }
+    if (help != nullptr)
+    {
+        retro_ui_item_tooltip(help);
+    }
+    ImGui::PopID();
+    return clicked;
+}
+
+bool retro_ui_begin_choice(const char* id, const char* preview)
+{
+    ImGui::PushID(id);
+    ImGui::SetNextItemWidth(take_control_width());
+    bool open = retro_ui_begin_combo("##choice", preview);
+    if (!open)
+    {
+        ImGui::PopID();
+    }
+    return open;
+}
+
+bool retro_ui_choice_item(uint32_t index, const char* label, bool selected)
+{
+    ImGui::PushID(static_cast<int>(index));
+    char shown[512] = {};
+    retro_ui_shown_text(label, shown, sizeof(shown));
+    bool picked = ImGui::Selectable(shown, selected);
+    ImGui::PopID();
+    return picked && !selected;
+}
+
+bool retro_ui_choice_item_repick(uint32_t index, const char* label, bool selected)
+{
+    ImGui::PushID(static_cast<int>(index));
+    char shown[512] = {};
+    retro_ui_shown_text(label, shown, sizeof(shown));
+    bool picked = ImGui::Selectable(shown, selected);
+    ImGui::PopID();
+    return picked;
+}
+
+void retro_ui_end_choice()
+{
+    ImGui::EndCombo();
+    ImGui::PopID();
+}
+
+bool retro_ui_choice_opened()
+{
+    return ImGui::IsWindowAppearing();   // the current window is the choice's list
+}

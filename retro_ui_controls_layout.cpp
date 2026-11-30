@@ -1,0 +1,325 @@
+// Text, spacing and the cursor, greying out, the last item's state, ids,
+// metrics and the clock. The other parts of the controls are listed in
+// retro_ui_controls.h.
+
+#include "retro_ui_controls.h"
+
+#include <cstdarg>
+#include <string>
+
+#include "imgui.h"
+
+#include "retro_ui.h"
+
+// --- Metrics and the clock --------------------------------------------------
+
+float retro_ui_width_left()
+{
+    return ImGui::GetContentRegionAvail().x;
+}
+
+float retro_ui_height_left()
+{
+    return ImGui::GetContentRegionAvail().y;
+}
+
+float retro_ui_cursor_y()
+{
+    return ImGui::GetCursorPosY();
+}
+
+float retro_ui_cursor_x()
+{
+    return ImGui::GetCursorPosX();
+}
+
+float retro_ui_right_edge()
+{
+    return ImGui::GetWindowContentRegionMax().x;
+}
+
+float retro_ui_line_height()
+{
+    return ImGui::GetFrameHeight();
+}
+
+float retro_ui_line_step()
+{
+    return ImGui::GetFrameHeightWithSpacing();
+}
+
+float retro_ui_text_line_step()
+{
+    return ImGui::GetTextLineHeightWithSpacing();
+}
+
+float retro_ui_item_spacing()
+{
+    return ImGui::GetStyle().ItemSpacing.x;
+}
+
+float retro_ui_button_width(const char* label)
+{
+    return ImGui::CalcTextSize(label).x + ImGui::GetStyle().FramePadding.x * 2.0f;
+}
+
+float retro_ui_font_size()
+{
+    return ImGui::GetFontSize();
+}
+
+float retro_ui_bottom_line_y()
+{
+    return ImGui::GetWindowHeight() - ImGui::GetStyle().WindowPadding.y - ImGui::GetFrameHeight();
+}
+
+void retro_ui_window_size(float* width, float* height)
+{
+    ImVec2 size = ImGui::GetWindowSize();
+    *width = size.x;
+    *height = size.y;
+}
+
+double retro_ui_seconds()
+{
+    return ImGui::GetTime();
+}
+
+// --- Text -------------------------------------------------------------------
+
+void retro_ui_begin_group()
+{
+    ImGui::BeginGroup();
+}
+
+void retro_ui_end_group()
+{
+    ImGui::EndGroup();
+}
+
+void retro_ui_text(const char* text)
+{
+    ImGui::TextUnformatted(text);
+}
+
+void retro_ui_text_format(const char* format, ...)
+{
+    va_list arguments;
+    va_start(arguments, format);
+    ImGui::TextV(format, arguments);
+    va_end(arguments);
+}
+
+void retro_ui_text_wrapped(const char* text)
+{
+    ImGui::PushTextWrapPos(0.0f);
+    ImGui::TextUnformatted(text);
+    ImGui::PopTextWrapPos();
+}
+
+void retro_ui_dim_text_wrapped_at(const char* text, float wrap_x)
+{
+    ImGui::PushTextWrapPos(wrap_x);
+    ImGui::TextDisabled("%s", text);
+    ImGui::PopTextWrapPos();
+}
+
+void retro_ui_text_colored(uint32_t argb, const char* text)
+{
+    ImGui::TextColored(retro_ui_color_vec4(argb), "%s", text);
+}
+
+void retro_ui_label(const char* text)
+{
+    ImGui::AlignTextToFramePadding();
+    ImGui::TextUnformatted(text);
+}
+
+void retro_ui_label_colored(uint32_t argb, const char* text)
+{
+    ImGui::AlignTextToFramePadding();
+    retro_ui_text_colored(argb, text);
+}
+
+void retro_ui_text_fit(const char* text, float width)
+{
+    if (ImGui::CalcTextSize(text).x <= width)
+    {
+        ImGui::TextUnformatted(text);
+        return;
+    }
+    const char* ellipsis = "\xE2\x80\xA6";
+    std::string cut = text;
+    while (!cut.empty() && ImGui::CalcTextSize((cut + ellipsis).c_str()).x > width)
+    {
+        cut.pop_back();
+        while (!cut.empty() && (static_cast<unsigned char>(cut.back()) & 0xC0u) == 0x80u)
+        {
+            cut.pop_back();   // the rest of a UTF-8 character
+        }
+    }
+    ImGui::TextUnformatted((cut + ellipsis).c_str());
+    retro_ui_item_tooltip(text);
+}
+
+void retro_ui_label_fit(const char* text, float width)
+{
+    ImGui::AlignTextToFramePadding();
+    retro_ui_text_fit(text, width);
+}
+
+float retro_ui_text_width(const char* text)
+{
+    return ImGui::CalcTextSize(text).x;
+}
+
+float retro_ui_label_column_width(float widest)
+{
+    return widest + retro_ui_item_spacing() * 2.0f;
+}
+
+void retro_ui_dim_text(const char* text, const char* help)
+{
+    ImGui::TextDisabled("%s", text);
+    if (help != nullptr)
+    {
+        retro_ui_item_tooltip(help);
+    }
+}
+
+void retro_ui_dim_label(const char* text, const char* help)
+{
+    ImGui::AlignTextToFramePadding();
+    retro_ui_dim_text(text, help);
+}
+
+// --- Spacing and the cursor -------------------------------------------------
+
+void retro_ui_same_line()
+{
+    ImGui::SameLine();
+}
+
+void retro_ui_same_line_at(float x)
+{
+    ImGui::SameLine(x);
+}
+
+void retro_ui_set_cursor_x(float x)
+{
+    ImGui::SetCursorPosX(x);
+}
+
+void retro_ui_down_to(float y)
+{
+    if (ImGui::GetCursorPosY() < y)
+    {
+        ImGui::SetCursorPosY(y);
+    }
+}
+
+void retro_ui_space(float width, float height)
+{
+    ImGui::Dummy(ImVec2(width, height));
+}
+
+void retro_ui_spacing()
+{
+    ImGui::Spacing();
+}
+
+void retro_ui_separator()
+{
+    ImGui::Separator();
+}
+
+void retro_ui_indent()
+{
+    ImGui::Indent();
+}
+
+void retro_ui_unindent()
+{
+    ImGui::Unindent();
+}
+
+void retro_ui_indent_by(float width)
+{
+    ImGui::Indent(width);
+}
+
+void retro_ui_unindent_by(float width)
+{
+    ImGui::Unindent(width);
+}
+
+void retro_ui_scroll_here()
+{
+    ImGui::SetScrollHereY(0.5f);
+}
+
+// --- Greying out ------------------------------------------------------------
+
+// begin_disabled(false) must not reach ImGui (its swatches then draw with a
+// saved opacity that may be 0): a stack of what each begin did.
+constexpr int32_t DISABLED_DEPTH_MAX = 16;
+static bool g_disabled[DISABLED_DEPTH_MAX] = {};
+static int32_t g_disabled_depth = 0;
+
+void retro_ui_begin_disabled(bool disabled)
+{
+    if (g_disabled_depth < DISABLED_DEPTH_MAX)
+    {
+        g_disabled[g_disabled_depth] = disabled;
+    }
+    g_disabled_depth++;
+    if (disabled)
+    {
+        ImGui::BeginDisabled();
+    }
+}
+
+void retro_ui_end_disabled()
+{
+    g_disabled_depth--;
+    if (g_disabled_depth >= 0 && g_disabled_depth < DISABLED_DEPTH_MAX && g_disabled[g_disabled_depth])
+    {
+        ImGui::EndDisabled();
+    }
+}
+
+void retro_ui_disabled_item_tooltip(const char* text)
+{
+    // A disabled item needs AllowWhenDisabled for its tooltip.
+    if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+    {
+        retro_ui_tooltip(text);
+    }
+}
+
+// --- The last item and ids --------------------------------------------------
+
+bool retro_ui_item_pointed()
+{
+    return ImGui::IsItemHovered() || (ImGui::IsItemFocused() && ImGui::GetIO().NavVisible);
+}
+
+bool retro_ui_item_clicked()
+{
+    return ImGui::IsItemClicked(ImGuiMouseButton_Left) || ImGui::IsItemActivated();
+}
+
+void retro_ui_push_id(const char* id)
+{
+    ImGui::PushID(id);
+}
+
+void retro_ui_push_index(uint32_t index)
+{
+    ImGui::PushID(static_cast<int>(index));
+}
+
+void retro_ui_pop_id()
+{
+    ImGui::PopID();
+}

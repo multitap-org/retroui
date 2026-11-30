@@ -1,0 +1,388 @@
+// Windows, sections, tabs, scroll areas, modals and questions, and the keys a
+// window reacts to. The other parts of the controls are listed in
+// retro_ui_controls.h.
+
+#include "retro_ui_controls.h"
+
+#include <cmath>
+#include <cstdio>
+
+#include "imgui.h"
+#include "imgui_internal.h"   // BringWindowToDisplayFront
+
+#include "retro_ui.h"
+
+// --- Windows ----------------------------------------------------------------
+
+// retro_ui_window_end needs to know whether retro_ui_begin_window ran.
+constexpr int32_t WINDOW_DEPTH_MAX = 8;
+static bool g_window_visible[WINDOW_DEPTH_MAX] = {};
+static int32_t g_window_depth = 0;
+
+// Page mode's header height in retro pixels (piccoletto's title bar: a 24
+// pixel icon square).
+constexpr float PAGE_HEADER = 24.0f;
+
+bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* closed)
+{
+    if (closed != nullptr)
+    {
+        *closed = false;
+    }
+    const ImGuiIO& io = ImGui::GetIO();
+    ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings;
+    if (window->width > 0.0f || window->height > 0.0f)
+    {
+        ImGui::SetNextWindowSize(ImVec2(window->width, window->height),
+                                 window->resizable ? ImGuiCond_FirstUseEver : ImGuiCond_Always);
+    }
+    // A side left at 0 follows the contents every frame (the other one, when
+    // given, stays as set: ImGui leaves a side set by SetNextWindowSize).
+    bool sized = window->width > 0.0f && window->height > 0.0f;
+    if ((window->width <= 0.0f && window->height <= 0.0f) || (!sized && !window->resizable))
+    {
+        flags |= ImGuiWindowFlags_AlwaysAutoResize;
+    }
+    if (!window->resizable)
+    {
+        flags |= ImGuiWindowFlags_NoResize;
+    }
+    if (!window->scrolls)
+    {
+        flags |= ImGuiWindowFlags_NoScrollbar | ImGuiWindowFlags_NoScrollWithMouse;
+    }
+    if (window->centered)
+    {
+        ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Always,
+                                ImVec2(0.5f, 0.5f));
+        flags |= ImGuiWindowFlags_NoMove;
+    }
+    else if (window->centered_on_open)
+    {
+        ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Appearing,
+                                ImVec2(0.5f, 0.5f));
+    }
+    else
+    {
+        ImGui::SetNextWindowPos(ImVec2(window->x, window->y), ImGuiCond_FirstUseEver);
+    }
+    // Page mode: the whole screen, whatever size the window asked for; its
+    // title bar as tall as piccoletto's header (PAGE_HEADER retro pixels).
+    bool page = retro_ui_page_mode();
+    float header_padding = 0.0f;
+    if (page)
+    {
+        ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(io.DisplaySize, ImGuiCond_Always);
+        flags &= ~ImGuiWindowFlags_AlwaysAutoResize;
+        flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize;
+        header_padding = std::floor((PAGE_HEADER * static_cast<float>(scale) - ImGui::GetFontSize()) * 0.5f);
+        header_padding = header_padding > 0.0f ? header_padding : 0.0f;
+        // (ImGui sizes the title bar from FramePadding when the window begins.)
+        ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, header_padding));
+    }
+    if (window->focus)
+    {
+        ImGui::SetNextWindowFocus();
+    }
+    char title[300] = {};
+    std::snprintf(title, sizeof(title), "%s###%s", window->title != nullptr ? window->title : "", window->id);
+    bool visible = ImGui::Begin(title, nullptr, flags);
+    if (page)
+    {
+        ImGui::PopStyleVar();
+    }
+    if (visible)
+    {
+        retro_ui_begin_window(scale);
+        if (window->closable && retro_ui_close_button() && closed != nullptr)
+        {
+            *closed = true;
+        }
+        if (window->focus_on_open && ImGui::IsWindowAppearing())
+        {
+            ImGui::SetWindowFocus();
+        }
+    }
+    if (g_window_depth < WINDOW_DEPTH_MAX)
+    {
+        g_window_visible[g_window_depth] = visible;
+    }
+    g_window_depth++;
+    return visible;
+}
+
+void retro_ui_window_end()
+{
+    g_window_depth--;
+    if (g_window_depth >= 0 && g_window_depth < WINDOW_DEPTH_MAX && g_window_visible[g_window_depth])
+    {
+        retro_ui_end_window();
+    }
+    ImGui::End();
+}
+
+bool retro_ui_window_appearing()
+{
+    return ImGui::IsWindowAppearing();
+}
+
+bool retro_ui_window_focused()
+{
+    return ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows);
+}
+
+void retro_ui_bring_window_to_front()
+{
+    ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
+}
+
+void retro_ui_window_chrome(float* width, float* height)
+{
+    const ImGuiStyle& style = ImGui::GetStyle();
+    *width = style.WindowPadding.x * 2.0f;
+    *height = style.WindowPadding.y * 2.0f + ImGui::GetFrameHeight();   // the title bar: a frame's height
+}
+
+// --- Sections ---------------------------------------------------------------
+
+bool retro_ui_section_header(const char* id, const char* label, bool open_at_first)
+{
+    char imgui_label[300] = {};
+    std::snprintf(imgui_label, sizeof(imgui_label), "%s###%s", label, id);
+    return retro_ui_collapsing_header(imgui_label, open_at_first ? ImGuiTreeNodeFlags_DefaultOpen : 0);
+}
+
+bool retro_ui_section_header_open(const char* id, const char* label, bool open)
+{
+    ImGui::SetNextItemOpen(open, ImGuiCond_Always);
+    return retro_ui_section_header(id, label, false);
+}
+
+// --- Tabs -------------------------------------------------------------------
+
+// Tabs split the bar's full width equally (Andrés, testing round 1). ImGui
+// lays a bar out on its first tab, before the others are submitted, so the
+// count is the one the bar had on its last frame: the tabs submitted then
+// (ImGui drops the others on that layout). A bar's first frame has no count
+// and its tabs take their labels' width for that one frame. Bars nest (a
+// tab with tabs of its own): one entry per open bar.
+constexpr int32_t TAB_BAR_DEPTH_MAX = 8;
+struct TabBarLayout
+{
+    float    width = 0.0f;   // the bar's width, at its begin
+    uint32_t count = 0;      // its tabs last frame (0: unknown)
+    uint32_t next = 0;       // the next tab's index this frame
+};
+static TabBarLayout g_tab_bars[TAB_BAR_DEPTH_MAX] = {};
+static int32_t g_tab_bar_depth = 0;
+
+bool retro_ui_begin_tabs(const char* id)
+{
+    float width = ImGui::GetContentRegionAvail().x;
+    if (!ImGui::BeginTabBar(id))
+    {
+        return false;
+    }
+    if (g_tab_bar_depth < TAB_BAR_DEPTH_MAX)
+    {
+        TabBarLayout* layout = &g_tab_bars[g_tab_bar_depth];
+        ImGuiTabBar* bar = ImGui::GetCurrentTabBar();
+        layout->width = width;
+        layout->count = 0;
+        layout->next = 0;
+        for (int i = 0; bar != nullptr && i < bar->Tabs.Size; i++)
+        {
+            if (bar->Tabs[i].LastFrameVisible >= bar->PrevFrameVisible && bar->PrevFrameVisible >= 0)
+            {
+                layout->count++;
+            }
+        }
+    }
+    g_tab_bar_depth++;
+    return true;
+}
+
+void retro_ui_end_tabs()
+{
+    ImGui::EndTabBar();
+    g_tab_bar_depth--;
+}
+
+bool retro_ui_begin_tab(const char* id, const char* label, bool select)
+{
+    char imgui_label[300] = {};
+    std::snprintf(imgui_label, sizeof(imgui_label), "%s###%s", label, id);
+    if (g_tab_bar_depth > 0 && g_tab_bar_depth <= TAB_BAR_DEPTH_MAX)
+    {
+        TabBarLayout* layout = &g_tab_bars[g_tab_bar_depth - 1];
+        uint32_t index = layout->next;
+        layout->next++;
+        if (layout->count > 0 && index < layout->count)
+        {
+            // Whole pixels; the last tab takes what rounding left, so the bar
+            // ends exactly at its right edge.
+            float gaps = ImGui::GetStyle().ItemInnerSpacing.x * static_cast<float>(layout->count - 1);
+            float column = std::floor((layout->width - gaps) / static_cast<float>(layout->count));
+            float this_width = index + 1 < layout->count
+                                   ? column
+                                   : layout->width - gaps - column * static_cast<float>(layout->count - 1);
+            ImGui::SetNextItemWidth(this_width > 1.0f ? this_width : 1.0f);
+        }
+    }
+    return ImGui::BeginTabItem(imgui_label, nullptr, select ? ImGuiTabItemFlags_SetSelected : 0);
+}
+
+void retro_ui_end_tab()
+{
+    ImGui::EndTabItem();
+}
+
+// --- Scroll areas -----------------------------------------------------------
+
+// retro_ui_end_scroll_area needs to know whether its begin showed the contents.
+constexpr int32_t SCROLL_AREA_DEPTH_MAX = 8;
+static bool g_scroll_area_visible[SCROLL_AREA_DEPTH_MAX] = {};
+static int32_t g_scroll_area_depth = 0;
+
+// Both push the child's background color (ARGB; 0: none); retro_ui_end_scroll_area pops it.
+static bool begin_scroll_area(const char* id, float width, float height, uint32_t background)
+{
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, retro_ui_color_vec4(background));
+    bool visible = ImGui::BeginChild(id, ImVec2(width, height));
+    if (visible)
+    {
+        // A child has its own draw list: the pixel font needs nearest sampling here too.
+        ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest, nullptr);
+    }
+    if (g_scroll_area_depth < SCROLL_AREA_DEPTH_MAX)
+    {
+        g_scroll_area_visible[g_scroll_area_depth] = visible;
+    }
+    g_scroll_area_depth++;
+    return visible;
+}
+
+bool retro_ui_begin_scroll_area(const char* id, float width, float height)
+{
+    return begin_scroll_area(id, width, height, 0x00000000u);
+}
+
+bool retro_ui_begin_scroll_field(const char* id, float width, float height)
+{
+    return begin_scroll_area(id, width, height, retro_ui_palette()->field_face);
+}
+
+void retro_ui_end_scroll_area()
+{
+    g_scroll_area_depth--;
+    if (g_scroll_area_depth >= 0 && g_scroll_area_depth < SCROLL_AREA_DEPTH_MAX &&
+        g_scroll_area_visible[g_scroll_area_depth])
+    {
+        ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear, nullptr);
+    }
+    ImGui::EndChild();
+    ImGui::PopStyleColor();
+}
+
+// --- Modals and questions ---------------------------------------------------
+
+bool retro_ui_begin_modal(const RetroUiModal* modal, bool open)
+{
+    char title[300] = {};
+    std::snprintf(title, sizeof(title), "%s###%s", modal->title != nullptr ? modal->title : "", modal->id);
+    if (open && !ImGui::IsPopupOpen(title))
+    {
+        ImGui::OpenPopup(title);
+    }
+    const ImGuiIO& io = ImGui::GetIO();
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Appearing,
+                            ImVec2(0.5f, 0.5f));
+    ImGui::SetNextWindowSize(ImVec2(modal->width, modal->height), ImGuiCond_Appearing);
+    return ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove);
+}
+
+void retro_ui_close_modal()
+{
+    ImGui::CloseCurrentPopup();
+}
+
+void retro_ui_end_modal()
+{
+    ImGui::EndPopup();
+}
+
+RetroUiAnswer retro_ui_question(const RetroUiQuestion* question, bool asking)
+{
+    RetroUiModal modal = {};
+    modal.id = question->id;
+    modal.title = question->title;
+    modal.width = question->width;
+    RetroUiAnswer answer = RetroUiAnswer::none;
+    if (retro_ui_begin_modal(&modal, asking))
+    {
+        ImGui::PushTextWrapPos(0.0f);
+        ImGui::TextUnformatted(question->text);
+        ImGui::PopTextWrapPos();
+        ImGui::Spacing();
+        if (ImGui::IsKeyPressed(ImGuiKey_Escape))   // (B on a gamepad sends Escape while a popup is up)
+        {
+            answer = RetroUiAnswer::no;
+        }
+        if (retro_ui_button(question->yes))
+        {
+            answer = RetroUiAnswer::yes;
+        }
+        ImGui::SameLine();
+        if (retro_ui_button(question->no))
+        {
+            answer = RetroUiAnswer::no;
+        }
+        if (answer != RetroUiAnswer::none)
+        {
+            retro_ui_close_modal();
+        }
+        retro_ui_end_modal();
+    }
+    return answer;
+}
+
+// --- Keys a window reacts to ------------------------------------------------
+
+static ImGuiKey imgui_key(RetroUiKey key)
+{
+    // Digits and letters are in order in both enums.
+    int32_t index = static_cast<int32_t>(key);
+    int32_t digit_0 = static_cast<int32_t>(RetroUiKey::digit_0);
+    int32_t letter_a = static_cast<int32_t>(RetroUiKey::a);
+    if (index >= letter_a && index <= static_cast<int32_t>(RetroUiKey::z))
+    {
+        return static_cast<ImGuiKey>(static_cast<int32_t>(ImGuiKey_A) + index - letter_a);
+    }
+    if (index >= digit_0 && index <= static_cast<int32_t>(RetroUiKey::digit_9))
+    {
+        return static_cast<ImGuiKey>(static_cast<int32_t>(ImGuiKey_0) + index - digit_0);
+    }
+    switch (key)
+    {
+    case RetroUiKey::escape:
+        return ImGuiKey_Escape;
+    case RetroUiKey::enter:
+        return ImGuiKey_Enter;
+    case RetroUiKey::space:
+        return ImGuiKey_Space;
+    case RetroUiKey::tab:
+        return ImGuiKey_Tab;
+    case RetroUiKey::backspace:
+        return ImGuiKey_Backspace;
+    default:
+        break;
+    }
+    return ImGuiKey_None;
+}
+
+bool retro_ui_key_pressed(RetroUiKey key, bool repeat)
+{
+    ImGuiKey imgui = imgui_key(key);
+    return imgui != ImGuiKey_None && ImGui::IsKeyPressed(imgui, repeat);
+}

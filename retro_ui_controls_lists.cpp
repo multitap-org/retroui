@@ -1,0 +1,181 @@
+// List rows, clipped lists, tables and the text a list shows. The other parts of
+// the controls are listed in retro_ui_controls.h.
+
+#include "retro_ui_controls.h"
+
+#include <cstdio>
+
+#include "imgui.h"
+
+// --- Shown text -------------------------------------------------------------
+
+// What the list-style rows below show. They take the caller's text as the
+// row's whole text and give ImGui their own id ("###item" / the index), but
+// ImGui hides everything after the first "##" of a label. A name from outside
+// (a peer's file name "report.pdf##.exe", a controller or game name) could so
+// be cut for the person reading it. Controls whose label may carry the
+// caller's own "text##id" (retro_ui_button*, retro_ui_collapsing_header,
+// retro_ui_choice_buttons) do not go through here.
+void retro_ui_shown_text(const char* text, char* out, size_t out_size)
+{
+    if (out_size == 0)
+    {
+        return;
+    }
+    size_t used = 0;
+    for (size_t i = 0; text[i] != '\0' && used + 1 < out_size; i++)
+    {
+        // A space between two '#' keeps the text readable and ImGui sees no "##".
+        if (text[i] == '#' && i > 0 && text[i - 1] == '#')
+        {
+            out[used] = ' ';
+            used++;
+            if (used + 1 >= out_size)
+            {
+                break;
+            }
+        }
+        out[used] = text[i];
+        used++;
+    }
+    out[used] = '\0';
+}
+
+// --- List rows --------------------------------------------------------------
+
+bool retro_ui_list_item(uint32_t index, const char* label, bool selected, const char* note)
+{
+    ImGui::PushID(static_cast<int>(index));
+    char shown[480] = {};   // room left for the "###..." id in imgui_label
+    retro_ui_shown_text(label, shown, sizeof(shown));
+    char imgui_label[512] = {};
+    std::snprintf(imgui_label, sizeof(imgui_label), "%s###item", shown);
+    bool clicked = ImGui::Selectable(imgui_label, selected);
+    if (note != nullptr)
+    {
+        // At the list's right end, whether its scroll bar shows or not.
+        ImGui::SameLine(ImGui::GetWindowWidth() - ImGui::CalcTextSize(note).x - retro_ui_item_spacing() * 2.0f);
+        ImGui::TextDisabled("%s", note);
+    }
+    ImGui::PopID();
+    return clicked;
+}
+
+bool retro_ui_list_item_detail(uint32_t index, const char* label, bool selected, const char* detail, bool dim)
+{
+    ImGui::PushID(static_cast<int>(index));
+    if (dim)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    }
+    float row_x = ImGui::GetCursorPosX();
+    char shown[480] = {};   // room left for the "###..." id in imgui_label
+    retro_ui_shown_text(label, shown, sizeof(shown));
+    char imgui_label[512] = {};
+    std::snprintf(imgui_label, sizeof(imgui_label), "%s###item", shown);
+    bool clicked = ImGui::Selectable(imgui_label, selected);
+    // The cursor is back at the row's start, on the next line: the width
+    // left from there reaches the contents' right edge.
+    ImGui::SameLine(row_x + ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(detail).x);
+    ImGui::TextUnformatted(detail);
+    if (dim)
+    {
+        ImGui::PopStyleColor();
+    }
+    ImGui::PopID();
+    return clicked;
+}
+
+float retro_ui_list_height(uint32_t rows)
+{
+    return ImGui::GetFrameHeightWithSpacing() * static_cast<float>(rows) + ImGui::GetStyle().WindowPadding.y * 2.0f;
+}
+
+RetroUiClick retro_ui_list_item_click(uint32_t index, const char* label, bool selected)
+{
+    ImGui::PushID(static_cast<int>(index));
+    char shown[480] = {};   // room left for the "###..." id in imgui_label
+    retro_ui_shown_text(label, shown, sizeof(shown));
+    char imgui_label[512] = {};
+    std::snprintf(imgui_label, sizeof(imgui_label), "%s###item", shown);
+    RetroUiClick click = RetroUiClick::none;
+    if (ImGui::Selectable(imgui_label, selected, ImGuiSelectableFlags_AllowDoubleClick))
+    {
+        click = ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) ? RetroUiClick::twice : RetroUiClick::once;
+    }
+    ImGui::PopID();
+    return click;
+}
+
+// --- Clipped lists ----------------------------------------------------------
+
+// The clipped list being drawn (one at a time).
+static ImGuiListClipper g_clipper;
+
+void retro_ui_begin_clipped(uint32_t count)
+{
+    g_clipper.Begin(static_cast<int>(count));
+}
+
+bool retro_ui_clipped_step(uint32_t* first, uint32_t* end)
+{
+    if (!g_clipper.Step())
+    {
+        return false;   // Step ended the clipper
+    }
+    *first = static_cast<uint32_t>(g_clipper.DisplayStart);
+    *end = static_cast<uint32_t>(g_clipper.DisplayEnd);
+    return true;
+}
+
+// --- Tables -----------------------------------------------------------------
+
+// retro_ui_end_table pops the padding retro_ui_begin_table pushed (only when it's open).
+bool retro_ui_begin_table(const char* id, const RetroUiColumn* columns, uint32_t count, float cell_padding)
+{
+    ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(cell_padding, ImGui::GetStyle().CellPadding.y));
+    if (!ImGui::BeginTable(id, static_cast<int>(count), ImGuiTableFlags_SizingFixedFit))
+    {
+        ImGui::PopStyleVar();
+        return false;
+    }
+    for (uint32_t i = 0; i < count; i++)
+    {
+        if (columns[i].width > 0.0f)
+        {
+            ImGui::TableSetupColumn(columns[i].label, ImGuiTableColumnFlags_WidthFixed, columns[i].width);
+        }
+        else
+        {
+            ImGui::TableSetupColumn(columns[i].label, ImGuiTableColumnFlags_WidthStretch);
+        }
+    }
+    ImGui::TableHeadersRow();
+    return true;
+}
+
+bool retro_ui_table_row(uint32_t index, const char* label, bool selected)
+{
+    ImGui::TableNextRow();
+    ImGui::TableNextColumn();
+    ImGui::PushID(static_cast<int>(index));
+    char shown[480] = {};   // room left for the "###..." id in imgui_label
+    retro_ui_shown_text(label, shown, sizeof(shown));
+    char imgui_label[512] = {};
+    std::snprintf(imgui_label, sizeof(imgui_label), "%s###row", shown);
+    bool clicked = ImGui::Selectable(imgui_label, selected, ImGuiSelectableFlags_SpanAllColumns);
+    ImGui::PopID();
+    return clicked;
+}
+
+void retro_ui_table_cell(const char* text)
+{
+    ImGui::TableNextColumn();
+    ImGui::TextUnformatted(text);
+}
+
+void retro_ui_end_table()
+{
+    ImGui::EndTable();
+    ImGui::PopStyleVar();
+}
