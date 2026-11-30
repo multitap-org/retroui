@@ -36,6 +36,7 @@ add_library(retroui STATIC
     retro_ui_theme.cpp
     shader_check_view.cpp
     continue_view.cpp
+    continue_view_phone.cpp
     pad_picture.cpp
     ports_view.cpp
     port_indicators.cpp
