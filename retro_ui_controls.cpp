@@ -26,16 +26,6 @@ static float g_next_reserved = 0.0f;
 // The next control's width set by retro_ui_next_width (0: none).
 static float g_next_width = 0.0f;
 
-static float button_width(const char* label)
-{
-    return ImGui::CalcTextSize(label).x + ImGui::GetStyle().FramePadding.x * 2.0f;
-}
-
-static float spacing()
-{
-    return ImGui::GetStyle().ItemSpacing.x;
-}
-
 // The width the next control fills, and the reserved button (or the width
 // set for it) is used up.
 static float take_control_width()
@@ -58,7 +48,7 @@ void retro_ui_next_width(float width)
 void retro_ui_row_begin(const RetroUiRow* row)
 {
     ImGui::PushID(row->id);
-    g_row_reserved = row->end_button != nullptr ? button_width(row->end_button) + spacing() : 0.0f;
+    g_row_reserved = row->end_button != nullptr ? retro_ui_button_width(row->end_button) + retro_ui_item_spacing() : 0.0f;
     g_next_reserved = 0.0f;
     if (row->marker_column)
     {
@@ -90,7 +80,7 @@ void retro_ui_row_begin(const RetroUiRow* row)
         if (clip)
         {
             ImVec2 corner = ImGui::GetCursorScreenPos();
-            ImGui::PushClipRect(corner, ImVec2(corner.x + row->label_width - spacing(), corner.y + ImGui::GetFrameHeight()),
+            ImGui::PushClipRect(corner, ImVec2(corner.x + row->label_width - retro_ui_item_spacing(), corner.y + ImGui::GetFrameHeight()),
                                 true);
         }
         ImGui::TextUnformatted(row->label);
@@ -135,7 +125,7 @@ bool retro_ui_row_end(const RetroUiRow* row)
     if (row->end_button != nullptr)
     {
         bool usable = row->enabled && !row->end_button_hidden;
-        ImGui::SameLine(ImGui::GetContentRegionMax().x - button_width(row->end_button));
+        ImGui::SameLine(ImGui::GetContentRegionMax().x - retro_ui_button_width(row->end_button));
         ImGui::PushID("end");
         if (row->enabled && !usable)
         {
@@ -164,7 +154,7 @@ bool retro_ui_row_end(const RetroUiRow* row)
 
 void retro_ui_reserve_button(const char* label)
 {
-    g_next_reserved += button_width(label) + spacing();
+    g_next_reserved += retro_ui_button_width(label) + retro_ui_item_spacing();
 }
 
 bool retro_ui_row_button(const char* id, const char* label)
@@ -195,7 +185,7 @@ float retro_ui_text_width(const char* text)
 
 float retro_ui_label_column_width(float widest)
 {
-    return widest + spacing() * 2.0f;
+    return widest + retro_ui_item_spacing() * 2.0f;
 }
 
 void retro_ui_dim_text(const char* text, const char* help)
@@ -498,7 +488,7 @@ bool retro_ui_code_boxes(const char* id, char* digits, size_t digits_size, const
     ImU32 missing = ImGui::GetColorU32(retro_ui_color_vec4(palette->text_disabled));
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     ImFont* font = ImGui::GetFont();
-    float gap = spacing();
+    float gap = retro_ui_item_spacing();
     float column = std::floor((width - gap * static_cast<float>(groups - 1)) / static_cast<float>(groups));
     float digit_width = font->CalcTextSizeA(big, 1.0e6f, 0.0f, "0").x;
     float pitch = digit_width + block * 2.0f;   // the digits a little apart, "_" too
@@ -542,7 +532,7 @@ bool retro_ui_picker_field(const char* id, const char* hint, const char* value, 
     const char* dots = "...";
     char buffer[4096] = {};
     std::snprintf(buffer, sizeof(buffer), "%s", value);
-    ImGui::SetNextItemWidth(take_control_width() - button_width(dots) - spacing());
+    ImGui::SetNextItemWidth(take_control_width() - retro_ui_button_width(dots) - retro_ui_item_spacing());
     retro_ui_push_field_text();
     ImGui::InputTextWithHint("##field", hint != nullptr ? hint : "", buffer, sizeof(buffer),
                              ImGuiInputTextFlags_ReadOnly);
@@ -642,7 +632,7 @@ int32_t retro_ui_equal_buttons(const RetroUiRowButton* buttons, uint32_t count, 
         return -1;
     }
     float row = width > 0.0f ? width : ImGui::GetContentRegionAvail().x;
-    float gaps = spacing() * static_cast<float>(count - 1);
+    float gaps = retro_ui_item_spacing() * static_cast<float>(count - 1);
     // Whole pixels; the last column takes what rounding left, so the row
     // ends exactly at `width` (rows of other counts end there too).
     float column = std::floor((row - gaps) / static_cast<float>(count));
@@ -683,10 +673,10 @@ float retro_ui_equal_buttons_width(const RetroUiRowButton* buttons, uint32_t cou
     float widest = 0.0f;
     for (uint32_t i = 0; i < count; i++)
     {
-        float width = button_width(buttons[i].label);
+        float width = retro_ui_button_width(buttons[i].label);
         widest = width > widest ? width : widest;
     }
-    return columns > 0 ? widest * static_cast<float>(columns) + spacing() * static_cast<float>(columns - 1) : 0.0f;
+    return columns > 0 ? widest * static_cast<float>(columns) + retro_ui_item_spacing() * static_cast<float>(columns - 1) : 0.0f;
 }
 
 // A tile's picture and label, over the button just drawn (its label hidden).
@@ -904,7 +894,7 @@ bool retro_ui_list_item(uint32_t index, const char* label, bool selected, const 
     if (note != nullptr)
     {
         // At the list's right end, whether its scroll bar shows or not.
-        ImGui::SameLine(ImGui::GetWindowWidth() - ImGui::CalcTextSize(note).x - spacing() * 2.0f);
+        ImGui::SameLine(ImGui::GetWindowWidth() - ImGui::CalcTextSize(note).x - retro_ui_item_spacing() * 2.0f);
         ImGui::TextDisabled("%s", note);
     }
     ImGui::PopID();
@@ -984,7 +974,7 @@ int32_t retro_ui_end_buttons(const RetroUiEndButton* buttons, uint32_t count, bo
     {
         if (buttons[i].shown)
         {
-            width += button_width(buttons[i].label) + (first ? 0.0f : spacing());
+            width += retro_ui_button_width(buttons[i].label) + (first ? 0.0f : retro_ui_item_spacing());
             first = false;
         }
     }
@@ -1538,12 +1528,12 @@ float retro_ui_text_line_step()
 
 float retro_ui_item_spacing()
 {
-    return spacing();
+    return ImGui::GetStyle().ItemSpacing.x;
 }
 
 float retro_ui_button_width(const char* label)
 {
-    return button_width(label);
+    return ImGui::CalcTextSize(label).x + ImGui::GetStyle().FramePadding.x * 2.0f;
 }
 
 float retro_ui_font_size()
