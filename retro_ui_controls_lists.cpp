@@ -15,7 +15,7 @@
 // (a peer's file name "report.pdf##.exe", a controller or game name) could so
 // be cut for the person reading it. Controls whose label may carry the
 // caller's own "text##id" (retro_ui_button*, retro_ui_collapsing_header,
-// retro_ui_choice_buttons) do not go through here.
+// retro_ui_choice_buttons_equal) do not go through here.
 void retro_ui_shown_text(const char* text, char* out, size_t out_size)
 {
     if (out_size == 0)

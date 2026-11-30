@@ -311,10 +311,9 @@ bool retro_ui_arrow_button(const char* id, RetroUiArrow direction, float width, 
 // A choice among a few values as a row of buttons (not a combo): the chosen
 // one stays pressed in (sunken, the highlight color, its label down a pixel),
 // the others raised. True when another one was clicked (*current changed).
-bool retro_ui_choice_buttons(const char* id, const char* const* labels, uint32_t count, uint32_t* current);
-// The same, the buttons sharing `width` equally whatever their labels (0: the
-// width left on the line), as far apart as a row of equal buttons
-// (retro_ui_equal_buttons), so their edges line up with the rows around.
+// The buttons share `width` equally whatever their labels (0: the width left
+// on the line), as far apart as a row of equal buttons (retro_ui_equal_buttons),
+// so their edges line up with the rows around.
 bool retro_ui_choice_buttons_equal(const char* id, const char* const* labels, uint32_t count, uint32_t* current,
                                    float width);
 

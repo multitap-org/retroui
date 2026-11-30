@@ -217,11 +217,6 @@ static bool choice_buttons(const char* id, const char* const* labels, uint32_t c
     return changed;
 }
 
-bool retro_ui_choice_buttons(const char* id, const char* const* labels, uint32_t count, uint32_t* current)
-{
-    return choice_buttons(id, labels, count, current, 0.0f);
-}
-
 bool retro_ui_choice_buttons_equal(const char* id, const char* const* labels, uint32_t count, uint32_t* current,
                                    float width)
 {
