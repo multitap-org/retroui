@@ -45,6 +45,16 @@ int32_t touch_ui_scale_for(float width, float height)
     return scale < 1 ? 1 : scale;
 }
 
+void touch_ui_phone_window_size(bool landscape, int32_t* width, int32_t* height)
+{
+    // A tall phone's proportions at 2 window pixels per retro pixel (the
+    // short side 420 >= 2 x 195; the long side about 2.14 times it).
+    constexpr int32_t PHONE_SHORT_SIDE = 420;
+    constexpr int32_t PHONE_LONG_SIDE  = 900;
+    *width  = landscape ? PHONE_LONG_SIDE : PHONE_SHORT_SIDE;
+    *height = landscape ? PHONE_SHORT_SIDE : PHONE_LONG_SIDE;
+}
+
 void touch_ui_begin_screen(const TouchUi* ui, const char* id)
 {
     const ImGuiIO& io = ImGui::GetIO();

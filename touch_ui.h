@@ -50,6 +50,11 @@ struct TouchUi
 // (a phone's 390 dp at 2 dp per retro pixel). At least 1.
 int32_t touch_ui_scale_for(float width, float height);
 
+// The window a desktop build opens for the phone UI (piccoletto, piccolo's
+// --mobile): a phone's shape, 2 window pixels per retro pixel, so its short
+// side holds the 195 above. 420 x 900 upright, 900 x 420 with `landscape`.
+void touch_ui_phone_window_size(bool landscape, int32_t* width, int32_t* height);
+
 // A screen: one undecorated window over the whole display, in the
 // palette's background color. Draw with the functions below in between.
 // Sizes and positions below are in retro pixels from the screen's top left.
