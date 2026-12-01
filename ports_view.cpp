@@ -121,10 +121,16 @@ static void drop_gone(PortsViewColumn* column)
     }
 }
 
+// The ports there are room for: port_count, never more than `ports` holds.
+static uint32_t shown_ports(const PortsView* view)
+{
+    return view->port_count < PORTS_VIEW_MAX_PORTS ? view->port_count : PORTS_VIEW_MAX_PORTS;
+}
+
 // The board's columns in order: OUT (when shown), then the ports.
 static uint32_t board_columns(const PortsView* view)
 {
-    return view->port_count + (view->show_out ? 1u : 0u);
+    return shown_ports(view) + (view->show_out ? 1u : 0u);
 }
 
 static const PortsViewColumn* board_column(const PortsView* view, uint32_t index, int32_t* port)
@@ -300,7 +306,7 @@ static float row_card_height(const PortsView* view, const PortsViewColumn* colum
 // overlap more when they still don't fit the screen (a phone held upright).
 static float tab_step(const PortsView* view)
 {
-    uint32_t count = view->port_count;
+    uint32_t count = shown_ports(view);
     float step = count > 4 ? TAB_WIDTH - TAB_OVERLAP : TAB_WIDTH;
     if (count > 1 && view->screen_width > 0.0f)
     {
