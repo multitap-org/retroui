@@ -207,7 +207,10 @@ void retro_ui_text_shadows(ImDrawData* draw_data, int32_t scale)
     ImVec2 white = atlas->TexUvWhitePixel;
     float offset = static_cast<float>(scale);
     ImU32 shadow = retro_ui_color_imgui(retro_ui_palette()->text_shadow);
-    ImVector<ImDrawIdx> indices;
+    // The new index list of each draw list, swapped with its own: kept from
+    // frame to frame (with what it swaps in), so once the buffers are big
+    // enough a frame allocates nothing (STYLE.md: the per-frame loop doesn't).
+    static ImVector<ImDrawIdx> indices;
     for (int l = 0; l < draw_data->CmdLists.Size; l++)
     {
         ImDrawList* list = draw_data->CmdLists[l];
