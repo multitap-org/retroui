@@ -161,13 +161,20 @@ bool touch_ui_slider(const TouchUi* ui, const char* id, float* value, const char
 
 // A card in the middle of the screen (piccoletto's REMOTE PLAY cards:
 // JOINING, WATCHING, COULDN'T JOIN): a big title, a text broken at spaces
-// into at most TOUCH_CARD_MAX_LINES dim lines, and an optional button at the
-// bottom right. As wide as its text, at least TOUCH_CARD_MIN_WIDTH, never
-// wider than the screen less TOUCH_CARD_SCREEN_MARGIN on each side. How long
-// it stays up is the caller's (it draws it while it should show).
-constexpr float   TOUCH_CARD_MIN_WIDTH = 220.0f;
-constexpr float   TOUCH_CARD_SCREEN_MARGIN = 16.0f;
-constexpr int32_t TOUCH_CARD_MAX_LINES = 4;
+// into dim lines, and an optional button at the bottom right. As wide as its
+// text, at least TOUCH_CARD_MIN_WIDTH, never wider than the screen less
+// TOUCH_CARD_SCREEN_MARGIN on each side. A title too wide for that in big
+// text is drawn in normal text, broken into at most TOUCH_CARD_TITLE_MAX_LINES
+// lines if it must. The text gets TOUCH_CARD_MAX_LINES lines, more (up to
+// TOUCH_CARD_LINES_LIMIT) while the screen is tall enough for them; text cut
+// there ends with "...". How long it stays up is the caller's (it draws it
+// while it should show).
+constexpr float    TOUCH_CARD_MIN_WIDTH = 220.0f;
+constexpr float    TOUCH_CARD_SCREEN_MARGIN = 16.0f;
+constexpr int32_t  TOUCH_CARD_MAX_LINES = 4;         // the text's lines on any screen
+constexpr int32_t  TOUCH_CARD_LINES_LIMIT = 12;      // the most on a tall one
+constexpr int32_t  TOUCH_CARD_TITLE_MAX_LINES = 2;   // a title in normal text
+constexpr uint32_t TOUCH_CARD_LINE_BYTES = 160;
 
 struct TouchCard
 {
@@ -187,6 +194,31 @@ float touch_card_width(float screen_width, float content_width);
 float touch_card_height(int32_t line_count, float line_height, bool has_button);
 // The widest a text line may be on a screen `screen_width` wide.
 float touch_card_text_width_max(float screen_width);
+
+// How wide `text` is in `size`, in retro pixels (touch_ui_text_width for
+// touch_card; tests give their own).
+typedef float (*TouchCardMeasure)(const void* user, const char* text, TouchText size);
+
+// Where everything of a card goes (touch_card's layout, without ImGui).
+struct TouchCardLayout
+{
+    TouchText title_size = TouchText::big;   // normal when big doesn't fit
+    int32_t   title_line_count = 0;
+    char      title_lines[TOUCH_CARD_TITLE_MAX_LINES][TOUCH_CARD_LINE_BYTES] = {};
+    int32_t   line_count = 0;
+    char      lines[TOUCH_CARD_LINES_LIMIT][TOUCH_CARD_LINE_BYTES] = {};
+    bool      cut = false;        // the text (or title) didn't all fit: its last line ends with "..."
+    float     line_height = 0.0f;   // a normal line and its gap
+    float     text_top = 0.0f;      // where the text starts under the card's top
+    float     width = 0.0f;
+    float     height = 0.0f;
+};
+
+// Lays `card` out for a screen `screen_width` x `screen_height` (retro
+// pixels) whose normal text is `normal_height` tall, measuring text with
+// `measure(user, ...)`.
+void touch_card_layout(const TouchCard* card, float screen_width, float screen_height, float normal_height,
+                       TouchCardMeasure measure, const void* user, TouchCardLayout* layout);
 
 // A rectangle's edge, `thickness` retro pixels inside it (a picked row, a
 // group in EDIT LAYOUT).

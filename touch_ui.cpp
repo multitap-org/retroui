@@ -389,7 +389,6 @@ constexpr float CARD_BUTTON_WIDTH = 60.0f;
 constexpr float CARD_BUTTON_HEIGHT = 20.0f;
 constexpr float CARD_BUTTON_MARGIN = 6.0f;   // under the button
 constexpr uint32_t CARD_TEXT_DIM = 0xB0000000u;   // the text lines' opacity
-constexpr uint32_t CARD_LINE_BYTES = 160;
 
 float touch_card_text_width_max(float screen_width)
 {
@@ -413,7 +412,8 @@ float touch_card_height(int32_t line_count, float line_height, bool has_button)
 // The text's next line from `start`: the most words that fit in `width`
 // (one word alone when even that doesn't fit, as it is). Copied to `line`;
 // returns where the line after it starts.
-static const char* card_next_line(const TouchUi* ui, const char* start, float width, char* line, size_t line_size)
+static const char* card_next_line(TouchCardMeasure measure, const void* user, TouchText size, const char* start,
+                                  float width, char* line, size_t line_size)
 {
     size_t length = std::strlen(start);
     size_t best = 0;
@@ -424,12 +424,13 @@ static const char* card_next_line(const TouchUi* ui, const char* start, float wi
             continue;
         }
         std::snprintf(line, line_size, "%.*s", static_cast<int>(cut), start);
-        if (touch_ui_text_width(ui, line, TouchText::normal) > width && best > 0)
+        float line_width = measure(user, line, size);
+        if (line_width > width && best > 0)
         {
             break;
         }
         best = cut;
-        if (touch_ui_text_width(ui, line, TouchText::normal) > width)
+        if (line_width > width)
         {
             break;   // one word too wide: alone, as it is
         }
@@ -443,38 +444,159 @@ static const char* card_next_line(const TouchUi* ui, const char* start, float wi
     return next;
 }
 
+// `line` is the last one shown and more text follows: it ends with "..."
+// instead, words (or, for one long word, characters) taken off until it fits.
+static void card_end_cut(TouchCardMeasure measure, const void* user, TouchText size, float width, char* line,
+                         size_t line_size)
+{
+    char shown[TOUCH_CARD_LINE_BYTES + 4] = {};
+    size_t length = std::strlen(line);
+    if (line_size < 4)
+    {
+        return;
+    }
+    if (length > line_size - 4)
+    {
+        length = line_size - 4;   // room for the dots (at a UTF-8 sequence's start)
+        while (length > 0 && (static_cast<unsigned char>(line[length]) & 0xC0u) == 0x80u)
+        {
+            length--;
+        }
+    }
+    while (true)
+    {
+        std::snprintf(shown, sizeof(shown), "%.*s...", static_cast<int>(length), line);
+        if (length == 0 || measure(user, shown, size) <= width)
+        {
+            break;
+        }
+        size_t space = length;
+        while (space > 0 && line[space - 1] != ' ')
+        {
+            space--;
+        }
+        if (space > 0)
+        {
+            length = space - 1;   // the last word off, and its space
+        }
+        else
+        {
+            length--;   // one word: a character off (a whole UTF-8 sequence)
+            while (length > 0 && (static_cast<unsigned char>(line[length]) & 0xC0u) == 0x80u)
+            {
+                length--;
+            }
+        }
+        while (length > 0 && line[length - 1] == ' ')
+        {
+            length--;
+        }
+    }
+    std::snprintf(line, line_size, "%s", shown);
+}
+
+// `text` broken into at most `max_lines` lines of `lines` (`*count` set),
+// the last ending with "..." when there was more. True if it was cut.
+static bool card_break(TouchCardMeasure measure, const void* user, TouchText size, const char* text, float width,
+                       char (*lines)[TOUCH_CARD_LINE_BYTES], int32_t max_lines, int32_t* count)
+{
+    *count = 0;
+    const char* rest = text;
+    while (rest[0] != '\0' && *count < max_lines)
+    {
+        rest = card_next_line(measure, user, size, rest, width, lines[*count], TOUCH_CARD_LINE_BYTES);
+        (*count)++;
+    }
+    if (rest[0] == '\0' || *count == 0)
+    {
+        return false;
+    }
+    card_end_cut(measure, user, size, width, lines[*count - 1], TOUCH_CARD_LINE_BYTES);
+    return true;
+}
+
+// Under a title in normal text, before the text lines.
+constexpr float CARD_TITLE_GAP = 6.0f;
+
+void touch_card_layout(const TouchCard* card, float screen_width, float screen_height, float normal_height,
+                       TouchCardMeasure measure, const void* user, TouchCardLayout* layout)
+{
+    *layout = TouchCardLayout{};
+    float text_width_max = touch_card_text_width_max(screen_width);
+    bool has_button = card->button != nullptr;
+    layout->line_height = normal_height + CARD_LINE_GAP;
+
+    // The title: big if it fits, else normal, broken if it must.
+    float content_width = 0.0f;
+    if (measure(user, card->title, TouchText::big) <= text_width_max)
+    {
+        layout->title_size = TouchText::big;
+        layout->title_line_count = 1;
+        std::snprintf(layout->title_lines[0], TOUCH_CARD_LINE_BYTES, "%s", card->title);
+        layout->text_top = CARD_TEXT_TOP;
+    }
+    else
+    {
+        layout->title_size = TouchText::normal;
+        layout->cut = card_break(measure, user, TouchText::normal, card->title, text_width_max, layout->title_lines,
+                                 TOUCH_CARD_TITLE_MAX_LINES, &layout->title_line_count);
+        layout->text_top = CARD_PADDING + static_cast<float>(layout->title_line_count) * layout->line_height +
+                           CARD_TITLE_GAP;
+    }
+    for (int32_t i = 0; i < layout->title_line_count; i++)
+    {
+        float title_width = measure(user, layout->title_lines[i], layout->title_size);
+        content_width = title_width > content_width ? title_width : content_width;
+    }
+
+    // The text: as many lines as the screen has room for, at least
+    // TOUCH_CARD_MAX_LINES.
+    float bottom = has_button ? CARD_BOTTOM_BUTTON : CARD_BOTTOM_PLAIN;
+    float room = screen_height - 2.0f * TOUCH_CARD_SCREEN_MARGIN - layout->text_top - bottom;
+    int32_t max_lines = room > 0.0f ? static_cast<int32_t>(room / layout->line_height) : 0;
+    max_lines = max_lines < TOUCH_CARD_MAX_LINES ? TOUCH_CARD_MAX_LINES : max_lines;
+    max_lines = max_lines > TOUCH_CARD_LINES_LIMIT ? TOUCH_CARD_LINES_LIMIT : max_lines;
+    bool text_cut = card_break(measure, user, TouchText::normal, card->text, text_width_max, layout->lines, max_lines,
+                               &layout->line_count);
+    layout->cut = layout->cut || text_cut;
+    for (int32_t i = 0; i < layout->line_count; i++)
+    {
+        float line_width = measure(user, layout->lines[i], TouchText::normal);
+        content_width = line_width > content_width ? line_width : content_width;
+    }
+    layout->width = touch_card_width(screen_width, content_width);
+    layout->height = layout->text_top + static_cast<float>(layout->line_count) * layout->line_height + bottom;
+}
+
+static float card_measure_ui(const void* user, const char* text, TouchText size)
+{
+    return touch_ui_text_width(static_cast<const TouchUi*>(user), text, size);
+}
+
 bool touch_card(const TouchUi* ui, const char* id, const TouchCard* card)
 {
     float screen_width = touch_ui_width(ui);
     float screen_height = touch_ui_height(ui);
-    float text_width_max = touch_card_text_width_max(screen_width);
-    char lines[TOUCH_CARD_MAX_LINES][CARD_LINE_BYTES] = {};
-    int32_t line_count = 0;
-    const char* rest = card->text;
-    while (rest[0] != '\0' && line_count < TOUCH_CARD_MAX_LINES)
-    {
-        rest = card_next_line(ui, rest, text_width_max, lines[line_count], CARD_LINE_BYTES);
-        line_count++;
-    }
-    float content_width = touch_ui_text_width(ui, card->title, TouchText::big);
-    for (int32_t i = 0; i < line_count; i++)
-    {
-        float line_width = touch_ui_text_width(ui, lines[i], TouchText::normal);
-        content_width = line_width > content_width ? line_width : content_width;
-    }
+    TouchCardLayout layout;
+    touch_card_layout(card, screen_width, screen_height, touch_ui_text_height(ui, TouchText::normal), card_measure_ui,
+                      ui, &layout);
     bool has_button = card->button != nullptr;
-    float line_height = touch_ui_text_height(ui, TouchText::normal) + CARD_LINE_GAP;
-    float width = touch_card_width(screen_width, content_width);
-    float height = touch_card_height(line_count, line_height, has_button);
+    float width = layout.width;
+    float height = layout.height;
     float x = (screen_width - width) / 2.0f;
     float y = (screen_height - height) / 2.0f;
     touch_ui_rect(ui, x, y, width, height, ui->palette.panel_face);
-    touch_ui_text(ui, x + CARD_PADDING, y + CARD_PADDING, card->title, ui->palette.text_highlight, TouchText::big);
-    uint32_t dim = (ui->palette.text & 0x00FFFFFFu) | CARD_TEXT_DIM;
-    for (int32_t i = 0; i < line_count; i++)
+    for (int32_t i = 0; i < layout.title_line_count; i++)
     {
-        float line_y = y + CARD_TEXT_TOP + static_cast<float>(i) * line_height;
-        touch_ui_text(ui, x + CARD_PADDING, line_y, lines[i], dim, TouchText::normal);
+        float title_y = y + CARD_PADDING + static_cast<float>(i) * layout.line_height;
+        touch_ui_text(ui, x + CARD_PADDING, title_y, layout.title_lines[i], ui->palette.text_highlight,
+                      layout.title_size);
+    }
+    uint32_t dim = (ui->palette.text & 0x00FFFFFFu) | CARD_TEXT_DIM;
+    for (int32_t i = 0; i < layout.line_count; i++)
+    {
+        float line_y = y + layout.text_top + static_cast<float>(i) * layout.line_height;
+        touch_ui_text(ui, x + CARD_PADDING, line_y, layout.lines[i], dim, TouchText::normal);
     }
     if (!has_button)
     {
