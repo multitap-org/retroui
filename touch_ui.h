@@ -144,7 +144,7 @@ constexpr float TOUCH_UI_GAP = 4.0f;
 
 // A row of buttons, one per choice, filling `width`; the current one is
 // primary (highlighted). Returns the tapped choice, or -1. The buttons' ids
-// are `id` plus their index.
+// are their index under `id` (ImGui's id stack).
 int32_t touch_ui_choices(const TouchUi* ui, const char* id, const char* const* names, int32_t count, int32_t current,
                          float x, float y, float width, float height);
 

@@ -301,17 +301,21 @@ int32_t touch_ui_choices(const TouchUi* ui, const char* id, const char* const* n
     }
     float each = (width - static_cast<float>(count - 1) * TOUCH_UI_GAP) / static_cast<float>(count);
     int32_t picked = -1;
+    // The ids on ImGui's stack (`id`, then the index), not built in a buffer
+    // that a long `id` would cut (and the buttons then share one id).
+    ImGui::PushID(id);
     for (int32_t i = 0; i < count; i++)
     {
-        char button_id[64];
-        std::snprintf(button_id, sizeof(button_id), "%s%d", id, static_cast<int>(i));
+        ImGui::PushID(static_cast<int>(i));
         TouchButton style = i == current ? TouchButton::primary : TouchButton::normal;
-        if (touch_ui_button(ui, button_id, x + static_cast<float>(i) * (each + TOUCH_UI_GAP), y, each, height, names[i],
+        if (touch_ui_button(ui, "##choice", x + static_cast<float>(i) * (each + TOUCH_UI_GAP), y, each, height, names[i],
                             style, TouchText::normal))
         {
             picked = i;
         }
+        ImGui::PopID();
     }
+    ImGui::PopID();
     return picked;
 }
 
@@ -322,9 +326,8 @@ int32_t touch_ui_stepper(const TouchUi* ui, const char* id, const char* value, f
     float value_x = x + height + TOUCH_UI_GAP;
     float value_width = width - 2.0f * (height + TOUCH_UI_GAP);
     int32_t step = 0;
-    char button_id[64];
-    std::snprintf(button_id, sizeof(button_id), "%s_minus", id);
-    if (touch_ui_button(ui, button_id, x, y, height, height, "-", TouchButton::normal, TouchText::big))
+    ImGui::PushID(id);   // (as touch_ui_choices: no buffer to cut a long id)
+    if (touch_ui_button(ui, "##minus", x, y, height, height, "-", TouchButton::normal, TouchText::big))
     {
         step = -1;
     }
@@ -332,11 +335,11 @@ int32_t touch_ui_stepper(const TouchUi* ui, const char* id, const char* value, f
     float text_width = touch_ui_text_width(ui, value, TouchText::normal);
     touch_ui_text(ui, std::floor(value_x + (value_width - text_width) * 0.5f),
                   touch_ui_centered_text_y(ui, y, height, TouchText::normal), value, palette->field_text, TouchText::normal);
-    std::snprintf(button_id, sizeof(button_id), "%s_plus", id);
-    if (touch_ui_button(ui, button_id, x + width - height, y, height, height, "+", TouchButton::normal, TouchText::big))
+    if (touch_ui_button(ui, "##plus", x + width - height, y, height, height, "+", TouchButton::normal, TouchText::big))
     {
         step = 1;
     }
+    ImGui::PopID();
     return step;
 }
 
