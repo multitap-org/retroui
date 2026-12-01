@@ -80,6 +80,13 @@ if(MULTITAP_BUILD_TESTS)
     multitap_set_project_flags(retroui_pad_layouts_test)
     add_test(NAME retroui_pad_layouts COMMAND retroui_pad_layouts_test)
 
+    # The touch pad played without drawing: fingers to the RetroPad, the stick's owner.
+    add_executable(retroui_pad_play_test tests/pad_play_test.cpp)
+    target_link_libraries(retroui_pad_play_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_pad_play_test)
+    add_test(NAME retroui_pad_play COMMAND retroui_pad_play_test)
+    set_tests_properties(retroui_pad_play PROPERTIES PASS_REGULAR_EXPRESSION "pad play: all checks passed")
+
     # The block for a window, either way up.
     add_executable(retroui_scale_test tests/scale_test.cpp)
     target_link_libraries(retroui_scale_test PRIVATE retroui)
