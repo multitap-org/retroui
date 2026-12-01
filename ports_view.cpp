@@ -684,6 +684,9 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     card = card > content_height ? content_height : card;
 
     retro_ui_layer_clip(margin, content_y, inner_width, content_height);
+    // Clicks count only inside the clip, as the drawing: not in the side
+    // margins, nor on the part of a column scrolled out of view.
+    bool click_in_view = retro_ui_internal_clicked_in(margin, content_y, inner_width, content_height);
     for (uint32_t c = 0; c < columns; c++)
     {
         int32_t port = 0;
@@ -719,7 +722,7 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
         {
             const PortsViewChip* chip = &column->chips[i];
             draw_chip(view, chip, text, line_x, chip_y, chip_width, block, has_pick && !view->done_focus && chip->key == view->picked);
-            if (!chip->gone && retro_ui_internal_clicked_in(line_x, chip_y, chip_width, view->chip_height * block))
+            if (!chip->gone && click_in_view && retro_ui_internal_clicked_in(line_x, chip_y, chip_width, view->chip_height * block))
             {
                 // A click picks it; another click on it puts it down.
                 bool same = has_pick && chip->key == view->picked;
@@ -730,7 +733,8 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
             }
             chip_y += (view->chip_height + GAP) * block;
         }
-        if (!chip_clicked && has_pick && port != picked_port && retro_ui_internal_clicked_in(x, content_y, column_width, content_height))
+        if (!chip_clicked && has_pick && port != picked_port && click_in_view &&
+            retro_ui_internal_clicked_in(x, content_y, column_width, content_height))
         {
             input->move = true;
             input->key = view->picked;
