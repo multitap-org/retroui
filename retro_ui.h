@@ -290,7 +290,9 @@ bool retro_ui_button_sized(const char* label, float width, float height);
 // of `total_ms` started at `started_ms`, rounded up.
 int retro_ui_seconds_left(uint64_t now_ms, uint64_t started_ms, uint64_t total_ms);
 
-// A button whose label counts down: `format` has one %d for the seconds. Its
+// A button whose label counts down: `format` has one %d for the seconds (a
+// translation as a printf format: frontends-common's localization refuses
+// one whose conversions differ from the English text's). Its
 // id stays the same while the number changes, so a click on it isn't lost
 // when the second ticks.
 bool retro_ui_countdown_button(const char* format, int seconds, const char* id);
