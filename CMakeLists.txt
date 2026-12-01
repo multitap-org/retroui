@@ -59,6 +59,7 @@ add_library(retroui STATIC
     dvr_view.cpp
     dvr_view_phone.cpp
     hud_view.cpp
+    hud_chip.cpp
     touch_header.cpp
     touch_list.cpp
     touch_sidebar.cpp
@@ -125,6 +126,13 @@ if(MULTITAP_BUILD_TESTS)
     target_link_libraries(retroui_hud_view_test PRIVATE retroui)
     multitap_set_project_flags(retroui_hud_view_test)
     add_test(NAME retroui_hud_view COMMAND retroui_hud_view_test)
+
+    # The tappable HUD chip: its time and fade, then tapped / not tapped / gone after its time.
+    add_executable(retroui_hud_chip_test tests/hud_chip_test.cpp)
+    target_link_libraries(retroui_hud_chip_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_hud_chip_test)
+    add_test(NAME retroui_hud_chip COMMAND retroui_hud_chip_test)
+    set_tests_properties(retroui_hud_chip PROPERTIES PASS_REGULAR_EXPRESSION "hud chip: all checks passed")
 
     # A shown name with "##" in it is not cut by ImGui's id marker.
     add_executable(retroui_shown_text_test tests/shown_text_test.cpp)
