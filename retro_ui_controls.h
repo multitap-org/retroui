@@ -419,11 +419,18 @@ enum class RetroUiKey
     backspace,
     digit_0, digit_1, digit_2, digit_3, digit_4, digit_5, digit_6, digit_7, digit_8, digit_9,
     a, b, c, d, e, f, g, h, i, j, k, l, m, n, o, p, q, r, s, t, u, v, w, x, y, z,
+    f2,           // RENAME in a file list
+    delete_key,   // DELETE in a file list
 };
 
 // `key` went down this frame. `repeat`: also true again while it's held, at
 // the keyboard's repeat rate (as a text field repeats a held key).
 bool retro_ui_key_pressed(RetroUiKey key, bool repeat);
+
+// Ctrl (Cmd on macOS) / Shift held now: a click that adds to what's picked
+// in a list, or picks a range.
+bool retro_ui_ctrl_held();
+bool retro_ui_shift_held();
 
 // --- retro_ui_controls_layout.cpp: text, spacing, ids, metrics, the clock ---
 

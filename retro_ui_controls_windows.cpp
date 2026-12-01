@@ -373,6 +373,10 @@ static ImGuiKey imgui_key(RetroUiKey key)
         return ImGuiKey_Tab;
     case RetroUiKey::backspace:
         return ImGuiKey_Backspace;
+    case RetroUiKey::f2:
+        return ImGuiKey_F2;
+    case RetroUiKey::delete_key:
+        return ImGuiKey_Delete;
     default:
         break;
     }
@@ -383,4 +387,15 @@ bool retro_ui_key_pressed(RetroUiKey key, bool repeat)
 {
     ImGuiKey imgui = imgui_key(key);
     return imgui != ImGuiKey_None && ImGui::IsKeyPressed(imgui, repeat);
+}
+
+bool retro_ui_ctrl_held()
+{
+    // ImGui swaps Cmd and Ctrl on macOS (ConfigMacOSXBehaviors): KeyCtrl is the one held.
+    return ImGui::GetIO().KeyCtrl;
+}
+
+bool retro_ui_shift_held()
+{
+    return ImGui::GetIO().KeyShift;
 }
