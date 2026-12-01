@@ -2,6 +2,9 @@
 # piccoletto): the 5x5 pixel font, the themes (palettes), themed Dear ImGui
 # widgets, the controller picture, the ports view (tabs, DEVICES board) and the
 # touch UI with the touch pads (piccoletto's screens; both frontends' pads).
+# Three libraries: retroui_font (the font alone), retroui_core (what needs no
+# ImGui: the RetroPad, the themes as data, the touch fingers; a frontend's
+# logic links it) and retroui (everything, with ImGui; links both).
 # A library: it doesn't build alone. The frontend adds hosts-common and
 # frontends-common first (pad_picture draws frontends-common's input layouts)
 # and defines imgui and SDL3::SDL3.
@@ -13,7 +16,21 @@ add_library(retroui_font STATIC
 target_include_directories(retroui_font PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 multitap_set_project_flags(retroui_font)
 
-multitap_require(retroui imgui SDL3::SDL3 frontend_common)
+multitap_require(retroui imgui SDL3::SDL3 frontend_settings frontend_common)
+
+# The pieces with no ImGui: the RetroPad, the
+# themes' names and palettes as data, the touch fingers. Built without ImGui's
+# include path, so a frontend's logic (its settings, its network) links this
+# and stays blind to the screens: an #include "imgui.h" there fails to compile
+# (tests/no_imgui_test.cpp checks it). retroui links it.
+add_library(retroui_core STATIC
+    retropad.cpp
+    retro_ui_theme.cpp
+    touch_fingers.cpp
+)
+target_include_directories(retroui_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(retroui_core PUBLIC SDL3::SDL3 frontend_settings)
+multitap_set_project_flags(retroui_core)
 
 add_library(retroui STATIC
     pixel_font_imgui.cpp
@@ -33,7 +50,6 @@ add_library(retroui STATIC
     retro_ui_controls_layout.cpp
     retro_ui_controls_canvas.cpp
     game_view.cpp
-    retro_ui_theme.cpp
     shader_check_view.cpp
     continue_view.cpp
     continue_view_phone.cpp
@@ -45,8 +61,6 @@ add_library(retroui STATIC
     hud_view.cpp
     touch_header.cpp
     touch_ui.cpp
-    touch_fingers.cpp
-    retropad.cpp
     pad_layout.cpp
     pad_layout_parts.cpp
     pad_layout_play.cpp
@@ -55,7 +69,7 @@ add_library(retroui STATIC
     snow_view.cpp
 )
 target_include_directories(retroui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
-target_link_libraries(retroui PUBLIC retroui_font imgui SDL3::SDL3 frontend_common)
+target_link_libraries(retroui PUBLIC retroui_core retroui_font imgui SDL3::SDL3 frontend_common)
 multitap_set_project_flags(retroui)
 
 # Development tool: writes a PNG of every glyph + sample text, to judge the font by eye.
@@ -130,6 +144,13 @@ if(MULTITAP_BUILD_TESTS)
     multitap_set_project_flags(retroui_helpers_test)
     add_test(NAME retroui_helpers COMMAND retroui_helpers_test)
     set_tests_properties(retroui_helpers PROPERTIES PASS_REGULAR_EXPRESSION "retro ui: all checks passed")
+
+    # retroui_core shows no ImGui: the file doesn't compile if it does.
+    add_executable(retroui_no_imgui_test tests/no_imgui_test.cpp)
+    target_link_libraries(retroui_no_imgui_test PRIVATE retroui_core)
+    multitap_set_project_flags(retroui_no_imgui_test)
+    add_test(NAME retroui_no_imgui COMMAND retroui_no_imgui_test)
+    set_tests_properties(retroui_no_imgui PROPERTIES PASS_REGULAR_EXPRESSION "no imgui: all checks passed")
 
     # The menu snow: the 36 Hz step, wrapping, the start from the sky, the season, the sleigh.
     add_executable(retroui_snow_view_test tests/snow_view_test.cpp)
