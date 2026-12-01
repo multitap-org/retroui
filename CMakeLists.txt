@@ -44,6 +44,8 @@ add_library(retroui STATIC
     dvr_view_phone.cpp
     hud_view.cpp
     touch_header.cpp
+    touch_list.cpp
+    touch_sidebar.cpp
     touch_ui.cpp
     touch_fingers.cpp
     retropad.cpp
@@ -136,4 +138,12 @@ if(MULTITAP_BUILD_TESTS)
     target_link_libraries(retroui_snow_view_test PRIVATE retroui)
     multitap_set_project_flags(retroui_snow_view_test)
     add_test(NAME retroui_snow_view COMMAND retroui_snow_view_test)
+
+    # The phone HOME's pieces: drag to scroll, the rows, the sidebar sliding in
+    # (plain numbers, then the widgets in a headless ImGui with a pretend finger).
+    add_executable(retroui_touch_home_test tests/touch_home_test.cpp)
+    target_link_libraries(retroui_touch_home_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_touch_home_test)
+    add_test(NAME retroui_touch_home COMMAND retroui_touch_home_test)
+    set_tests_properties(retroui_touch_home PROPERTIES PASS_REGULAR_EXPRESSION "touch home: all checks passed")
 endif()
