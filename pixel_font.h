@@ -33,6 +33,11 @@ constexpr uint32_t PIXEL_FONT_ARROW_RIGHT = 0x25B6;   // BLACK RIGHT-POINTING TR
 constexpr uint32_t PIXEL_FONT_CHECK       = 0x2714;   // HEAVY CHECK MARK
 constexpr uint32_t PIXEL_FONT_MENU        = 0x2630;   // TRIGRAM FOR HEAVEN (the "hamburger" menu)
 constexpr uint32_t PIXEL_FONT_ROTATE      = 0x21BB;   // CLOCKWISE OPEN CIRCLE ARROW (rotate the screen)
+constexpr uint32_t PIXEL_FONT_LINK        = 0x1F517;  // LINK SYMBOL (a URL, e.g. a device's beacon)
+// The same link in the Private Use Area: Dear ImGui is built with 16-bit
+// characters, so it reads U+1F517 as U+FFFD (the box). ImGui text uses this
+// one (PIXEL_FONT_UTF8_LINK); pixel_font_draw_text() draws either.
+constexpr uint32_t PIXEL_FONT_LINK_BMP    = 0xE00B;
 // PlayStation's face buttons. Cross and circle are drawn bold: thin, they
 // would be the letters X and O.
 constexpr uint32_t PIXEL_FONT_PS_CROSS    = 0x2715;   // MULTIPLICATION X

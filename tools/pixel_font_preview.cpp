@@ -193,7 +193,8 @@ static bool check_lookups()
 {
     static const uint32_t MUST_EXIST[] = {
         'a', 'z', 0x00E1, 0x00F1, 0x00FC, 0x00E7, 0x00E3, 0x00F5, 0x00DF, 0x00BF, 0x00A1, 0x00FF, 0x0153,
-        0x0161, 0x017E, 0x20AC, 0x00A0, 0x2019, PIXEL_FONT_ARROW_DOWN, PIXEL_FONT_CHECK,
+        0x0161, 0x017E, 0x20AC, 0x00A0, 0x2019, PIXEL_FONT_ARROW_DOWN, PIXEL_FONT_CHECK, PIXEL_FONT_LINK,
+        PIXEL_FONT_LINK_BMP,
         PIXEL_FONT_PS_CROSS, PIXEL_FONT_PS_CIRCLE, PIXEL_FONT_PS_SQUARE, PIXEL_FONT_PS_TRIANGLE,
     };
     bool ok = true;
@@ -206,8 +207,8 @@ static bool check_lookups()
             ok = false;
         }
     }
-    const char* text = "\xC3\xB1\xE2\x82\xAC\xFF!";   // ñ € (an invalid byte) !
-    uint32_t expected[] = {0x00F1, 0x20AC, 0xFFFD, '!', 0};
+    const char* text = "\xC3\xB1\xE2\x82\xAC\xFF!\xF0\x9F\x94\x97";   // ñ € (an invalid byte) ! (the link, 4 bytes)
+    uint32_t expected[] = {0x00F1, 0x20AC, 0xFFFD, '!', PIXEL_FONT_LINK, 0};
     for (size_t i = 0; i < sizeof(expected) / sizeof(expected[0]); i++)
     {
         uint32_t got = pixel_font_next_codepoint(&text);
@@ -278,7 +279,7 @@ int main(int argc, char** argv)
         "SAVE STATE  SLOT 0 [OK]\n"
         "VIDEO MODE: 720X480 (3:2)\n"
         "SOUND: 48000 HZ STEREO\n"
-        "\xE2\x96\xB2 \xE2\x96\xBC \xE2\x97\x80 \xE2\x96\xB6 \xE2\x9C\x94  ARROWS, CHECK\n"
+        "\xE2\x96\xB2 \xE2\x96\xBC \xE2\x97\x80 \xE2\x96\xB6 \xE2\x9C\x94  ARROWS, CHECK  \xF0\x9F\x94\x97 LINK\n"
         "lowercase draws as capitals\n"
         "\n"
         "\xC2\xBFQU\xC3\x89 TAL? \xC2\xA1SE GUARD\xC3\x93 LA PARTIDA! A\xC3\x91O, PING\xC3\x9CINO\n"

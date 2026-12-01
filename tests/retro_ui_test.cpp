@@ -1,10 +1,13 @@
-// Small helpers without ImGui: the countdown's seconds, the UTF-8 decoder,
-// the palette's colors by index.
+// Small helpers without ImGui windows: the countdown's seconds, the UTF-8
+// decoder, the link glyph, the palette's colors by index.
 
 #include <cstdint>
 #include <cstdio>
 
+#include "imgui.h"
+#include "imgui_internal.h"   // ImTextCharFromUtf8
 #include "pixel_font.h"
+#include "pixel_font_imgui.h"
 #include "retro_ui.h"
 #include "retro_ui_theme.h"
 
@@ -47,6 +50,25 @@ int main()
     check(decode_first("\xED\xA0\x80", &after) == 0xFFFDu, "utf-8: a surrogate is not a character");
     check(decode_first("\xF4\x90\x80\x80", &after) == 0xFFFDu, "utf-8: past U+10FFFF is not a character");
     check(decode_first("\xF0\x9F\x98\x80", &after) == 0x1F600u, "utf-8: four bytes");
+
+    // The link glyph: in the font by its Unicode code point and by the copy ImGui
+    // reaches (its characters are 16-bit: U+1F517 itself is the box there).
+    check(pixel_font_init(), "font: the table builds");
+    uint8_t rows[PIXEL_FONT_CELL_HEIGHT] = {};
+    check(pixel_font_glyph_rows(PIXEL_FONT_LINK, rows), "link: U+1F517 has a glyph");
+    uint8_t copy_rows[PIXEL_FONT_CELL_HEIGHT] = {};
+    pixel_font_glyph_rows(PIXEL_FONT_LINK_BMP, copy_rows);
+    bool same = true;
+    for (int32_t y = 0; y < PIXEL_FONT_CELL_HEIGHT; y++)
+    {
+        same = same && rows[y] == copy_rows[y];
+    }
+    check(same, "link: the Private Use Area copy is the same glyph");
+    unsigned int imgui_char = 0;
+    ImTextCharFromUtf8(&imgui_char, PIXEL_FONT_UTF8_LINK, nullptr);
+    check(imgui_char == PIXEL_FONT_LINK_BMP && imgui_char <= IM_UNICODE_CODEPOINT_MAX,
+          "link: PIXEL_FONT_UTF8_LINK is a character ImGui keeps");
+    check(decode_first(PIXEL_FONT_UTF8_LINK, &after) == PIXEL_FONT_LINK_BMP, "link: the font decodes the UTF-8 too");
 
     // Every color index is a different field of the palette (two keys on one
     // field would make a theme file set the wrong color).

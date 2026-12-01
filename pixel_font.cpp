@@ -127,6 +127,9 @@ static const GlyphPicture GLYPHS[] = {
     { PIXEL_FONT_MENU,        { "#####", ".....", "#####", ".....", "#####" } },
     // An arc from the bottom left over the top, its head pointing down on the right.
     { PIXEL_FONT_ROTATE,      { ".###.", "#...#", "#.###", "#..#.", ".#..." } },
+    // A chain link: two rings side by side sharing their inner edge (piccolo's hand-drawn 8x4 link
+    // in the font's 5 columns), on the letter's top 4 rows as piccolo drew it.
+    { PIXEL_FONT_LINK,        { ".#.#.", "#.#.#", "#.#.#", ".#.#.", "....." } },
     // PlayStation's buttons ✕ ○ □ △: cross and circle bold (thin they would be X and O).
     { PIXEL_FONT_PS_CROSS,    { "##.##", ".###.", "..#..", ".###.", "##.##" } },
     { PIXEL_FONT_PS_CIRCLE,   { ".###.", "##.##", "#...#", "##.##", ".###." } },
@@ -205,6 +208,7 @@ static const Alias ALIASES[] = {
     { 0x2013, '-' },    // –
     { 0x2014, '-' },    // —
     { 0x0131, 'I' },    // dotless i
+    { PIXEL_FONT_LINK_BMP, PIXEL_FONT_LINK },   // the link where ImGui's 16-bit characters reach it
 };
 
 constexpr uint32_t ALIAS_COUNT = sizeof(ALIASES) / sizeof(ALIASES[0]);
