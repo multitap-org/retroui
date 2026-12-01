@@ -287,7 +287,9 @@ bool retro_ui_button(const char* label);
 bool retro_ui_button_sized(const char* label, float width, float height);
 
 // A countdown (e.g. "REVERT (12)" until it acts by itself): the seconds left
-// of `total_ms` started at `started_ms`, rounded up.
+// of `total_ms` started at `started_ms`, rounded up; all of them while
+// now_ms is before started_ms (the clock went back: nothing acts yet, as
+// shader_check_view's auto-REVERT doesn't, so the label doesn't say 0).
 int retro_ui_seconds_left(uint64_t now_ms, uint64_t started_ms, uint64_t total_ms);
 
 // A button whose label counts down: `format` has one %d for the seconds (a

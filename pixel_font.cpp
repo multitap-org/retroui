@@ -440,6 +440,13 @@ uint32_t pixel_font_next_codepoint(const char** text)
         codepoint = (codepoint << 6) | (bytes[i] & 0x3Fu);
     }
     *text += length;
+    // An overlong form (0xC0 0x80 would be a 0 that ends the text early),
+    // a UTF-16 surrogate or past U+10FFFF: not a character.
+    static const uint32_t SHORTEST[5] = {0, 0, 0x80u, 0x800u, 0x10000u};
+    if (codepoint < SHORTEST[length] || (codepoint >= 0xD800u && codepoint <= 0xDFFFu) || codepoint > 0x10FFFFu)
+    {
+        return 0xFFFD;
+    }
     return codepoint;
 }
 

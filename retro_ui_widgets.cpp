@@ -78,7 +78,9 @@ bool retro_ui_button(const char* label)
 
 int retro_ui_seconds_left(uint64_t now_ms, uint64_t started_ms, uint64_t total_ms)
 {
-    uint64_t elapsed = now_ms - started_ms;
+    // A clock that went back (now before the start): nothing elapsed yet,
+    // as retro_ui_ease_out reads it, not a wrapped-around "0 left".
+    uint64_t elapsed = now_ms >= started_ms ? now_ms - started_ms : 0;
     return static_cast<int>((total_ms - (elapsed < total_ms ? elapsed : total_ms) + 999) / 1000);
 }
 

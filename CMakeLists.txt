@@ -124,6 +124,13 @@ if(MULTITAP_BUILD_TESTS)
     add_test(NAME retroui_touch_card COMMAND retroui_touch_card_test)
     set_tests_properties(retroui_touch_card PROPERTIES PASS_REGULAR_EXPRESSION "touch card: all checks passed")
 
+    # Helpers without ImGui: the countdown, the UTF-8 decoder, the palette by index.
+    add_executable(retroui_helpers_test tests/retro_ui_test.cpp)
+    target_link_libraries(retroui_helpers_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_helpers_test)
+    add_test(NAME retroui_helpers COMMAND retroui_helpers_test)
+    set_tests_properties(retroui_helpers PROPERTIES PASS_REGULAR_EXPRESSION "retro ui: all checks passed")
+
     # The menu snow: the 36 Hz step, wrapping, the start from the sky, the season, the sleigh.
     add_executable(retroui_snow_view_test tests/snow_view_test.cpp)
     target_link_libraries(retroui_snow_view_test PRIVATE retroui)
