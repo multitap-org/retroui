@@ -159,6 +159,35 @@ int32_t touch_ui_stepper(const TouchUi* ui, const char* id, const char* value, f
 bool touch_ui_slider(const TouchUi* ui, const char* id, float* value, const char* text, float x, float y, float width,
                      float height);
 
+// A card in the middle of the screen (piccoletto's REMOTE PLAY cards:
+// JOINING, WATCHING, COULDN'T JOIN): a big title, a text broken at spaces
+// into at most TOUCH_CARD_MAX_LINES dim lines, and an optional button at the
+// bottom right. As wide as its text, at least TOUCH_CARD_MIN_WIDTH, never
+// wider than the screen less TOUCH_CARD_SCREEN_MARGIN on each side. How long
+// it stays up is the caller's (it draws it while it should show).
+constexpr float   TOUCH_CARD_MIN_WIDTH = 220.0f;
+constexpr float   TOUCH_CARD_SCREEN_MARGIN = 16.0f;
+constexpr int32_t TOUCH_CARD_MAX_LINES = 4;
+
+struct TouchCard
+{
+    const char* title = "";
+    const char* text = "";
+    const char* button = nullptr;   // its label ("OK"); nullptr: no button
+};
+
+// Draws it inside a screen; true when its button was tapped. `id` must be
+// unique on the screen (the button's).
+bool touch_card(const TouchUi* ui, const char* id, const TouchCard* card);
+
+// The card's size in retro pixels, for a screen `screen_width` wide, whose
+// widest line (title or text) is `content_width`, with `line_count` text
+// lines `line_height` apart (touch_card's layout; no ImGui).
+float touch_card_width(float screen_width, float content_width);
+float touch_card_height(int32_t line_count, float line_height, bool has_button);
+// The widest a text line may be on a screen `screen_width` wide.
+float touch_card_text_width_max(float screen_width);
+
 // A rectangle's edge, `thickness` retro pixels inside it (a picked row, a
 // group in EDIT LAYOUT).
 void touch_ui_outline(const TouchUi* ui, float x, float y, float width, float height, float thickness, uint32_t argb);

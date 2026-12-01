@@ -110,6 +110,13 @@ if(MULTITAP_BUILD_TESTS)
     add_test(NAME retroui_shown_text COMMAND retroui_shown_text_test)
     set_tests_properties(retroui_shown_text PROPERTIES PASS_REGULAR_EXPRESSION "shown text: all checks passed")
 
+    # touch_card's size: between the minimum and the screen, its lines and button.
+    add_executable(retroui_touch_card_test tests/touch_card_test.cpp)
+    target_link_libraries(retroui_touch_card_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_touch_card_test)
+    add_test(NAME retroui_touch_card COMMAND retroui_touch_card_test)
+    set_tests_properties(retroui_touch_card PROPERTIES PASS_REGULAR_EXPRESSION "touch card: all checks passed")
+
     # The menu snow: the 36 Hz step, wrapping, the start from the sky, the season, the sleigh.
     add_executable(retroui_snow_view_test tests/snow_view_test.cpp)
     target_link_libraries(retroui_snow_view_test PRIVATE retroui)
