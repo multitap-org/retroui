@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 
 #include "pixel_font.h"
 #include "retro_ui.h"
@@ -26,7 +27,19 @@ constexpr uint32_t CARD_ALPHA = 0xC8000000u;
 
 static void copy_text(char* out, size_t size, const char* text)
 {
-    std::snprintf(out, size, "%s", text != nullptr ? text : "");
+    const char* source = text != nullptr ? text : "";
+    size_t length = std::strlen(source);
+    if (length >= size)
+    {
+        // Cut to fit, never inside a UTF-8 character (half of one would draw
+        // as an extra box): back to the start of the one that didn't fit.
+        length = size - 1;
+        while (length > 0 && (static_cast<unsigned char>(source[length]) & 0xC0u) == 0x80u)
+        {
+            length--;
+        }
+    }
+    std::snprintf(out, size, "%.*s", static_cast<int>(length), source);
 }
 
 static float text_width(const char* text)
