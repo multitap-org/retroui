@@ -21,6 +21,9 @@ constexpr const char* PIXEL_FONT_UTF8_ARROW_RIGHT = "\xE2\x96\xB6";   // U+25B6
 constexpr const char* PIXEL_FONT_UTF8_CHECK = "\xE2\x9C\x94";   // U+2714
 constexpr const char* PIXEL_FONT_UTF8_MENU = "\xE2\x98\xB0";    // U+2630
 constexpr const char* PIXEL_FONT_UTF8_ROTATE = "\xE2\x86\xBB";  // U+21BB
+// The link (U+1F517) by its Private Use Area copy, U+E00B: ImGui's characters
+// are 16-bit, a literal U+1F517 would draw as the box (see PIXEL_FONT_LINK_BMP).
+constexpr const char* PIXEL_FONT_UTF8_LINK = "\xEE\x80\x8B";    // U+E00B
 
 // Adds the font to ImGui's atlas. Returns nullptr (and logs) on failure.
 ImFont* pixel_font_imgui_add();
