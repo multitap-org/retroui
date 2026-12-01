@@ -375,5 +375,17 @@ void retro_ui_cursor(int32_t scale, bool visible);
 // With the palette's shadows: a drop shadow under every letter ImGui will
 // draw, `scale` pixels down and right, in the text shadow color. For
 // debug_ui_set_draw_data_hook(), between finishing the frame and drawing it.
+// Apps call retro_ui_start_text_shadows() instead of hooking it themselves.
 struct ImDrawData;
 void retro_ui_text_shadows(ImDrawData* draw_data, int32_t scale);
+
+// Draws the palette's text shadows on every frame from now on (registers
+// retro_ui_text_shadows as debug_ui's draw-data hook), so no app forgets them
+// (a theme with `.shadows`, ZSNES, has none without it). Once, after
+// app_shell_create. The shadows are retro_ui_set_text_shadow_scale's pixels
+// down and right (1 until it is called).
+void retro_ui_start_text_shadows();
+
+// The UI's scale (window pixels per retro pixel) the text shadows follow.
+// When it changes (the window resized, a phone turned).
+void retro_ui_set_text_shadow_scale(int32_t scale);

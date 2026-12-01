@@ -7,6 +7,8 @@
 #include "imgui.h"
 #include "imgui_internal.h"   // ImGuiWindow, the window list
 
+#include "debug_ui.h"   // debug_ui_set_draw_data_hook
+
 #include "retro_ui_internal.h"
 
 // --- Scroll bars ------------------------------------------------------------
@@ -255,4 +257,25 @@ void retro_ui_text_shadows(ImDrawData* draw_data, int32_t scale)
     }
     draw_data->TotalVtxCount = vertices;
     draw_data->TotalIdxCount = total_indices;
+}
+
+// The scale the shadows follow. debug_ui's hook gets ImGui's draw data from
+// inside its own frame end, so the scale must already be here: one value,
+// set by the app (retro_ui_set_text_shadow_scale), as g_palette is.
+static int32_t g_text_shadow_scale = 1;
+
+static void text_shadows_hook(ImDrawData* draw_data, void* user)
+{
+    static_cast<void>(user);
+    retro_ui_text_shadows(draw_data, g_text_shadow_scale);
+}
+
+void retro_ui_start_text_shadows()
+{
+    debug_ui_set_draw_data_hook(text_shadows_hook, nullptr);
+}
+
+void retro_ui_set_text_shadow_scale(int32_t scale)
+{
+    g_text_shadow_scale = scale < 1 ? 1 : scale;
 }
