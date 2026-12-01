@@ -48,7 +48,9 @@ void retro_ui_next_width(float width)
 
 void retro_ui_row_begin(const RetroUiRow* row)
 {
-    ImGui::PushID(row->id);
+    // A forgotten id: one shared by such rows (ImGui flags the clash in a
+    // debug build) rather than a crash in PushID on a null string.
+    ImGui::PushID(row->id != nullptr ? row->id : "##row");
     g_row_reserved = row->end_button != nullptr ? retro_ui_button_width(row->end_button) + retro_ui_item_spacing() : 0.0f;
     g_next_reserved = 0.0f;
     if (row->marker_column)
@@ -254,7 +256,10 @@ bool retro_ui_color_field(const char* id, uint32_t* argb)
     ImGui::AlignTextToFramePadding();
     ImGui::TextDisabled("#%06X", static_cast<unsigned>(*argb & 0xFFFFFFu));
     ImGui::PopID();
+    // The swatch has its own size: a width or reserved button set for this
+    // control is used up here, not left for the next one.
     g_next_reserved = 0.0f;
+    g_next_width = 0.0f;
     return changed;
 }
 

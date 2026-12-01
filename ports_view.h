@@ -46,7 +46,9 @@ struct PortsViewColumn
     std::vector<PortsViewChip> chips;
 };
 
-// The words, in the frontend's language (the formats take one %u).
+// The words, in the frontend's language (the formats take one %u). They
+// are used as printf formats: a translation must keep the English text's
+// conversions (frontends-common's localization refuses one that doesn't).
 struct PortsViewText
 {
     const char* tab = "P%u";

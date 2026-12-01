@@ -50,6 +50,11 @@ struct TouchUi
 // (a phone's 390 dp at 2 dp per retro pixel). At least 1.
 int32_t touch_ui_scale_for(float width, float height);
 
+// The window a desktop build opens for the phone UI (piccoletto, piccolo's
+// --mobile): a phone's shape, 2 window pixels per retro pixel, so its short
+// side holds the 195 above. 420 x 900 upright, 900 x 420 with `landscape`.
+void touch_ui_phone_window_size(bool landscape, int32_t* width, int32_t* height);
+
 // A screen: one undecorated window over the whole display, in the
 // palette's background color. Draw with the functions below in between.
 // Sizes and positions below are in retro pixels from the screen's top left.
@@ -139,7 +144,7 @@ constexpr float TOUCH_UI_GAP = 4.0f;
 
 // A row of buttons, one per choice, filling `width`; the current one is
 // primary (highlighted). Returns the tapped choice, or -1. The buttons' ids
-// are `id` plus their index.
+// are their index under `id` (ImGui's id stack).
 int32_t touch_ui_choices(const TouchUi* ui, const char* id, const char* const* names, int32_t count, int32_t current,
                          float x, float y, float width, float height);
 
@@ -153,6 +158,35 @@ int32_t touch_ui_stepper(const TouchUi* ui, const char* id, const char* value, f
 // it is, dragging follows. True when the value changed this frame.
 bool touch_ui_slider(const TouchUi* ui, const char* id, float* value, const char* text, float x, float y, float width,
                      float height);
+
+// A card in the middle of the screen (piccoletto's REMOTE PLAY cards:
+// JOINING, WATCHING, COULDN'T JOIN): a big title, a text broken at spaces
+// into at most TOUCH_CARD_MAX_LINES dim lines, and an optional button at the
+// bottom right. As wide as its text, at least TOUCH_CARD_MIN_WIDTH, never
+// wider than the screen less TOUCH_CARD_SCREEN_MARGIN on each side. How long
+// it stays up is the caller's (it draws it while it should show).
+constexpr float   TOUCH_CARD_MIN_WIDTH = 220.0f;
+constexpr float   TOUCH_CARD_SCREEN_MARGIN = 16.0f;
+constexpr int32_t TOUCH_CARD_MAX_LINES = 4;
+
+struct TouchCard
+{
+    const char* title = "";
+    const char* text = "";
+    const char* button = nullptr;   // its label ("OK"); nullptr: no button
+};
+
+// Draws it inside a screen; true when its button was tapped. `id` must be
+// unique on the screen (the button's).
+bool touch_card(const TouchUi* ui, const char* id, const TouchCard* card);
+
+// The card's size in retro pixels, for a screen `screen_width` wide, whose
+// widest line (title or text) is `content_width`, with `line_count` text
+// lines `line_height` apart (touch_card's layout; no ImGui).
+float touch_card_width(float screen_width, float content_width);
+float touch_card_height(int32_t line_count, float line_height, bool has_button);
+// The widest a text line may be on a screen `screen_width` wide.
+float touch_card_text_width_max(float screen_width);
 
 // A rectangle's edge, `thickness` retro pixels inside it (a picked row, a
 // group in EDIT LAYOUT).

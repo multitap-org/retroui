@@ -1,9 +1,11 @@
 // retro_ui_scale_for_window: the block for a window, either way up.
+// touch_ui_phone_window_size: the phone window holds 2 retro pixels per window pixel.
 
 #include <cstdint>
 #include <cstdio>
 
 #include "retro_ui.h"
+#include "touch_ui.h"
 
 static int g_failures = 0;
 
@@ -18,8 +20,25 @@ static void check_scale(float width, float height, int32_t expected, const char*
     }
 }
 
+static void check_phone_window(bool landscape)
+{
+    int32_t width = 0;
+    int32_t height = 0;
+    touch_ui_phone_window_size(landscape, &width, &height);
+    bool shape_ok = landscape ? width > height : height > width;
+    int32_t scale = touch_ui_scale_for(static_cast<float>(width), static_cast<float>(height));
+    if (!shape_ok || scale != 2)
+    {
+        std::printf("FAILED: phone window %s: %d x %d, touch scale %d (expected 2)\n",
+                    landscape ? "landscape" : "upright", width, height, scale);
+        g_failures++;
+    }
+}
+
 int main()
 {
+    check_phone_window(false);
+    check_phone_window(true);
     check_scale(1920.0f, 1080.0f, 3, "1080p window");
     check_scale(1280.0f, 720.0f, 2, "720p window");
     check_scale(3840.0f, 2160.0f, 6, "4K window");

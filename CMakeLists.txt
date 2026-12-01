@@ -80,6 +80,13 @@ if(MULTITAP_BUILD_TESTS)
     multitap_set_project_flags(retroui_pad_layouts_test)
     add_test(NAME retroui_pad_layouts COMMAND retroui_pad_layouts_test)
 
+    # The touch pad played without drawing: fingers to the RetroPad, the stick's owner.
+    add_executable(retroui_pad_play_test tests/pad_play_test.cpp)
+    target_link_libraries(retroui_pad_play_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_pad_play_test)
+    add_test(NAME retroui_pad_play COMMAND retroui_pad_play_test)
+    set_tests_properties(retroui_pad_play PROPERTIES PASS_REGULAR_EXPRESSION "pad play: all checks passed")
+
     # The block for a window, either way up.
     add_executable(retroui_scale_test tests/scale_test.cpp)
     target_link_libraries(retroui_scale_test PRIVATE retroui)
@@ -109,6 +116,20 @@ if(MULTITAP_BUILD_TESTS)
     multitap_set_project_flags(retroui_shown_text_test)
     add_test(NAME retroui_shown_text COMMAND retroui_shown_text_test)
     set_tests_properties(retroui_shown_text PROPERTIES PASS_REGULAR_EXPRESSION "shown text: all checks passed")
+
+    # touch_card's size: between the minimum and the screen, its lines and button.
+    add_executable(retroui_touch_card_test tests/touch_card_test.cpp)
+    target_link_libraries(retroui_touch_card_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_touch_card_test)
+    add_test(NAME retroui_touch_card COMMAND retroui_touch_card_test)
+    set_tests_properties(retroui_touch_card PROPERTIES PASS_REGULAR_EXPRESSION "touch card: all checks passed")
+
+    # Helpers without ImGui: the countdown, the UTF-8 decoder, the palette by index.
+    add_executable(retroui_helpers_test tests/retro_ui_test.cpp)
+    target_link_libraries(retroui_helpers_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_helpers_test)
+    add_test(NAME retroui_helpers COMMAND retroui_helpers_test)
+    set_tests_properties(retroui_helpers PROPERTIES PASS_REGULAR_EXPRESSION "retro ui: all checks passed")
 
     # The menu snow: the 36 Hz step, wrapping, the start from the sky, the season, the sleigh.
     add_executable(retroui_snow_view_test tests/snow_view_test.cpp)

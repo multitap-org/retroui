@@ -31,7 +31,9 @@ enum class ShaderCheckChoice
     revert,
 };
 
-// The words, in the frontend's language.
+// The words, in the frontend's language. `speed` and `revert` are used as
+// printf formats: a translation must keep the English text's conversions
+// (frontends-common's localization refuses one that doesn't).
 struct ShaderCheckText
 {
     const char* title    = "SHADER TOO SLOW";

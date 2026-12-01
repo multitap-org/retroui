@@ -25,3 +25,6 @@ void touch_header_title(const TouchUi* ui, const char* title);
 // The icon in slot `slot` of `icon_count` (0 = the leftmost of them), its
 // glyph big: true when tapped.
 bool touch_header_icon(const TouchUi* ui, const char* id, int32_t slot, int32_t icon_count, const char* glyph);
+
+// The back arrow at the left: true when tapped.
+bool touch_header_back(const TouchUi* ui);

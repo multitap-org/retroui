@@ -126,6 +126,11 @@ struct PadLayout
     // the same in every layout (alpha and `overlay` aren't used then).
     // nullptr: the layout's own alpha (piccoletto).
     const PadLook* look           = nullptr;
+    // pad_layout_play's result for pad_layout_draw: a finger's stick position
+    // (-1..1, [left / right][x / y]) while `held` has the stick, and whether
+    // this frame was played already (pad_layout_draw then doesn't play it again).
+    float          finger_stick[2][2] = {};
+    bool           played         = false;
 };
 
 constexpr int32_t PAD_MAX_PARTS = 32;   // `held`'s bits
@@ -264,11 +269,20 @@ constexpr float PAD_FACE_REACH = 0.25f;
 void pad_face_zone(float x, float y, float width, float height, float* zone_x, float* zone_y, float* zone_width,
                    float* zone_height);
 
-// Draws the layout's parts (at its alpha, the held ones lit: from ui->fingers
-// and ui->lit); the action button only with layout->action_label set,
-// labelled with it (layout->action_held / _pressed say when). It also plays
-// them: the RetroPad buttons the fingers hold go into ui->pad (retropad_press)
-// and a held stick's position into ui->pad->analog; a finger that goes down on
-// a stick becomes its owner (ui->fingers); layout->held, action_* and menu_*
-// are set for this frame.
+// Plays the layout this frame, without drawing it (no ImGui): the parts
+// ui->fingers hold. ui->pad (when set) is rebuilt: cleared, then the RetroPad
+// buttons the fingers hold pressed and a held stick's position put in its
+// analog axes. A finger that goes down on a stick becomes its owner
+// (ui->fingers), ui->fingers->presses counts the parts newly held, and
+// layout->held, action_*, menu_* and finger_stick are set for this frame.
+// Call it once a frame after the fingers' events and before reading ui->pad,
+// so the pad never waits for (or depends on) the drawing.
+void pad_layout_play(const TouchUi* ui, const PadFrame* frame, PadLayout* layout);
+
+// Draws the layout's parts (at its alpha, the held ones lit: what
+// pad_layout_play found, and ui->lit); the action button only with
+// layout->action_label set, labelled with it. A frame not played yet is
+// played first (pad_layout_play, the same results), so a caller that only
+// draws still gets ui->pad; a caller that plays first gets it every frame,
+// drawn or not.
 void pad_layout_draw(const TouchUi* ui, const PadFrame* frame, PadLayout* layout);

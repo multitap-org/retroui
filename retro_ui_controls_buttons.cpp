@@ -117,7 +117,16 @@ int32_t retro_ui_end_buttons(const RetroUiEndButton* buttons, uint32_t count, bo
         }
         first = false;
         retro_ui_begin_disabled(!buttons[i].enabled);
-        ImGui::PushID(buttons[i].id);
+        // No id: the button's number keeps it apart (ImGui's PushID would
+        // crash on a null string).
+        if (buttons[i].id != nullptr)
+        {
+            ImGui::PushID(buttons[i].id);
+        }
+        else
+        {
+            ImGui::PushID(static_cast<int>(i));
+        }
         if (retro_ui_button(buttons[i].label))
         {
             pressed = static_cast<int32_t>(i);

@@ -262,10 +262,13 @@ static void draw_track(const DvrView* view, float y, float width, float block, c
     {
         return;
     }
-    float x = centres[view->selected];
-    if (view->selected + 1 < count)
+    // The caller's selection, kept inside the thumbnails drawn (`centres`
+    // holds only those).
+    uint32_t selected = view->selected < count ? view->selected : count - 1;
+    float x = centres[selected];
+    if (selected + 1 < count)
     {
-        x += std::floor((centres[view->selected + 1] - x) * view->between / block) * block;
+        x += std::floor((centres[selected + 1] - x) * view->between / block) * block;
     }
     retro_ui_layer_rect(x - block, cursor_y - 4.0f * block, 3.0f * block, 9.0f * block, palette->section);
     if (view->playing)

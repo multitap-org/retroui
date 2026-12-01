@@ -3,6 +3,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 
 #include "imgui.h"
 
@@ -43,6 +44,16 @@ int32_t touch_ui_scale_for(float width, float height)
     float short_side = width < height ? width : height;
     int32_t scale = static_cast<int32_t>(short_side / SHORT_SIDE_RETRO_PIXELS);
     return scale < 1 ? 1 : scale;
+}
+
+void touch_ui_phone_window_size(bool landscape, int32_t* width, int32_t* height)
+{
+    // A tall phone's proportions at 2 window pixels per retro pixel (the
+    // short side 420 >= 2 x 195; the long side about 2.14 times it).
+    constexpr int32_t PHONE_SHORT_SIDE = 420;
+    constexpr int32_t PHONE_LONG_SIDE  = 900;
+    *width  = landscape ? PHONE_LONG_SIDE : PHONE_SHORT_SIDE;
+    *height = landscape ? PHONE_SHORT_SIDE : PHONE_LONG_SIDE;
 }
 
 void touch_ui_begin_screen(const TouchUi* ui, const char* id)
@@ -290,17 +301,21 @@ int32_t touch_ui_choices(const TouchUi* ui, const char* id, const char* const* n
     }
     float each = (width - static_cast<float>(count - 1) * TOUCH_UI_GAP) / static_cast<float>(count);
     int32_t picked = -1;
+    // The ids on ImGui's stack (`id`, then the index), not built in a buffer
+    // that a long `id` would cut (and the buttons then share one id).
+    ImGui::PushID(id);
     for (int32_t i = 0; i < count; i++)
     {
-        char button_id[64];
-        std::snprintf(button_id, sizeof(button_id), "%s%d", id, static_cast<int>(i));
+        ImGui::PushID(static_cast<int>(i));
         TouchButton style = i == current ? TouchButton::primary : TouchButton::normal;
-        if (touch_ui_button(ui, button_id, x + static_cast<float>(i) * (each + TOUCH_UI_GAP), y, each, height, names[i],
+        if (touch_ui_button(ui, "##choice", x + static_cast<float>(i) * (each + TOUCH_UI_GAP), y, each, height, names[i],
                             style, TouchText::normal))
         {
             picked = i;
         }
+        ImGui::PopID();
     }
+    ImGui::PopID();
     return picked;
 }
 
@@ -311,9 +326,8 @@ int32_t touch_ui_stepper(const TouchUi* ui, const char* id, const char* value, f
     float value_x = x + height + TOUCH_UI_GAP;
     float value_width = width - 2.0f * (height + TOUCH_UI_GAP);
     int32_t step = 0;
-    char button_id[64];
-    std::snprintf(button_id, sizeof(button_id), "%s_minus", id);
-    if (touch_ui_button(ui, button_id, x, y, height, height, "-", TouchButton::normal, TouchText::big))
+    ImGui::PushID(id);   // (as touch_ui_choices: no buffer to cut a long id)
+    if (touch_ui_button(ui, "##minus", x, y, height, height, "-", TouchButton::normal, TouchText::big))
     {
         step = -1;
     }
@@ -321,11 +335,11 @@ int32_t touch_ui_stepper(const TouchUi* ui, const char* id, const char* value, f
     float text_width = touch_ui_text_width(ui, value, TouchText::normal);
     touch_ui_text(ui, std::floor(value_x + (value_width - text_width) * 0.5f),
                   touch_ui_centered_text_y(ui, y, height, TouchText::normal), value, palette->field_text, TouchText::normal);
-    std::snprintf(button_id, sizeof(button_id), "%s_plus", id);
-    if (touch_ui_button(ui, button_id, x + width - height, y, height, height, "+", TouchButton::normal, TouchText::big))
+    if (touch_ui_button(ui, "##plus", x + width - height, y, height, height, "+", TouchButton::normal, TouchText::big))
     {
         step = 1;
     }
+    ImGui::PopID();
     return step;
 }
 
@@ -360,4 +374,114 @@ void touch_ui_outline(const TouchUi* ui, float x, float y, float width, float he
     touch_ui_rect(ui, x, y + height - thickness, width, thickness, argb);
     touch_ui_rect(ui, x, y, thickness, height, argb);
     touch_ui_rect(ui, x + width - thickness, y, thickness, height, argb);
+}
+
+// --- Card -------------------------------------------------------------------
+
+// Inside the card: the padding at the sides, where the text starts under the
+// title, the gap between text lines, and the button's size and margin.
+constexpr float CARD_PADDING = 8.0f;
+constexpr float CARD_TEXT_TOP = 28.0f;
+constexpr float CARD_LINE_GAP = 3.0f;
+constexpr float CARD_BOTTOM_PLAIN = 6.0f;
+constexpr float CARD_BOTTOM_BUTTON = 32.0f;
+constexpr float CARD_BUTTON_WIDTH = 60.0f;
+constexpr float CARD_BUTTON_HEIGHT = 20.0f;
+constexpr float CARD_BUTTON_MARGIN = 6.0f;   // under the button
+constexpr uint32_t CARD_TEXT_DIM = 0xB0000000u;   // the text lines' opacity
+constexpr uint32_t CARD_LINE_BYTES = 160;
+
+float touch_card_text_width_max(float screen_width)
+{
+    return screen_width - 2.0f * TOUCH_CARD_SCREEN_MARGIN - 2.0f * CARD_PADDING;
+}
+
+float touch_card_width(float screen_width, float content_width)
+{
+    float widest = screen_width - 2.0f * TOUCH_CARD_SCREEN_MARGIN;
+    float width = content_width + 2.0f * CARD_PADDING;
+    width = width < TOUCH_CARD_MIN_WIDTH ? TOUCH_CARD_MIN_WIDTH : width;
+    return width > widest ? widest : width;
+}
+
+float touch_card_height(int32_t line_count, float line_height, bool has_button)
+{
+    float lines = static_cast<float>(line_count) * line_height;
+    return CARD_TEXT_TOP + lines + (has_button ? CARD_BOTTOM_BUTTON : CARD_BOTTOM_PLAIN);
+}
+
+// The text's next line from `start`: the most words that fit in `width`
+// (one word alone when even that doesn't fit, as it is). Copied to `line`;
+// returns where the line after it starts.
+static const char* card_next_line(const TouchUi* ui, const char* start, float width, char* line, size_t line_size)
+{
+    size_t length = std::strlen(start);
+    size_t best = 0;
+    for (size_t cut = 1; cut <= length; cut++)
+    {
+        if (cut < length && start[cut] != ' ')
+        {
+            continue;
+        }
+        std::snprintf(line, line_size, "%.*s", static_cast<int>(cut), start);
+        if (touch_ui_text_width(ui, line, TouchText::normal) > width && best > 0)
+        {
+            break;
+        }
+        best = cut;
+        if (touch_ui_text_width(ui, line, TouchText::normal) > width)
+        {
+            break;   // one word too wide: alone, as it is
+        }
+    }
+    std::snprintf(line, line_size, "%.*s", static_cast<int>(best), start);
+    const char* next = start + best;
+    while (*next == ' ')
+    {
+        next++;
+    }
+    return next;
+}
+
+bool touch_card(const TouchUi* ui, const char* id, const TouchCard* card)
+{
+    float screen_width = touch_ui_width(ui);
+    float screen_height = touch_ui_height(ui);
+    float text_width_max = touch_card_text_width_max(screen_width);
+    char lines[TOUCH_CARD_MAX_LINES][CARD_LINE_BYTES] = {};
+    int32_t line_count = 0;
+    const char* rest = card->text;
+    while (rest[0] != '\0' && line_count < TOUCH_CARD_MAX_LINES)
+    {
+        rest = card_next_line(ui, rest, text_width_max, lines[line_count], CARD_LINE_BYTES);
+        line_count++;
+    }
+    float content_width = touch_ui_text_width(ui, card->title, TouchText::big);
+    for (int32_t i = 0; i < line_count; i++)
+    {
+        float line_width = touch_ui_text_width(ui, lines[i], TouchText::normal);
+        content_width = line_width > content_width ? line_width : content_width;
+    }
+    bool has_button = card->button != nullptr;
+    float line_height = touch_ui_text_height(ui, TouchText::normal) + CARD_LINE_GAP;
+    float width = touch_card_width(screen_width, content_width);
+    float height = touch_card_height(line_count, line_height, has_button);
+    float x = (screen_width - width) / 2.0f;
+    float y = (screen_height - height) / 2.0f;
+    touch_ui_rect(ui, x, y, width, height, ui->palette.panel_face);
+    touch_ui_text(ui, x + CARD_PADDING, y + CARD_PADDING, card->title, ui->palette.text_highlight, TouchText::big);
+    uint32_t dim = (ui->palette.text & 0x00FFFFFFu) | CARD_TEXT_DIM;
+    for (int32_t i = 0; i < line_count; i++)
+    {
+        float line_y = y + CARD_TEXT_TOP + static_cast<float>(i) * line_height;
+        touch_ui_text(ui, x + CARD_PADDING, line_y, lines[i], dim, TouchText::normal);
+    }
+    if (!has_button)
+    {
+        return false;
+    }
+    float button_x = x + width - CARD_PADDING - CARD_BUTTON_WIDTH;
+    float button_y = y + height - CARD_BUTTON_MARGIN - CARD_BUTTON_HEIGHT;
+    return touch_ui_button(ui, id, button_x, button_y, CARD_BUTTON_WIDTH, CARD_BUTTON_HEIGHT, card->button,
+                           TouchButton::primary, TouchText::normal);
 }

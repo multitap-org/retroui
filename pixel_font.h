@@ -57,7 +57,8 @@ bool pixel_font_glyph_rows(uint32_t codepoint, uint8_t rows[PIXEL_FONT_CELL_HEIG
 bool pixel_font_init();
 
 // Decodes the next UTF-8 character of *text and moves past it. Invalid bytes
-// come back as U+FFFD (no glyph: drawn as the box). 0 at the end.
+// (overlong forms, surrogates, past U+10FFFF included) come back as U+FFFD
+// (no glyph: drawn as the box). 0 at the end, and only there.
 uint32_t pixel_font_next_codepoint(const char** text);
 
 // Draws UTF-8 `text` into a 32-bit pixel buffer (pitch in pixels), clipped to

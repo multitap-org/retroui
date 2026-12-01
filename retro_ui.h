@@ -287,10 +287,14 @@ bool retro_ui_button(const char* label);
 bool retro_ui_button_sized(const char* label, float width, float height);
 
 // A countdown (e.g. "REVERT (12)" until it acts by itself): the seconds left
-// of `total_ms` started at `started_ms`, rounded up.
+// of `total_ms` started at `started_ms`, rounded up; all of them while
+// now_ms is before started_ms (the clock went back: nothing acts yet, as
+// shader_check_view's auto-REVERT doesn't, so the label doesn't say 0).
 int retro_ui_seconds_left(uint64_t now_ms, uint64_t started_ms, uint64_t total_ms);
 
-// A button whose label counts down: `format` has one %d for the seconds. Its
+// A button whose label counts down: `format` has one %d for the seconds (a
+// translation as a printf format: frontends-common's localization refuses
+// one whose conversions differ from the English text's). Its
 // id stays the same while the number changes, so a click on it isn't lost
 // when the second ticks.
 bool retro_ui_countdown_button(const char* format, int seconds, const char* id);
@@ -375,5 +379,17 @@ void retro_ui_cursor(int32_t scale, bool visible);
 // With the palette's shadows: a drop shadow under every letter ImGui will
 // draw, `scale` pixels down and right, in the text shadow color. For
 // debug_ui_set_draw_data_hook(), between finishing the frame and drawing it.
+// Apps call retro_ui_start_text_shadows() instead of hooking it themselves.
 struct ImDrawData;
 void retro_ui_text_shadows(ImDrawData* draw_data, int32_t scale);
+
+// Draws the palette's text shadows on every frame from now on (registers
+// retro_ui_text_shadows as debug_ui's draw-data hook), so no app forgets them
+// (a theme with `.shadows`, ZSNES, has none without it). Once, after
+// app_shell_create. The shadows are retro_ui_set_text_shadow_scale's pixels
+// down and right (1 until it is called).
+void retro_ui_start_text_shadows();
+
+// The UI's scale (window pixels per retro pixel) the text shadows follow.
+// When it changes (the window resized, a phone turned).
+void retro_ui_set_text_shadow_scale(int32_t scale);
