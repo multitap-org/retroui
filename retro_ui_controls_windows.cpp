@@ -13,6 +13,88 @@
 #include "retro_ui.h"
 #include "retro_ui_internal.h"
 
+// --- The focus on the first entry ---------------------------------------------
+
+// The focus goes to the first entry of a window that opens, of a tab that comes
+// up and, with a gamepad or the keyboard, of a window whose focused entry is gone
+// (another view in it). Every window does it here. With the mouse or a finger it
+// doesn't show, and the first arrow finds it there; never while something is held
+// or typed in.
+//
+// ImGui's request takes the next entry of the current window only, and a scroll
+// area is a window of its own: while nothing took it, the request is made again
+// inside each scroll area, and after it.
+
+static ImGuiID g_focus_lost_window = 0;   // the window (its id) that asks on its next frame
+static bool    g_focus_asked = false;     // this frame, and not taken yet (focus_waiting)
+
+static bool focus_wanted()
+{
+    return ImGui::GetCurrentContext()->ActiveId == 0;
+}
+
+static void ask_focus()
+{
+    ImGui::SetKeyboardFocusHere();
+    // Only the focus: a text field that gets it isn't typed in (Android's keyboard).
+    ImGui::GetCurrentContext()->NavMoveFlags &= ~ImGuiNavMoveFlags_Activate;
+    g_focus_asked = true;
+}
+
+// Asked this frame, and no entry took it yet.
+static bool focus_waiting()
+{
+    const ImGuiContext* context = ImGui::GetCurrentContext();
+    if (g_focus_asked && (!context->NavMoveScoringItems || context->NavMoveResultLocal.ID != 0))
+    {
+        g_focus_asked = false;
+    }
+    return g_focus_asked;
+}
+
+static void window_focus_begin()
+{
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    g_focus_asked = false;
+    bool lost = g_focus_lost_window == window->ID;
+    if (lost)
+    {
+        g_focus_lost_window = 0;
+    }
+    if ((ImGui::IsWindowAppearing() || lost) && focus_wanted())
+    {
+        ask_focus();
+    }
+}
+
+// Nothing in the focused window has the focus: ask on its next frame.
+static void window_focus_end()
+{
+    const ImGuiContext* context = ImGui::GetCurrentContext();
+    const ImGuiWindow* window = ImGui::GetCurrentWindow();
+    bool pending = context->NavInitRequest || context->NavMoveSubmitted;
+    if (context->NavCursorVisible && focus_wanted() && !pending && context->NavWindow != nullptr && context->NavWindow->RootWindow == window &&
+        !context->NavIdIsAlive)
+    {
+        g_focus_lost_window = window->ID;
+    }
+    g_focus_asked = false;
+}
+
+// A tab's contents, shown: the first entry when they weren't on the last frame.
+static void tab_focus(const char* imgui_label)
+{
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    ImGuiID key = ImHashStr("shown", 0, window->GetID(imgui_label));
+    int frame = ImGui::GetFrameCount();
+    int shown = window->StateStorage.GetInt(key, -1);
+    window->StateStorage.SetInt(key, frame);
+    if (shown != frame - 1 && focus_wanted())
+    {
+        ask_focus();
+    }
+}
+
 // --- Windows ----------------------------------------------------------------
 
 // retro_ui_window_end needs to know whether retro_ui_begin_window ran.
@@ -104,6 +186,7 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         {
             ImGui::SetWindowFocus();
         }
+        window_focus_begin();
     }
     if (g_window_depth < WINDOW_DEPTH_MAX)
     {
@@ -118,6 +201,7 @@ void retro_ui_window_end()
     g_window_depth--;
     if (g_window_depth >= 0 && g_window_depth < WINDOW_DEPTH_MAX && g_window_visible[g_window_depth])
     {
+        window_focus_end();
         retro_ui_end_window();
     }
     ImGui::End();
@@ -228,7 +312,12 @@ bool retro_ui_begin_tab(const char* id, const char* label, bool select)
             ImGui::SetNextItemWidth(this_width > 1.0f ? this_width : 1.0f);
         }
     }
-    return ImGui::BeginTabItem(imgui_label, nullptr, select ? ImGuiTabItemFlags_SetSelected : 0);
+    if (!ImGui::BeginTabItem(imgui_label, nullptr, select ? ImGuiTabItemFlags_SetSelected : 0))
+    {
+        return false;
+    }
+    tab_focus(imgui_label);
+    return true;
 }
 
 void retro_ui_end_tab()
@@ -247,7 +336,12 @@ static int32_t g_scroll_area_depth = 0;
 static bool begin_scroll_area(const char* id, float width, float height, uint32_t background)
 {
     ImGui::PushStyleColor(ImGuiCol_ChildBg, retro_ui_color_vec4(background));
+    bool waiting = focus_waiting();
     bool visible = ImGui::BeginChild(id, ImVec2(width, height));
+    if (waiting && visible)
+    {
+        ask_focus();
+    }
     if (visible)
     {
         // A child has its own draw list: the pixel font needs nearest sampling here too.
@@ -279,8 +373,13 @@ void retro_ui_end_scroll_area()
     {
         ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear, nullptr);
     }
+    bool waiting = focus_waiting();
     ImGui::EndChild();
     ImGui::PopStyleColor();
+    if (waiting)
+    {
+        ask_focus();   // nothing to focus in it: the next entry after it
+    }
 }
 
 // --- Modals and questions ---------------------------------------------------
