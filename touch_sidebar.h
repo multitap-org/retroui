@@ -53,12 +53,21 @@ enum class TouchSidebarTap
 {
     none,
     back,    // ◀: back to the list it came from
-    close,   // ›
+    close,   // › or X
 };
 
-// Its header, at the screen header's height: `title` big at the left (after
-// ◀ when `back`), › at the right. Returns what was tapped.
-TouchSidebarTap touch_sidebar_header(const TouchUi* ui, float x, float width, const char* title, bool back);
+// What closes it, at the header's right.
+enum class TouchSidebarClose
+{
+    arrow,   // ›: it slides away
+    cross,   // X
+};
+
+// Its header, at the screen header's height: `title` at the left, the size of
+// the text (after ◀ when `back`), what closes it at the right. Returns what
+// was tapped.
+TouchSidebarTap touch_sidebar_header(const TouchUi* ui, float x, float width, const char* title, bool back,
+                                     TouchSidebarClose close = TouchSidebarClose::arrow);
 
 // Where its content starts, under its header.
 float touch_sidebar_top(const TouchUi* ui);
