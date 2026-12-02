@@ -209,6 +209,20 @@ bool retro_ui_number_field_steps(const char* id, int32_t* value, int32_t step, i
     return changed;
 }
 
+bool retro_ui_number_field_unit(const char* id, int32_t* value, int32_t step, const char* format)
+{
+    ImGui::PushID(id);
+    int number = static_cast<int>(*value);
+    int each = step > 0 ? step : 1;
+    ImGui::SetNextItemWidth(take_control_width());
+    retro_ui_push_field_text();
+    bool changed = ImGui::InputScalar("##number", ImGuiDataType_S32, &number, &each, nullptr, format);
+    retro_ui_pop_field_text();
+    ImGui::PopID();
+    *value = static_cast<int32_t>(number);
+    return changed;
+}
+
 bool retro_ui_number_field(const char* id, int32_t* value, int32_t step)
 {
     return retro_ui_number_field_steps(id, value, step, 8);

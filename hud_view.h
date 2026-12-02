@@ -6,7 +6,8 @@
 // once. Two stacks, so nothing they show overlaps:
 //
 //   STATE ICONS     top right: small square chips, one per state (PLAY,
-//                   PAUSED, REC, REWINDING, FAST FORWARD with its speed),
+//                   PAUSED, REC, REWINDING, FAST FORWARD with its speed, the
+//                   NO sign while no input is taken),
 //                   right to left in the order they were added.
 //   NOTIFICATIONS   bottom right: short-lived cards of one width (a
 //                   controller with no remap, why the DVR didn't open),
@@ -50,6 +51,7 @@ enum class HudIcon
     rec,
     rewind,
     fast_forward,
+    no_input,       // the traffic NO sign: no input is taken (piccolo's MEASURE AGAIN)
 };
 
 // A notification card: a title line (a chip, a title, a corner note such as a
