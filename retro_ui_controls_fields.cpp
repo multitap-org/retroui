@@ -10,6 +10,7 @@
 #include <cstring>
 
 #include "imgui.h"
+#include "imgui_internal.h"   // FindRenderedTextEnd
 
 #include "pixel_font_imgui.h"
 #include "retro_ui.h"
@@ -55,6 +56,7 @@ void retro_ui_row_begin(const RetroUiRow* row)
     // debug build) rather than a crash in PushID on a null string.
     ImGui::PushID(row->id != nullptr ? row->id : "##row");
     g_row_corner = ImGui::GetCursorScreenPos();
+    retro_ui_internal_set_label(row->label);
     retro_ui_internal_help_row_begin();
     g_row_reserved = row->end_button != nullptr ? retro_ui_button_width(row->end_button) + retro_ui_item_spacing() : 0.0f;
     g_next_reserved = 0.0f;
@@ -556,9 +558,73 @@ bool retro_ui_picker_field(const char* id, const char* hint, const char* value, 
     return clicked;
 }
 
+// A choice on a page: its field (as the combo's), and the list as a modal over
+// the whole screen with big rows; a row picks and closes, X, Escape and B close.
+static bool begin_page_choice(const char* preview)
+{
+    float width = take_control_width();
+    width = width > 0.0f ? width : ImGui::GetContentRegionAvail().x + width;
+    const char* name = retro_ui_internal_take_label();
+    char title[300] = {};
+    retro_ui_internal_label_with_id(title, sizeof(title), name != nullptr ? name : "", "page_choice");
+    if (retro_ui_combo_field("##field", preview, width))
+    {
+        ImGui::OpenPopup(title);
+    }
+    bool closed = false;
+    if (!retro_ui_internal_begin_page_popup(title, true, &closed))
+    {
+        return false;
+    }
+    if (closed || ImGui::IsKeyPressed(ImGuiKey_Escape))
+    {
+        ImGui::CloseCurrentPopup();
+    }
+    return true;
+}
+
+// A row of a page's list: a card as tall as a modal's button, a check on the current one.
+static bool page_choice_item(const char* label, bool selected)
+{
+    float height = RETRO_UI_MODAL_BUTTON * std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    ImVec2 corner = ImGui::GetCursorScreenPos();
+    ImVec2 end(corner.x + ImGui::GetContentRegionAvail().x, corner.y + height);
+    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    draw_list->AddRectFilled(corner, end, retro_ui_color_imgui(retro_ui_palette()->panel_face));
+    bool picked = ImGui::Selectable(label, false, 0, ImVec2(end.x - corner.x, height));
+    ImGui::PopStyleColor();
+    if (selected)
+    {
+        ImGui::SetItemDefaultFocus();
+        draw_list->AddRect(corner, end, retro_ui_color_imgui(retro_ui_palette()->highlight), 0.0f, 0,
+                           std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT));
+    }
+    const char* text_end = ImGui::FindRenderedTextEnd(label);
+    float y = std::floor(corner.y + (height - ImGui::GetFontSize()) * 0.5f);
+    float padding = ImGui::GetStyle().WindowPadding.x * 2.0f;
+    draw_list->AddText(ImVec2(corner.x + padding, y), retro_ui_color_imgui(retro_ui_palette()->text_highlight), label, text_end);
+    if (selected)
+    {
+        ImVec2 check = ImGui::CalcTextSize(PIXEL_FONT_UTF8_CHECK);
+        draw_list->AddText(ImVec2(std::floor(end.x - padding - check.x), y), retro_ui_color_imgui(retro_ui_palette()->check),
+                           PIXEL_FONT_UTF8_CHECK);
+    }
+    return picked;
+}
+
 bool retro_ui_begin_choice(const char* id, const char* preview)
 {
     ImGui::PushID(id);
+    if (retro_ui_page_mode())
+    {
+        bool shown = begin_page_choice(preview);
+        if (!shown)
+        {
+            ImGui::PopID();
+        }
+        return shown;
+    }
     ImGui::SetNextItemWidth(take_control_width());
     bool open = retro_ui_begin_combo("##choice", preview);
     if (!open)
@@ -573,7 +639,7 @@ bool retro_ui_choice_item(uint32_t index, const char* label, bool selected)
     ImGui::PushID(static_cast<int>(index));
     char shown[512] = {};
     retro_ui_shown_text(label, shown, sizeof(shown));
-    bool picked = ImGui::Selectable(shown, selected);
+    bool picked = retro_ui_page_mode() ? page_choice_item(shown, selected) : ImGui::Selectable(shown, selected);
     ImGui::PopID();
     return picked && !selected;
 }
@@ -583,13 +649,19 @@ bool retro_ui_choice_item_repick(uint32_t index, const char* label, bool selecte
     ImGui::PushID(static_cast<int>(index));
     char shown[512] = {};
     retro_ui_shown_text(label, shown, sizeof(shown));
-    bool picked = ImGui::Selectable(shown, selected);
+    bool picked = retro_ui_page_mode() ? page_choice_item(shown, selected) : ImGui::Selectable(shown, selected);
     ImGui::PopID();
     return picked;
 }
 
 void retro_ui_end_choice()
 {
+    if (retro_ui_page_mode())
+    {
+        ImGui::EndPopup();
+        ImGui::PopID();
+        return;
+    }
     ImGui::EndCombo();
     ImGui::PopID();
 }

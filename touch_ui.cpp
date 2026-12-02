@@ -286,6 +286,40 @@ bool touch_ui_area(const TouchUi* ui, const char* id, float x, float y, float wi
     return tapped;
 }
 
+constexpr float FIELD_PADDING = 10.0f;   // as a row's text
+constexpr float FIELD_LINE_GAP = 4.0f;
+
+void touch_ui_field(const TouchUi* ui, const char* id, float x, float y, float width, float height, const char* label,
+                    const char* hint, char* buffer, size_t buffer_size)
+{
+    const RetroUiPalette* palette = &ui->palette;
+    touch_ui_rect(ui, x, y, width, height, palette->field_face);
+    float line = touch_ui_text_height(ui, TouchText::normal);
+    float top = y + std::ceil((height - 2.0f * line - FIELD_LINE_GAP) * 0.5f);
+    touch_ui_text(ui, x + FIELD_PADDING, top, label, palette->text_highlight, TouchText::normal);
+    // ImGui's own field over the whole row, its text on the second line: the
+    // frame's padding puts it there.
+    float text_y = top + line + FIELD_LINE_GAP - y;
+    ImGui::PushFont(ui->font, touch_ui_imgui_font_size(ui, TouchText::normal));
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(px(ui, FIELD_PADDING), std::floor(px(ui, height - text_y - line) * 0.5f)));
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(palette->field_text));
+    ImGui::PushStyleColor(ImGuiCol_TextDisabled, retro_ui_color_vec4(palette->text_disabled));
+    float field_height = ImGui::GetFrameHeight();
+    ImGui::SetCursorScreenPos(ImVec2(px(ui, x), px(ui, y + text_y + line) + std::floor(px(ui, height - text_y - line) * 0.5f) - field_height));
+    ImGui::SetNextItemWidth(px(ui, x + width) - px(ui, x));
+    ImGui::InputTextWithHint(id, hint, buffer, buffer_size);
+    ImGui::PopStyleColor(3);
+    ImGui::PopStyleVar();
+    ImGui::PopFont();
+    if (ui->focus != nullptr && ImGui::IsItemFocused())
+    {
+        ui->focus->has = true;
+        ui->focus->y = y;
+        ui->focus->height = height;
+    }
+}
+
 void touch_ui_lamp(const TouchUi* ui, float x, float y, uint32_t argb)
 {
     touch_ui_rect(ui, x, y + 2.0f, TOUCH_UI_LAMP, TOUCH_UI_LAMP, argb);

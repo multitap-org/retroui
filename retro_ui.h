@@ -287,6 +287,8 @@ void retro_ui_end_window();
 // inside the theme. _sized: a given size (0 = fit the label, like ImGui).
 bool retro_ui_button(const char* label);
 bool retro_ui_button_sized(const char* label, float width, float height);
+bool retro_ui_dim_button_sized(const char* label, float width, float height);       // greyed, for the mouse and touch only
+bool retro_ui_primary_button_sized(const char* label, float width, float height);   // in the highlight color
 
 // A countdown (e.g. "REVERT (12)" until it acts by itself): the seconds left
 // of `total_ms` started at `started_ms`, rounded up; all of them while
@@ -345,6 +347,7 @@ bool retro_ui_collapsing_header(const char* label, int flags);
 // ImGui::BeginCombo with the pixel font's down arrow instead of ImGui's own
 // triangle. Same return value and EndCombo() rule. Use inside the theme.
 bool retro_ui_begin_combo(const char* label, const char* preview);
+bool retro_ui_combo_field(const char* label, const char* preview, float width);   // its field alone: true when pressed
 
 // Tooltips that wrap at about RETRO_UI_TOOLTIP_CHARACTERS characters
 // instead of running in one line past the window. Use inside the theme.

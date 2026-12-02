@@ -308,6 +308,8 @@ struct RetroUiWindow
     bool        focus_on_open = false; // given the focus when it opens (keys reach it at once)
     bool        scrolls   = true;      // false: never scrolls itself, no scroll bar (its parts
                                        // that need to scroll do it in their own areas)
+    bool        modal     = false;     // on a page (page mode): over the dark screen, the title's row with the X
+                                       // at its right (see retro_ui_modal_buttons). Elsewhere: as any window
 };
 
 // Draws the window's frame. True while its contents show; call
@@ -389,6 +391,29 @@ struct RetroUiQuestion
 };
 RetroUiAnswer retro_ui_question(const RetroUiQuestion* question, bool asking);
 
+// A page's modal (page mode, Andrés 2026-12-02): its screen is dark, 90%, over
+// what is behind, whatever BACKGROUND TRANSPARENCY says; its answers are big
+// buttons low on the screen: one under the other held upright (two in a row
+// when there are more than two), in a row
+// sideways (one alone keeps the width of one of two).
+constexpr uint32_t RETRO_UI_MODAL_DARK_ALPHA = 0xE6000000u;
+constexpr float    RETRO_UI_MODAL_BUTTON = 24.0f;   // retro pixels tall
+
+struct RetroUiModalButton
+{
+    const char* id      = nullptr;   // stable while the label counts down
+    const char* label   = nullptr;
+    bool        enabled = true;
+    bool        primary = false;     // the highlight color: the answer that comes by itself
+    bool        dim     = false;     // drawn greyed, but the mouse and a finger can press it (never the focus)
+    const char* help    = nullptr;
+};
+
+// The button pressed (its index), or -1. Last in the modal; only in page mode.
+int32_t retro_ui_modal_buttons(const RetroUiModalButton* buttons, uint32_t count);
+// The room they take at the modal's bottom (window pixels), for what goes over them.
+float retro_ui_modal_buttons_height(uint32_t count);
+
 // A modal window like the question's with contents of its own (more than
 // two answers). Call it every frame; it opens while `open`, and stays open
 // until retro_ui_close_modal (the caller decides when it's answered):
@@ -448,6 +473,7 @@ void retro_ui_text_wrapped(const char* text);              // wraps at the windo
 // window's edge): a paragraph kept narrower than the window.
 void retro_ui_dim_text_wrapped_at(const char* text, float wrap_x);
 void retro_ui_text_colored(uint32_t argb, const char* text);
+void retro_ui_text_wrapped_colored(uint32_t argb, const char* text);
 void retro_ui_label(const char* text);                     // lined up with the controls beside it
 void retro_ui_label_colored(uint32_t argb, const char* text);   // the same in a color of its own
 // Text cut short with "…" (whole characters) when it's wider than `width`,

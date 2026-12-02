@@ -10,6 +10,7 @@
 // crisp. Text comes in two sizes: normal (1 retro pixel per font pixel) and
 // big (1.5, rounded down to whole window pixels).
 
+#include <cstddef>
 #include <cstdint>
 
 #include "retro_ui.h"
@@ -135,6 +136,11 @@ enum class TouchNav
 // *held while a finger (the mouse) is on it.
 bool touch_ui_area(const TouchUi* ui, const char* id, float x, float y, float width, float height, bool* held,
                    TouchNav nav);
+
+// A text field that looks like a row: its label over the text (the hint, dim,
+// while it's empty). `buffer` is edited in place.
+void touch_ui_field(const TouchUi* ui, const char* id, float x, float y, float width, float height, const char* label,
+                    const char* hint, char* buffer, size_t buffer_size);
 
 // A light the height of a letter at (x, y + 2): online green, or `argb`.
 constexpr float TOUCH_UI_LAMP = 5.0f;

@@ -10,6 +10,7 @@
 #include "imgui_internal.h"   // ImGuiWindow, the window list
 
 #include "pixel_font_imgui.h"
+#include "retro_ui_controls.h"   // RETRO_UI_MODAL_DARK_ALPHA
 #include "retro_ui_internal.h"
 
 // --- The theme around windows -----------------------------------------------
@@ -50,8 +51,44 @@ void retro_ui_pop_theme()
 // Page mode's header, where the title bar is: the screen's background, a
 // square at the left for the back arrow (retro_ui_close_button draws it),
 // then the title, as piccoletto's pages.
+static bool g_modal_page = false;   // the page being drawn is a modal
+
+void retro_ui_internal_modal_page(bool modal)
+{
+    g_modal_page = modal;
+}
+
+uint32_t retro_ui_internal_modal_dark()
+{
+    return (retro_ui_palette()->panel_dark & 0x00FFFFFFu) | RETRO_UI_MODAL_DARK_ALPHA;
+}
+
+// A page modal's title row: a background of its own, the only one on the
+// screen, and a line under it; the title at the left (no back arrow: an X).
+static void draw_modal_header(ImGuiWindow* window)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    ImRect title = window->TitleBarRect();
+    ImDrawList* draw_list = window->DrawList;
+    draw_list->PushClipRect(title.Min, title.Max, false);
+    draw_list->AddRectFilled(title.Min, title.Max, retro_ui_color_imgui(palette->panel_dark));
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    draw_list->AddRectFilled(ImVec2(title.Min.x, title.Max.y - block), title.Max, retro_ui_color_imgui(palette->panel_light));
+    const char* end = ImGui::FindRenderedTextEnd(window->Name);
+    ImVec2 text = ImGui::CalcTextSize(window->Name, end);
+    ImVec2 position(title.Min.x + ImGui::GetStyle().WindowPadding.x * 2.0f,
+                    title.Min.y + std::floor((title.GetHeight() - text.y) * 0.5f));
+    draw_list->AddText(position, retro_ui_color_imgui(palette->text_highlight), window->Name, end);
+    draw_list->PopClipRect();
+}
+
 static void draw_page_header(ImGuiWindow* window)
 {
+    if (g_modal_page)
+    {
+        draw_modal_header(window);
+        return;
+    }
     ImRect title = window->TitleBarRect();
     ImDrawList* draw_list = window->DrawList;
     draw_list->PushClipRect(title.Min, title.Max, false);
@@ -112,7 +149,7 @@ bool retro_ui_close_button()
     ImRect box(ImVec2(title.Max.x - side, title.Min.y), title.Max);
     // A page's way out is the back arrow at its header's left.
     const char* glyph = PIXEL_FONT_CLOSE;
-    if (retro_ui_page_mode())
+    if (retro_ui_page_mode() && !g_modal_page)
     {
         box = ImRect(title.Min, ImVec2(title.Min.x + side, title.Max.y));
         glyph = PIXEL_FONT_UTF8_ARROW_LEFT;
@@ -139,6 +176,21 @@ bool retro_ui_close_button()
     }
     ImGui::PopClipRect();
     return pressed;
+}
+
+void retro_ui_internal_modal_header_plain()
+{
+    draw_modal_header(ImGui::GetCurrentWindow());
+}
+
+bool retro_ui_internal_modal_header()
+{
+    draw_modal_header(ImGui::GetCurrentWindow());
+    bool before = g_modal_page;
+    g_modal_page = true;
+    bool closed = retro_ui_close_button();
+    g_modal_page = before;
+    return closed;
 }
 
 void retro_ui_end_window()

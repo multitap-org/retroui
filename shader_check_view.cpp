@@ -8,6 +8,7 @@
 #include "imgui.h"
 
 #include "retro_ui.h"
+#include "retro_ui_controls.h"
 #include "touch_ui.h"
 
 // The answer time is up: REVERT happens by itself (a clock that went back
@@ -21,10 +22,55 @@ static bool timed_out(uint64_t asked_ms, uint64_t now_ms)
 // The window (desktop)
 // ---------------------------------------------------------------------------
 
+// On a page: a modal over the whole screen. REVERT comes by itself: lighter.
+static ShaderCheckChoice draw_page(ImFont* pixel_font, int32_t scale, const ShaderCheckText* text, const char* preset,
+                                   double measured_fps, double target_fps, uint64_t asked_ms, uint64_t now_ms)
+{
+    ShaderCheckChoice choice = ShaderCheckChoice::none;
+    retro_ui_push_theme(pixel_font, scale);
+    RetroUiWindow window = {};
+    window.id = "shader_check";
+    window.title = text->title;
+    window.modal = true;
+    window.focus = true;
+    bool closed = false;
+    if (retro_ui_window_begin(&window, scale, &closed))
+    {
+        char speed[200] = {};
+        std::snprintf(speed, sizeof(speed), text->speed, measured_fps, target_fps);
+        std::string words = std::string(preset) + " " + speed;
+        retro_ui_spacing();
+        retro_ui_text_wrapped(words.c_str());
+        retro_ui_spacing();
+        retro_ui_text_wrapped(text->question);
+        char revert[128] = {};
+        std::snprintf(revert, sizeof(revert), text->revert, retro_ui_seconds_left(now_ms, asked_ms, SHADER_CHECK_ANSWER_MS));
+        RetroUiModalButton buttons[2] = {};
+        buttons[0].id = "keep";
+        buttons[0].label = text->keep;
+        buttons[1].id = "revert";
+        buttons[1].label = revert;
+        buttons[1].primary = true;
+        int32_t pressed = retro_ui_modal_buttons(buttons, 2);
+        choice = pressed == 0 ? ShaderCheckChoice::keep : pressed == 1 ? ShaderCheckChoice::revert : choice;
+    }
+    retro_ui_window_end();
+    retro_ui_pop_theme();
+    if (closed || timed_out(asked_ms, now_ms))
+    {
+        choice = ShaderCheckChoice::revert;
+    }
+    return choice;
+}
+
 ShaderCheckChoice shader_check_view_draw_window(ImFont* pixel_font, int32_t scale, const ShaderCheckText* text,
                                                 const char* preset, double measured_fps, double target_fps,
                                                 uint64_t asked_ms, uint64_t now_ms)
 {
+    if (retro_ui_page_mode())
+    {
+        return draw_page(pixel_font, scale, text, preset, measured_fps, target_fps, asked_ms, now_ms);
+    }
     ShaderCheckChoice choice = ShaderCheckChoice::none;
     float block = static_cast<float>(scale);
     const ImGuiIO& io = ImGui::GetIO();

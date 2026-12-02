@@ -87,6 +87,13 @@ static void draw_part(ImDrawList* draw_list, ImVec2 origin, float unit, const Pa
 
 // The drawing at `origin` (its top left, 100 x 46 units), the body and its
 // parts at `alpha` (the lit part always solid).
+static bool g_on_dark = false;   // nothing behind the pad: the parts outside its body in the body's color
+
+static ImU32 part_color(const PadPicturePart* drawn, ImU32 part, ImU32 body)
+{
+    return g_on_dark && drawn->y1 <= 10.0f ? body : part;
+}
+
 static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* layout, PadView view, InputMapControl lit,
                      bool minus, float unit, float alpha)
 {
@@ -109,7 +116,7 @@ static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* la
             {
                 continue;
             }
-            draw_part(draw_list, origin, unit, &BACK[p], control == lit ? light : part);
+            draw_part(draw_list, origin, unit, &BACK[p], control == lit ? light : part_color(&BACK[p], part, body));
         }
         return;
     }
@@ -135,7 +142,7 @@ static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* la
         bool on = control == lit ||
                   (control == InputMapControl::left_stick && (lit == InputMapControl::left_x || lit == InputMapControl::left_y)) ||
                   (control == InputMapControl::right_stick && (lit == InputMapControl::right_x || lit == InputMapControl::right_y));
-        draw_part(draw_list, origin, unit, &PARTS[p], on ? light : part);
+        draw_part(draw_list, origin, unit, &PARTS[p], on ? light : part_color(&PARTS[p], part, body));
     }
     for (size_t p = 0; six && p < SIX_FACE_COUNT; p++)
     {
@@ -170,6 +177,16 @@ void pad_picture_draw_view(const InputLayout* layout, PadView view, InputMapCont
     float width = ImGui::GetContentRegionAvail().x;
     origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
     draw_pad(ImGui::GetWindowDrawList(), origin, layout, view, lit, minus, unit, 1.0f);
+    ImGui::Dummy(ImVec2(width, 46.0f * unit));
+}
+
+void pad_picture_draw_on_dark(const InputLayout* layout, PadView view, InputMapControl lit, bool minus, float unit, float width)
+{
+    ImVec2 origin = ImGui::GetCursorScreenPos();
+    origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
+    g_on_dark = true;
+    draw_pad(ImGui::GetWindowDrawList(), origin, layout, view, lit, minus, unit, 1.0f);
+    g_on_dark = false;
     ImGui::Dummy(ImVec2(width, 46.0f * unit));
 }
 
