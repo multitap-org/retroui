@@ -25,6 +25,10 @@ static float font_scale(const TouchUi* ui, TouchText size)
     {
         return static_cast<float>((ui->scale * 3) / 2);
     }
+    if (size == TouchText::smaller)
+    {
+        return static_cast<float>(ui->scale > 1 ? ui->scale - 1 : 1);   // whole blocks stay sharp
+    }
     return static_cast<float>(ui->scale);
 }
 
