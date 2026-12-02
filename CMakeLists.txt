@@ -63,6 +63,7 @@ add_library(retroui STATIC
     touch_header.cpp
     touch_list.cpp
     touch_sidebar.cpp
+    side_panel.cpp
     touch_ui.cpp
     pad_layout.cpp
     pad_layout_parts.cpp
@@ -146,6 +147,13 @@ if(MULTITAP_BUILD_TESTS)
     target_link_libraries(retroui_touch_card_test PRIVATE retroui)
     multitap_set_project_flags(retroui_touch_card_test)
     add_test(NAME retroui_touch_card COMMAND retroui_touch_card_test)
+
+    # The side panel's width by the screen's shape, and its minimum.
+    add_executable(retroui_side_panel_test tests/side_panel_test.cpp)
+    target_link_libraries(retroui_side_panel_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_side_panel_test)
+    add_test(NAME retroui_side_panel COMMAND retroui_side_panel_test)
+    set_tests_properties(retroui_side_panel PROPERTIES PASS_REGULAR_EXPRESSION "side panel: all checks passed")
     set_tests_properties(retroui_touch_card PROPERTIES PASS_REGULAR_EXPRESSION "touch card: all checks passed")
 
     # Helpers without ImGui: the countdown, the UTF-8 decoder, the palette by index.
