@@ -193,6 +193,11 @@ void retro_ui_center_windows(void);
 // carry no context of ours.)
 void retro_ui_set_page_mode(bool on);
 bool retro_ui_page_mode();
+// The device is a console (a TV...), not a phone: its full screen windows have no
+// background behind the title (Andrés, 2026-12-02). Set once at the start: it's
+// the device, never what was used last. Off by default.
+void retro_ui_set_console(bool on);
+bool retro_ui_console();
 // Page mode on a screen taller than wide: panes that sit side by side on the
 // desktop go one above the other (rows already stack by themselves).
 bool retro_ui_page_upright();

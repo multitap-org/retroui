@@ -41,6 +41,18 @@ void retro_ui_set_page_mode(bool on)
     g_page_mode = on;
 }
 
+static bool g_console = false;
+
+void retro_ui_set_console(bool on)
+{
+    g_console = on;
+}
+
+bool retro_ui_console()
+{
+    return g_console;
+}
+
 bool retro_ui_page_mode()
 {
     return g_page_mode;
