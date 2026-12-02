@@ -1,10 +1,15 @@
 #pragma once
 
-// The help bar's text in two lines of `columns` characters (the pixel font's
-// letters all have the same advance), broken at spaces; what doesn't fit is
-// cut with "…". `second` is empty when one line is enough. No ImGui.
+// The help bar's text in up to `max_lines` lines of `columns` characters (the
+// pixel font's letters all have the same advance), broken at spaces; what
+// doesn't fit is cut with "…". No ImGui.
 
 #include <cstddef>
 #include <cstdint>
 
-void retro_ui_help_lines(const char* text, uint32_t columns, char* first, char* second, size_t size);
+constexpr uint32_t RETRO_UI_HELP_LINES_MAX = 6;
+constexpr size_t   RETRO_UI_HELP_LINE_BYTES = 700;   // the longest help in one line
+
+// Returns how many lines have text.
+uint32_t retro_ui_help_lines(const char* text, uint32_t columns, uint32_t max_lines,
+                             char lines[RETRO_UI_HELP_LINES_MAX][RETRO_UI_HELP_LINE_BYTES]);

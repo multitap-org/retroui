@@ -73,6 +73,10 @@ struct TouchRow
     // While selected: a primary button at its right inside the row (RESUME).
     // nullptr: none.
     const char* action   = nullptr;
+    const char* second   = nullptr;   // while selected: another button, at the action's left (BROWSE)
+    bool        focus_action = false; // the action takes the gamepad's focus this frame
+    bool        checkbox = false;     // a box at its right, with a check when `checked`
+    bool        checked  = false;
     bool        opens    = false;     // ▶ at its right: it opens another list
     bool        enabled  = true;      // false: drawn dim, takes no taps
 };
@@ -82,6 +86,7 @@ enum class TouchRowTap
     none,
     row,      // the row (a tap only selects it, if the caller says so)
     action,   // its action button
+    second,   // its second button
 };
 
 // Draws the row; returns what was tapped. `id` must be unique on the screen

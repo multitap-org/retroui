@@ -34,6 +34,17 @@ bool retro_ui_internal_clicked_in(float x, float y, float width, float height);
 // retro_ui_internal.cpp: ImGui labels
 void retro_ui_internal_label_with_id(char* out, size_t out_size, const char* label, const char* id);
 
+// retro_ui_window.cpp: A page's modal
+void retro_ui_internal_modal_page(bool modal);   // the page being begun is one (its header, its X)
+uint32_t retro_ui_internal_modal_dark();         // its screen's color, ARGB
+void retro_ui_internal_modal_header_plain();
+bool retro_ui_internal_begin_page_popup(const char* title, bool closable, bool* closed);   // retro_ui_controls_windows.cpp
+bool retro_ui_internal_modal_header();           // a popup's: draws it; true when its X was pressed
+
+// retro_ui_controls_layout.cpp: the text of the label last drawn (a page's list is named after it), taken once
+const char* retro_ui_internal_take_label();
+void retro_ui_internal_set_label(const char* label);
+
 // retro_ui_help_bar.cpp: A window's help bar (retro_ui_set_help_bar). The
 // window's begin / end call height, begin and end; the tooltip calls and the
 // rows hand it their text. `item` and `greyed_row`: true when the bar has it

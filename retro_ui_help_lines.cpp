@@ -1,4 +1,4 @@
-// The help bar's text in two lines. No ImGui (tests/help_lines_test.cpp). The
+// The help bar's text in lines. No ImGui (tests/help_lines_test.cpp). The
 // bar itself is retro_ui_help_bar.cpp.
 
 #include "retro_ui_help_lines.h"
@@ -55,32 +55,48 @@ static void copy_bytes(char* out, size_t out_size, const char* text, size_t leng
     std::snprintf(out, out_size, "%.*s", static_cast<int>(length), text);
 }
 
-void retro_ui_help_lines(const char* text, uint32_t columns, char* first, char* second, size_t size)
+uint32_t retro_ui_help_lines(const char* text, uint32_t columns, uint32_t max_lines,
+                             char lines[RETRO_UI_HELP_LINES_MAX][RETRO_UI_HELP_LINE_BYTES])
 {
-    first[0] = '\0';
-    second[0] = '\0';
+    for (uint32_t i = 0; i < RETRO_UI_HELP_LINES_MAX; i++)
+    {
+        lines[i][0] = '\0';
+    }
+    uint32_t most = max_lines < RETRO_UI_HELP_LINES_MAX ? max_lines : RETRO_UI_HELP_LINES_MAX;
     if (columns == 0)
     {
-        return;
+        return 0;
     }
-    size_t end = line_end(text, columns);
-    copy_bytes(first, size, text, end);
-    const char* rest = text + end;
-    while (*rest == ' ')
+    uint32_t count = 0;
+    const char* rest = text;
+    while (count < most && *rest != '\0')
     {
-        rest++;
+        bool last = count + 1 == most;
+        size_t all = std::strlen(rest);
+        if (bytes_of(rest, columns) == all)
+        {
+            copy_bytes(lines[count], RETRO_UI_HELP_LINE_BYTES, rest, all);
+            return count + 1;
+        }
+        if (last)
+        {
+            // Too long: cut at a word, with "…" in the last place.
+            size_t cut = columns > 1 ? line_end(rest, columns - 1) : 0;
+            while (cut > 0 && rest[cut - 1] == ' ')
+            {
+                cut--;
+            }
+            std::snprintf(lines[count], RETRO_UI_HELP_LINE_BYTES, "%.*s\xE2\x80\xA6", static_cast<int>(cut), rest);
+            return count + 1;
+        }
+        size_t end = line_end(rest, columns);
+        copy_bytes(lines[count], RETRO_UI_HELP_LINE_BYTES, rest, end);
+        count++;
+        rest += end;
+        while (*rest == ' ')
+        {
+            rest++;
+        }
     }
-    size_t all = std::strlen(rest);
-    if (bytes_of(rest, columns) == all)
-    {
-        copy_bytes(second, size, rest, all);
-        return;
-    }
-    // Too long: cut at a word, with "…" in the last place.
-    size_t cut = columns > 1 ? line_end(rest, columns - 1) : 0;
-    while (cut > 0 && rest[cut - 1] == ' ')
-    {
-        cut--;
-    }
-    std::snprintf(second, size, "%.*s\xE2\x80\xA6", static_cast<int>(cut), rest);
+    return count;
 }

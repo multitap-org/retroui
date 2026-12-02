@@ -19,6 +19,11 @@ enum class PadView
 // A lit paddle shows the back; a lit L4 / R4, the extra shoulders.
 void pad_picture_draw_view(const InputLayout* layout, PadView view, InputMapControl lit, bool minus, float unit);
 
+// On a page's dark screen, with no panel behind it: at the cursor, centered in
+// `width` window pixels. The shoulders and triggers, outside the body, take
+// its color (theirs can't be seen on the dark).
+void pad_picture_draw_on_dark(const InputLayout* layout, PadView view, InputMapControl lit, bool minus, float unit, float width);
+
 // Over everything, in the screen's bottom right corner (no window, no
 // background), slightly see-through but its lit part solid: the binding
 // tables keep their width.

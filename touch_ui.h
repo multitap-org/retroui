@@ -10,6 +10,7 @@
 // crisp. Text comes in two sizes: normal (1 retro pixel per font pixel) and
 // big (1.5, rounded down to whole window pixels).
 
+#include <cstddef>
 #include <cstdint>
 
 #include "retro_ui.h"
@@ -90,6 +91,9 @@ float touch_ui_text_height(const TouchUi* ui, TouchText size);
 // font scales (frontends-common sets the DPI one to the display's scale).
 float touch_ui_imgui_font_size(const TouchUi* ui, TouchText size);
 
+// `text` in at most `width`: cut with "…" when it's wider.
+void touch_ui_text_fit(const TouchUi* ui, float x, float y, float width, const char* text, uint32_t argb, TouchText size);
+
 // Text broken at spaces into lines no wider than `width`, its top left at
 // (x, y). Returns its height in retro pixels; _height measures it alone.
 float touch_ui_text_wrapped(const TouchUi* ui, float x, float y, float width, const char* text, uint32_t argb,
@@ -137,6 +141,11 @@ enum class TouchNav
 // *held while a finger (the mouse) is on it.
 bool touch_ui_area(const TouchUi* ui, const char* id, float x, float y, float width, float height, bool* held,
                    TouchNav nav);
+
+// A text field that looks like a row: its label over the text (the hint, dim,
+// while it's empty). `buffer` is edited in place.
+void touch_ui_field(const TouchUi* ui, const char* id, float x, float y, float width, float height, const char* label,
+                    const char* hint, char* buffer, size_t buffer_size);
 
 // A light the height of a letter at (x, y + 2): online green, or `argb`.
 constexpr float TOUCH_UI_LAMP = 5.0f;

@@ -29,8 +29,22 @@ static void draw_raised(ImVec2 min, ImVec2 max, float block)
 
 // A button's face: a vertical gradient (button_face -> button_bottom),
 // upside down while pressed.
+static bool g_primary_face = false;   // the button being drawn is in the highlight color
+
+static bool g_dim_label = false;   // the button being drawn is greyed
+
 static void draw_button_face(ImVec2 min, ImVec2 max, bool pressed)
 {
+    if (g_dim_label)
+    {
+        ImGui::GetWindowDrawList()->AddRectFilled(min, max, retro_ui_color_imgui(retro_ui_palette()->field_face));
+        return;
+    }
+    if (g_primary_face)
+    {
+        ImGui::GetWindowDrawList()->AddRectFilled(min, max, retro_ui_color_imgui(retro_ui_palette()->highlight));
+        return;
+    }
     ImU32 top = retro_ui_color_imgui(pressed ? retro_ui_palette()->button_bottom : retro_ui_palette()->button_face);
     ImU32 bottom = retro_ui_color_imgui(pressed ? retro_ui_palette()->button_face : retro_ui_palette()->button_bottom);
     ImGui::GetWindowDrawList()->AddRectFilledMultiColor(min, max, top, top, bottom, bottom);
@@ -45,6 +59,22 @@ static float retro_pixel()
 }
 
 // --- Buttons ----------------------------------------------------------------
+
+bool retro_ui_grey_button_sized(const char* label, float width, float height)
+{
+    g_dim_label = true;
+    bool pressed = retro_ui_button_sized(label, width, height);
+    g_dim_label = false;
+    return pressed;
+}
+
+bool retro_ui_primary_button_sized(const char* label, float width, float height)
+{
+    g_primary_face = true;
+    bool pressed = retro_ui_button_sized(label, width, height);
+    g_primary_face = false;
+    return pressed;
+}
 
 bool retro_ui_button_sized(const char* label, float width, float height)
 {
@@ -66,8 +96,10 @@ bool retro_ui_button_sized(const char* label, float width, float height)
     float x = static_cast<float>(static_cast<int32_t>(min.x + (max.x - min.x - text.x) * 0.5f));
     float y = static_cast<float>(static_cast<int32_t>(min.y + (max.y - min.y - text.y) * 0.5f)) + (held ? block : 0.0f);
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
-    bool disabled = (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
-    draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(disabled ? retro_ui_palette()->text_disabled : retro_ui_palette()->button_text), label, end);
+    bool disabled = g_dim_label || (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
+    draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(disabled         ? retro_ui_palette()->text_disabled
+                                                              : g_primary_face ? retro_ui_palette()->text_highlight
+                                                                               : retro_ui_palette()->button_text), label, end);
     return pressed;
 }
 
@@ -346,6 +378,30 @@ bool retro_ui_begin_combo(const char* label, const char* preview)
     return open;
 }
 
+// A combo's field alone (a page's choice): its list is the caller's. True when pressed.
+bool retro_ui_combo_field(const char* label, const char* preview, float width)
+{
+    float height = ImGui::GetFrameHeight();
+    ImVec2 min = ImGui::GetCursorScreenPos();
+    ImVec2 max(min.x + width, min.y + height);
+    bool pressed = ImGui::InvisibleButton(label, ImVec2(width > 1.0f ? width : 1.0f, height), ImGuiButtonFlags_EnableNav);
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    draw_list->AddRectFilled(min, max, ImGui::GetColorU32(ImGui::IsItemHovered() ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg));
+    ImVec2 square(max.x - height, min.y);
+    bool disabled = (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
+    uint32_t text = disabled ? retro_ui_palette()->text_disabled : retro_ui_palette()->field_text;
+    ImVec4 clip(min.x, min.y, square.x, max.y);
+    draw_list->AddText(ImGui::GetFont(), ImGui::GetFontSize(),
+                       ImVec2(min.x + ImGui::GetStyle().FramePadding.x, min.y + ImGui::GetStyle().FramePadding.y),
+                       retro_ui_color_imgui(text), preview, nullptr, 0.0f, &clip);
+    draw_list->AddRectFilled(square, max, retro_ui_color_imgui(retro_ui_palette()->bar_face));
+    ImVec2 arrow = ImGui::CalcTextSize(PIXEL_FONT_UTF8_ARROW_DOWN);
+    draw_list->AddText(ImVec2(std::floor(square.x + (height - arrow.x) * 0.5f), std::floor(square.y + (height - arrow.y) * 0.5f)),
+                       retro_ui_color_imgui(retro_ui_palette()->text), PIXEL_FONT_UTF8_ARROW_DOWN);
+    ImGui::RenderNavCursor(ImRect(min, max), ImGui::GetItemID());
+    return pressed;
+}
+
 // --- Tooltips ---------------------------------------------------------------
 
 static void tooltip_text(const char* text)
@@ -354,6 +410,14 @@ static void tooltip_text(const char* text)
     ImGui::PushTextWrapPos(ImGui::CalcTextSize("M").x * RETRO_UI_TOOLTIP_CHARACTERS);
     ImGui::TextUnformatted(text);
     ImGui::PopTextWrapPos();
+}
+
+void retro_ui_named_item_tooltip(const char* name, const char* text)
+{
+    if (!retro_ui_internal_help_item(name, text))
+    {
+        retro_ui_item_tooltip(text);
+    }
 }
 
 void retro_ui_item_tooltip(const char* text)

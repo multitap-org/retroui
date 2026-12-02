@@ -10,6 +10,8 @@
 #include "imgui.h"
 #include "imgui_internal.h"   // BringWindowToDisplayFront
 
+#include "pixel_font_imgui.h"
+
 #include "retro_ui.h"
 #include "retro_ui_internal.h"
 
@@ -105,6 +107,7 @@ static int32_t g_window_depth = 0;
 // Page mode's header height in retro pixels (piccoletto's title bar: a 24
 // pixel icon square).
 constexpr float PAGE_HEADER = 24.0f;
+constexpr float MODAL_PADDING = 8.0f;   // a page modal's, inside its edges
 
 bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* closed)
 {
@@ -163,6 +166,13 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     // Page mode: the whole screen, whatever size the window asked for; its
     // title bar as tall as piccoletto's header (PAGE_HEADER retro pixels).
     bool page = retro_ui_page_mode();
+    bool modal = page && window->modal;
+    retro_ui_internal_modal_page(modal);
+    if (modal)
+    {
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, retro_ui_color_vec4(retro_ui_internal_modal_dark()));
+        ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(MODAL_PADDING * block, MODAL_PADDING * block));
+    }
     float header_padding = 0.0f;
     if (page)
     {
@@ -180,6 +190,11 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         ImGui::SetNextWindowFocus();
     }
     bool visible = ImGui::Begin(title, nullptr, flags);
+    if (modal)
+    {
+        ImGui::PopStyleVar();
+        ImGui::PopStyleColor();
+    }
     if (page)
     {
         ImGui::PopStyleVar();
@@ -197,6 +212,8 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         }
         window_focus_begin();
     }
+    retro_ui_internal_modal_page(false);
+    retro_ui_internal_set_label(nullptr);
     retro_ui_internal_help_begin(title, block, visible);
     if (g_window_depth < WINDOW_DEPTH_MAX)
     {
@@ -406,8 +423,118 @@ bool retro_ui_begin_modal(const RetroUiModal* modal, bool open)
     const ImGuiIO& io = ImGui::GetIO();
     ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Appearing,
                             ImVec2(0.5f, 0.5f));
+    if (retro_ui_page_mode())
+    {
+        bool closed = false;
+        bool shown = retro_ui_internal_begin_page_popup(title, false, &closed);
+        return shown;   // (no X: every one of them has an answer that leaves it)
+    }
     ImGui::SetNextWindowSize(ImVec2(modal->width, modal->height), ImGuiCond_Appearing);
     return ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove);
+}
+
+// --- A page's modals --------------------------------------------------------
+
+// A popup over the whole screen, dark, with the page's header: BeginPopupModal's
+// rules (EndPopup when true). *closed: its X was pressed (only with `closable`).
+bool retro_ui_internal_begin_page_popup(const char* title, bool closable, bool* closed)
+{
+    const ImGuiIO& io = ImGui::GetIO();
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(io.DisplaySize, ImGuiCond_Always);
+    float padding = std::floor((PAGE_HEADER * block - ImGui::GetFontSize()) * 0.5f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, padding > 0.0f ? padding : 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(MODAL_PADDING * block, MODAL_PADDING * block));
+    ImGui::PushStyleColor(ImGuiCol_PopupBg, retro_ui_color_vec4(retro_ui_internal_modal_dark()));
+    ImGui::PushStyleColor(ImGuiCol_ModalWindowDimBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+    bool shown = ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove |
+                                                            ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse);
+    ImGui::PopStyleColor(2);
+    ImGui::PopStyleVar(2);
+    if (!shown)
+    {
+        return false;
+    }
+    ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest, nullptr);
+    if (closable)
+    {
+        *closed = retro_ui_internal_modal_header();
+    }
+    else
+    {
+        retro_ui_internal_modal_header_plain();
+    }
+    return true;
+}
+
+// Upright: one under the other, two in a row when there are more than two.
+static uint32_t upright_rows(uint32_t count)
+{
+    return count > 2 ? (count + 1) / 2 : count;
+}
+
+float retro_ui_modal_buttons_height(uint32_t count)
+{
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    float rows = retro_ui_page_upright() ? static_cast<float>(upright_rows(count)) : 1.0f;
+    return rows * RETRO_UI_MODAL_BUTTON * block + (rows - 1.0f) * ImGui::GetStyle().ItemSpacing.y;
+}
+
+int32_t retro_ui_modal_buttons(const RetroUiModalButton* buttons, uint32_t count)
+{
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    float height = RETRO_UI_MODAL_BUTTON * block;
+    bool upright = retro_ui_page_upright();
+    float width = ImGui::GetContentRegionAvail().x;
+    // Low on the screen (under a longer text, where that ends).
+    float left = ImGui::GetContentRegionAvail().y - retro_ui_modal_buttons_height(count);
+    if (left > 0.0f)
+    {
+        ImGui::SetCursorPosY(std::floor(ImGui::GetCursorPosY() + left));
+    }
+    int32_t pressed = -1;
+    for (uint32_t i = 0; i < count; i++)
+    {
+        float this_width = width;
+        if (upright && count > 2)
+        {
+            bool alone = i + 1 == count && i % 2 == 0;
+            this_width = alone ? width : retro_ui_internal_equal_column(width, retro_ui_item_spacing(), 2, i % 2);
+            if (i % 2 == 1)
+            {
+                ImGui::SameLine();
+            }
+        }
+        else if (!upright)
+        {
+            this_width = retro_ui_internal_equal_column(width, retro_ui_item_spacing(), count > 1 ? count : 2, i);
+            if (count == 1)
+            {
+                ImGui::SetCursorPosX(std::floor(ImGui::GetCursorPosX() + (width - this_width) * 0.5f));
+            }
+            else if (i > 0)
+            {
+                ImGui::SameLine();
+            }
+        }
+        char label[300] = {};
+        retro_ui_internal_label_with_id(label, sizeof(label), buttons[i].label, buttons[i].id);
+        retro_ui_begin_disabled(!buttons[i].enabled);
+        bool hit = !buttons[i].enabled ? retro_ui_grey_button_sized(label, this_width, height)
+                   : buttons[i].primary ? retro_ui_primary_button_sized(label, this_width, height)
+                                      : retro_ui_button_sized(label, this_width, height);
+        if (hit)
+        {
+            pressed = static_cast<int32_t>(i);
+        }
+        if (buttons[i].help != nullptr && !retro_ui_internal_help_item(buttons[i].label, buttons[i].help))
+        {
+            retro_ui_disabled_item_tooltip(buttons[i].help);
+        }
+        retro_ui_end_disabled();
+    }
+    return pressed;
 }
 
 void retro_ui_close_modal()
@@ -437,12 +564,25 @@ RetroUiAnswer retro_ui_question(const RetroUiQuestion* question, bool asking)
         {
             answer = RetroUiAnswer::no;
         }
-        if (retro_ui_button(question->yes))
+        if (retro_ui_page_mode())
+        {
+            RetroUiModalButton buttons[2] = {};
+            buttons[0].id = "yes";
+            buttons[0].label = question->yes;
+            buttons[1].id = "no";
+            buttons[1].label = question->no;
+            int32_t pressed = retro_ui_modal_buttons(buttons, 2);
+            answer = pressed == 0 ? RetroUiAnswer::yes : pressed == 1 ? RetroUiAnswer::no : answer;
+        }
+        else if (retro_ui_button(question->yes))
         {
             answer = RetroUiAnswer::yes;
         }
-        ImGui::SameLine();
-        if (retro_ui_button(question->no))
+        if (!retro_ui_page_mode())
+        {
+            ImGui::SameLine();
+        }
+        if (!retro_ui_page_mode() && retro_ui_button(question->no))
         {
             answer = RetroUiAnswer::no;
         }

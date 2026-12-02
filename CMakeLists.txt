@@ -184,6 +184,13 @@ if(MULTITAP_BUILD_TESTS)
     add_test(NAME retroui_help_bar COMMAND retroui_help_bar_test)
     set_tests_properties(retroui_help_bar PROPERTIES PASS_REGULAR_EXPRESSION "help bar: all checks passed")
 
+    # A page's modals: a choice's list, the answers' big buttons (headless ImGui).
+    add_executable(retroui_page_modal_test tests/page_modal_test.cpp)
+    target_link_libraries(retroui_page_modal_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_page_modal_test)
+    add_test(NAME retroui_page_modal COMMAND retroui_page_modal_test)
+    set_tests_properties(retroui_page_modal PROPERTIES PASS_REGULAR_EXPRESSION "page modal: all checks passed")
+
     # Helpers without ImGui: the countdown, the UTF-8 decoder, the palette by index.
     add_executable(retroui_helpers_test tests/retro_ui_test.cpp)
     target_link_libraries(retroui_helpers_test PRIVATE retroui)

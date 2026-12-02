@@ -12,6 +12,7 @@
 
 // The action button inside a selected row: its inset from the row's edges,
 // and the padding around its label.
+constexpr float ROW_CHECKBOX = 12.0f;
 constexpr float ROW_INSET = 5.0f;
 constexpr float ROW_ACTION_PADDING = 16.0f;
 constexpr float ROW_LINE_GAP = 5.0f;   // between the name and the detail
@@ -119,9 +120,20 @@ TouchRowTap touch_ui_row(const TouchUi* ui, const char* id, float x, float y, fl
         {
             float button_width = touch_ui_text_width(ui, row->action, TouchText::normal) + ROW_ACTION_PADDING;
             float button_x = x + width - ROW_INSET - button_width;
-            row_width = button_x - ROW_INSET - x;
+            float second_width = row->second != nullptr ? touch_ui_text_width(ui, row->second, TouchText::normal) + ROW_ACTION_PADDING : 0.0f;
+            float second_x = row->second != nullptr ? button_x - ROW_INSET - second_width : button_x;
+            row_width = second_x - ROW_INSET - x;
             text_right = x + row_width - TOUCH_ROW_PADDING * 0.5f;
-            touch_ui_rect(ui, x, y, width, height, palette->panel_face);   // under the button
+            touch_ui_rect(ui, x, y, width, height, palette->panel_face);   // under the buttons
+            if (row->second != nullptr && touch_ui_button(ui, "##second", second_x, y + ROW_INSET, second_width, height - 2.0f * ROW_INSET,
+                                                          row->second, TouchButton::normal, TouchText::normal))
+            {
+                tap = TouchRowTap::second;
+            }
+            if (row->focus_action)
+            {
+                touch_ui_focus_next();
+            }
             if (touch_ui_button(ui, "##action", button_x, y + ROW_INSET, button_width, height - 2.0f * ROW_INSET,
                                 row->action, TouchButton::primary, TouchText::normal))
             {
@@ -146,22 +158,38 @@ TouchRowTap touch_ui_row(const TouchUi* ui, const char* id, float x, float y, fl
         text_right = arrow_x - TOUCH_ROW_PADDING * 0.5f;
     }
 
+    if (row->checkbox)
+    {
+        float box = ROW_CHECKBOX;
+        float box_x = x + width - TOUCH_ROW_PADDING - box;
+        float box_y = y + std::floor((height - box) * 0.5f);
+        touch_ui_rect(ui, box_x, box_y, box, box, palette->field_face);
+        if (row->checked)
+        {
+            float check = touch_ui_text_width(ui, PIXEL_FONT_UTF8_CHECK, TouchText::normal);
+            touch_ui_text(ui, box_x + std::floor((box - check) * 0.5f), touch_ui_centered_text_y(ui, box_y, box, TouchText::normal),
+                          PIXEL_FONT_UTF8_CHECK, palette->check, TouchText::normal);
+        }
+        text_right = box_x - TOUCH_ROW_PADDING * 0.5f;
+    }
+
     uint32_t name_color = row->enabled ? palette->text_highlight : palette->text_disabled;
     float text_x = x + TOUCH_ROW_PADDING;
+    float room = text_right - text_x;
     touch_ui_push_clip(ui, x, y, text_right - x, height);
     if (row->detail == nullptr)
     {
-        touch_ui_text(ui, text_x, touch_ui_centered_text_y(ui, y, height, TouchText::normal), row->name, name_color,
-                      TouchText::normal);
+        touch_ui_text_fit(ui, text_x, touch_ui_centered_text_y(ui, y, height, TouchText::normal), room, row->name, name_color,
+                          TouchText::normal);
     }
     else
     {
         // The two lines centered as a block (7 from the top in a 34-tall row).
         float line_height = touch_ui_text_height(ui, TouchText::normal);
         float line = y + std::ceil((height - 2.0f * line_height - ROW_LINE_GAP) * 0.5f);
-        touch_ui_text(ui, text_x, line, row->name, name_color, TouchText::normal);
+        touch_ui_text_fit(ui, text_x, line, room, row->name, name_color, TouchText::normal);
         line += line_height + ROW_LINE_GAP;
-        touch_ui_text(ui, text_x, line, row->detail, palette->text_disabled, TouchText::normal);
+        touch_ui_text_fit(ui, text_x, line, room, row->detail, palette->text_disabled, TouchText::normal);
     }
     touch_ui_pop_clip();
     ImGui::PopID();

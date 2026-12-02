@@ -71,7 +71,8 @@ float retro_ui_font_size()
 
 float retro_ui_bottom_line_y()
 {
-    return ImGui::GetWindowHeight() - ImGui::GetStyle().WindowPadding.y - ImGui::GetFrameHeight();
+    return ImGui::GetWindowHeight() - retro_ui_internal_help_current_height() - ImGui::GetStyle().WindowPadding.y -
+           ImGui::GetFrameHeight();   // (over the help bar)
 }
 
 void retro_ui_window_size(float* width, float* height)
@@ -130,8 +131,30 @@ void retro_ui_text_colored(uint32_t argb, const char* text)
     ImGui::TextColored(retro_ui_color_vec4(argb), "%s", text);
 }
 
+static const char* g_label = nullptr;   // the label last drawn, until a list takes it
+
+const char* retro_ui_internal_take_label()
+{
+    const char* label = g_label;
+    g_label = nullptr;
+    return label;
+}
+
+void retro_ui_internal_set_label(const char* label)
+{
+    g_label = label;
+}
+
+void retro_ui_text_wrapped_colored(uint32_t argb, const char* text)
+{
+    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(argb));
+    ImGui::TextWrapped("%s", text);
+    ImGui::PopStyleColor();
+}
+
 void retro_ui_label(const char* text)
 {
+    g_label = text;
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(text);
 }

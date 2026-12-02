@@ -83,9 +83,28 @@ static float small_block(float block)
     return block > 2.0f ? block - 1.0f : block;   // one size smaller, never under 2x (Andrés)
 }
 
+constexpr uint32_t HELP_LINES = 2;
+constexpr float    HELP_LETTERS_UPRIGHT = 130.0f;   // an upright phone's bar holds this many letters, name included
+
+// Two lines; a phone held upright is narrow, so it gets as many as its help
+// needs (P62: none cut short), the same for every item.
+static uint32_t bar_lines(float block)
+{
+    if (!retro_ui_page_upright())
+    {
+        return HELP_LINES;
+    }
+    float letter = 6.0f * small_block(block);   // the pixel font's advance
+    float columns = std::floor((ImGui::GetIO().DisplaySize.x - 2.0f * HELP_PAD * block) / letter);
+    float lines = columns >= 1.0f ? std::ceil(HELP_LETTERS_UPRIGHT / columns) : static_cast<float>(RETRO_UI_HELP_LINES_MAX);
+    uint32_t count = static_cast<uint32_t>(lines);
+    count = count < HELP_LINES ? HELP_LINES : count;
+    return count < RETRO_UI_HELP_LINES_MAX ? count : RETRO_UI_HELP_LINES_MAX;
+}
+
 static float bar_height(float block)
 {
-    return std::ceil(2.0f * PIXEL_FONT_IMGUI_UNIT * small_block(block) + (2.0f * HELP_PAD + HELP_EDGE) * block);
+    return std::ceil(static_cast<float>(bar_lines(block)) * PIXEL_FONT_IMGUI_UNIT * small_block(block) + (2.0f * HELP_PAD + HELP_EDGE) * block);
 }
 
 // The scope of the window being drawn (its scroll areas included), or
@@ -184,14 +203,16 @@ static void draw_bar(const HelpScope* scope)
         float size = PIXEL_FONT_IMGUI_UNIT * small_block(block);
         float letter = font->CalcTextSizeA(size, FLT_MAX, 0.0f, "M").x;
         float room = max.x - min.x - 2.0f * HELP_PAD * block;
-        char first[sizeof(full)] = {};
-        char second[sizeof(full)] = {};
-        retro_ui_help_lines(full, letter > 0.0f && room > 0.0f ? static_cast<uint32_t>(room / letter) : 0, first, second, sizeof(full));
+        static char lines[RETRO_UI_HELP_LINES_MAX][RETRO_UI_HELP_LINE_BYTES];
+        uint32_t columns = letter > 0.0f && room > 0.0f ? static_cast<uint32_t>(room / letter) : 0;
+        uint32_t count = retro_ui_help_lines(full, columns, bar_lines(block), lines);
         ImU32 body = retro_ui_color_imgui(help->why ? SIDE_PANEL_WHY : palette->text);
         ImU32 name = retro_ui_color_imgui(help->why ? SIDE_PANEL_WHY : palette->highlight);
         ImVec2 at(min.x + HELP_PAD * block, min.y + (HELP_EDGE + HELP_PAD) * block);
-        draw_list->AddText(font, size, at, body, first);
-        draw_list->AddText(font, size, ImVec2(at.x, at.y + size), body, second);
+        for (uint32_t i = 0; i < count; i++)
+        {
+            draw_list->AddText(font, size, ImVec2(at.x, at.y + size * static_cast<float>(i)), body, lines[i]);
+        }
         // The name again over its own letters, in the accent color.
         draw_list->AddText(font, size, at, name, head);
     }

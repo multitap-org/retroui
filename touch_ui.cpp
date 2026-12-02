@@ -146,6 +146,34 @@ float touch_ui_text(const TouchUi* ui, float x, float y, const char* text, uint3
     return touch_ui_text_width(ui, text, size);
 }
 
+void touch_ui_text_fit(const TouchUi* ui, float x, float y, float width, const char* text, uint32_t argb, TouchText size)
+{
+    if (touch_ui_text_width(ui, text, size) <= width)
+    {
+        touch_ui_text(ui, x, y, text, argb, size);
+        return;
+    }
+    const char* ellipsis = "\xE2\x80\xA6";
+    char cut[512] = {};
+    std::snprintf(cut, sizeof(cut) - 4, "%s", text);
+    size_t length = std::strlen(cut);
+    do
+    {
+        // One character less (a UTF-8 one whole), no space before the "…".
+        while (length > 0 && (static_cast<unsigned char>(cut[length - 1]) & 0xC0u) == 0x80u)
+        {
+            length--;
+        }
+        length = length > 0 ? length - 1 : 0;
+        while (length > 0 && cut[length - 1] == ' ')
+        {
+            length--;
+        }
+        std::snprintf(cut + length, 4, "%s", ellipsis);
+    } while (length > 0 && touch_ui_text_width(ui, cut, size) > width);
+    touch_ui_text(ui, x, y, cut, argb, size);
+}
+
 void touch_ui_focus_next()
 {
     ImGui::SetKeyboardFocusHere();
@@ -289,6 +317,40 @@ bool touch_ui_area(const TouchUi* ui, const char* id, float x, float y, float wi
     bool tapped = ImGui::InvisibleButton(id, ImVec2(px(ui, x + width) - px(ui, x), px(ui, y + height) - px(ui, y)), flags);
     *held = ImGui::IsItemActive();
     return tapped;
+}
+
+constexpr float FIELD_PADDING = 10.0f;   // as a row's text
+constexpr float FIELD_LINE_GAP = 4.0f;
+
+void touch_ui_field(const TouchUi* ui, const char* id, float x, float y, float width, float height, const char* label,
+                    const char* hint, char* buffer, size_t buffer_size)
+{
+    const RetroUiPalette* palette = &ui->palette;
+    touch_ui_rect(ui, x, y, width, height, palette->field_face);
+    float line = touch_ui_text_height(ui, TouchText::normal);
+    float top = y + std::ceil((height - 2.0f * line - FIELD_LINE_GAP) * 0.5f);
+    touch_ui_text(ui, x + FIELD_PADDING, top, label, palette->text_highlight, TouchText::normal);
+    // ImGui's own field over the whole row, its text on the second line: the
+    // frame's padding puts it there.
+    float text_y = top + line + FIELD_LINE_GAP - y;
+    ImGui::PushFont(ui->font, touch_ui_imgui_font_size(ui, TouchText::normal));
+    ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(px(ui, FIELD_PADDING), std::floor(px(ui, height - text_y - line) * 0.5f)));
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(palette->field_text));
+    ImGui::PushStyleColor(ImGuiCol_TextDisabled, retro_ui_color_vec4(palette->text_disabled));
+    float field_height = ImGui::GetFrameHeight();
+    ImGui::SetCursorScreenPos(ImVec2(px(ui, x), px(ui, y + text_y + line) + std::floor(px(ui, height - text_y - line) * 0.5f) - field_height));
+    ImGui::SetNextItemWidth(px(ui, x + width) - px(ui, x));
+    ImGui::InputTextWithHint(id, hint, buffer, buffer_size);
+    ImGui::PopStyleColor(3);
+    ImGui::PopStyleVar();
+    ImGui::PopFont();
+    if (ui->focus != nullptr && ImGui::IsItemFocused())
+    {
+        ui->focus->has = true;
+        ui->focus->y = y;
+        ui->focus->height = height;
+    }
 }
 
 void touch_ui_lamp(const TouchUi* ui, float x, float y, uint32_t argb)
