@@ -29,8 +29,50 @@ static void check_lines(float text_width, float letter_width, int32_t expected, 
     }
 }
 
+static void check_move(uint32_t got, uint32_t expected, const char* what)
+{
+    if (got != expected)
+    {
+        std::printf("FAILED: arrows, %s: %u, expected %u\n", what, got, expected);
+        g_failures++;
+    }
+}
+
+// Three tabs (1, 2 open, 3) beside: 10 alone, 11 | 12 a pair, 13 alone.
+static void test_moves()
+{
+    const SidePanelSpot spots[] = {
+        {1, true, false, 0.0f, 0.0f, 24.0f, 20.0f},    {2, true, true, 0.0f, 22.0f, 24.0f, 20.0f},
+        {3, true, false, 0.0f, 44.0f, 24.0f, 20.0f},   {10, false, false, 32.0f, 4.0f, 100.0f, 20.0f},
+        {11, false, false, 32.0f, 28.0f, 48.0f, 20.0f}, {12, false, false, 84.0f, 28.0f, 48.0f, 20.0f},
+        {13, false, false, 32.0f, 52.0f, 100.0f, 20.0f},
+    };
+    const uint32_t count = 7;
+    using Move = SidePanelMove;
+    check_move(side_panel_move(spots, count, 12, 0, Move::left), 11, "left: the neighbour first");
+    check_move(side_panel_move(spots, count, 11, 0, Move::left), 2, "then the open tab");
+    check_move(side_panel_move(spots, count, 13, 0, Move::left), 2, "left from a row alone: the open tab");
+    check_move(side_panel_move(spots, count, 11, 0, Move::right), 12, "right: the neighbour");
+    check_move(side_panel_move(spots, count, 12, 0, Move::right), 0, "right at the end: stays");
+    check_move(side_panel_move(spots, count, 2, 0, Move::right), 10, "right from the tabs: the list's first");
+    check_move(side_panel_move(spots, count, 2, 13, Move::right), 13, "or the one before");
+    check_move(side_panel_move(spots, count, 2, 99, Move::right), 10, "the one before is gone: the first");
+    check_move(side_panel_move(spots, count, 2, 3, Move::right), 10, "never a tab");
+    check_move(side_panel_move(spots, count, 2, 0, Move::left), 0, "left in the tabs: stays");
+    check_move(side_panel_move(spots, count, 2, 0, Move::down), 3, "down in the tabs");
+    check_move(side_panel_move(spots, count, 3, 0, Move::down), 0, "down at the last tab: stays, not the list");
+    check_move(side_panel_move(spots, count, 1, 0, Move::up), 0, "up at the first tab: stays");
+    check_move(side_panel_move(spots, count, 10, 0, Move::down), 11, "down: the nearest row");
+    check_move(side_panel_move(spots, count, 11, 0, Move::down), 13, "down from a pair");
+    check_move(side_panel_move(spots, count, 13, 0, Move::down), 0, "down at the list's end: stays");
+    check_move(side_panel_move(spots, count, 0, 0, Move::down), 10, "no focus yet: the list's first");
+    check_move(side_panel_move(spots, count, 0, 0, Move::none), 0, "no arrow");
+    check_move(side_panel_move(spots, 0, 5, 0, Move::down), 0, "nothing drawn");
+}
+
 int main()
 {
+    test_moves();
     check(640.0f, 360.0f, 256.0f, "16:9 is wide: 40%");
     check(480.0f, 360.0f, 288.0f, "4:3 is square: 60%");
     check(360.0f, 640.0f, 288.0f, "a tate screen is narrow: 80%");

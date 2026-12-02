@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "imgui.h"
+#include "imgui_internal.h"   // NavMoveRequestCancel: the arrows are ours (side_panel_move)
 
 #include "pixel_font_imgui.h"   // PIXEL_FONT_UTF8_ARROW_RIGHT
 #include "retro_ui.h"           // retro_ui_tooltip, retro_ui_ease_out
@@ -15,6 +16,8 @@ constexpr float HELP_PAD  = 4.0f;   // inside the help bar
 constexpr float HELP_LETTERS = 110.0f;   // the longest help with its name, and what wrapping loses
 constexpr int32_t HELP_LINES_MIN = 2;
 constexpr int32_t HELP_LINES_MAX = 6;
+constexpr float STRIP_MORE = 9.0f;   // the arrow's row at the strip's edge when there are more tabs
+constexpr uint64_t HOLD_SHOWN_AFTER_MS = 150;   // a short press doesn't flash the hold's bar
 constexpr float ITEM_TEXT_INSET = 8.0f;   // a label from the item's left edge
 constexpr float ITEM_LIP = 2.0f;          // the lip under a normal / primary item (touch_ui's)
 constexpr uint32_t ITEM_LIP_SHADE = 0x48000000u;
@@ -74,11 +77,143 @@ int32_t side_panel_help_lines(float text_width, float letter_width)
 }
 
 // ---------------------------------------------------------------------------
+// The arrows (no ImGui)
+
+static const SidePanelSpot* find_spot(const SidePanelSpot* spots, uint32_t count, uint32_t id)
+{
+    for (uint32_t i = 0; id != 0 && i < count; i++)
+    {
+        if (spots[i].id == id)
+        {
+            return &spots[i];
+        }
+    }
+    return nullptr;
+}
+
+// The list's item to land on: the one before, else its first.
+static uint32_t list_landing(const SidePanelSpot* spots, uint32_t count, uint32_t remembered)
+{
+    const SidePanelSpot* before = find_spot(spots, count, remembered);
+    if (before != nullptr && !before->tab)
+    {
+        return before->id;
+    }
+    for (uint32_t i = 0; i < count; i++)
+    {
+        if (!spots[i].tab)
+        {
+            return spots[i].id;
+        }
+    }
+    return 0;
+}
+
+// The tab to land on: the open one.
+static uint32_t tab_landing(const SidePanelSpot* spots, uint32_t count)
+{
+    for (uint32_t i = 0; i < count; i++)
+    {
+        if (spots[i].tab && spots[i].open)
+        {
+            return spots[i].id;
+        }
+    }
+    return 0;
+}
+
+// On the same row: they share some height.
+static bool same_row(const SidePanelSpot* a, const SidePanelSpot* b)
+{
+    return a->y < b->y + b->height && b->y < a->y + a->height;
+}
+
+// The neighbour at the left or right on `from`'s row, 0 when there's none.
+static uint32_t neighbour(const SidePanelSpot* spots, uint32_t count, const SidePanelSpot* from, bool right)
+{
+    const SidePanelSpot* best = nullptr;
+    for (uint32_t i = 0; i < count; i++)
+    {
+        const SidePanelSpot* spot = &spots[i];
+        bool beyond = right ? spot->x > from->x : spot->x < from->x;
+        if (spot->tab != from->tab || !beyond || !same_row(spot, from))
+        {
+            continue;
+        }
+        if (best == nullptr || (right ? spot->x < best->x : spot->x > best->x))
+        {
+            best = spot;
+        }
+    }
+    return best != nullptr ? best->id : 0;
+}
+
+// The nearest row above or below in the same column, and on it the item
+// nearest across. 0 at the ends (no wrapping).
+static uint32_t next_row(const SidePanelSpot* spots, uint32_t count, const SidePanelSpot* from, bool down)
+{
+    const SidePanelSpot* best = nullptr;
+    float best_rows = 0.0f;
+    float best_across = 0.0f;
+    for (uint32_t i = 0; i < count; i++)
+    {
+        const SidePanelSpot* spot = &spots[i];
+        bool beyond = down ? spot->y > from->y : spot->y < from->y;
+        if (spot->tab != from->tab || !beyond || same_row(spot, from))
+        {
+            continue;
+        }
+        float rows = std::fabs(spot->y - from->y);
+        float across = std::fabs(spot->x + spot->width * 0.5f - from->x - from->width * 0.5f);
+        if (best == nullptr || rows < best_rows || (rows == best_rows && across < best_across))
+        {
+            best = spot;
+            best_rows = rows;
+            best_across = across;
+        }
+    }
+    return best != nullptr ? best->id : 0;
+}
+
+uint32_t side_panel_move(const SidePanelSpot* spots, uint32_t count, uint32_t focused, uint32_t remembered,
+                         SidePanelMove move)
+{
+    if (move == SidePanelMove::none)
+    {
+        return 0;
+    }
+    const SidePanelSpot* from = find_spot(spots, count, focused);
+    if (from == nullptr)
+    {
+        return list_landing(spots, count, remembered);   // after the mouse: the first arrow takes the focus
+    }
+    uint32_t side = 0;
+    switch (move)
+    {
+        case SidePanelMove::up:
+            return next_row(spots, count, from, false);
+        case SidePanelMove::down:
+            return next_row(spots, count, from, true);
+        case SidePanelMove::left:
+            side = from->tab ? 0 : neighbour(spots, count, from, false);
+            return side != 0 || from->tab ? side : tab_landing(spots, count);
+        case SidePanelMove::right:
+            return from->tab ? list_landing(spots, count, remembered) : neighbour(spots, count, from, true);
+        case SidePanelMove::none:
+            break;
+    }
+    return 0;
+}
+
+// ---------------------------------------------------------------------------
 // State
 
 void side_panel_open(SidePanel* panel, uint64_t now_ms)
 {
     panel->opened_ms = now_ms;
+    panel->strip_scroll = 0.0f;
+    panel->strip_drag = TouchDrag{};
+    panel->focused = 0;
     panel->picked = 0;
     panel->scroll = 0.0f;
     panel->drag = TouchDrag{};
@@ -98,11 +233,11 @@ void side_panel_page(SidePanel* panel)
 
 static float help_bar_height(const TouchUi* ui, float panel_width)
 {
-    float text_width = panel_width - 2.0f * (SIDE_PANEL_MARGIN + HELP_PAD);
+    float text_width = panel_width - 2.0f * HELP_PAD - 1.0f;   // edge to edge, right of the border
     float letter = touch_ui_text_width(ui, "0", TouchText::smaller);
     float lines = static_cast<float>(side_panel_help_lines(text_width, letter));
     float text_height = lines * touch_ui_text_height(ui, TouchText::smaller);
-    return std::ceil(text_height) + 2.0f * HELP_PAD + SIDE_PANEL_MARGIN;
+    return std::ceil(text_height) + 2.0f * HELP_PAD + 1.0f;   // and the line on its top
 }
 
 bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint64_t now_ms, bool touch,
@@ -132,8 +267,29 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
     float eased = retro_ui_ease_out(now_ms, panel->opened_ms, TOUCH_SIDEBAR_SLIDE_MS);
     frame->width = side_panel_width(screen_width, screen_height);
     frame->x = touch_sidebar_x(screen_width, frame->width, eased);
+    frame->now_ms = now_ms;
     frame->help_height = help_bar_height(ui, frame->width);
-    frame->list_bottom = screen_height - frame->help_height;
+    frame->guide_height = touch ? 0.0f : SIDE_PANEL_GUIDE;
+    frame->list_bottom = screen_height - frame->help_height - frame->guide_height;
+
+    // The arrows: ours, from where last frame's items were.
+    if (!touch)
+    {
+        ImGui::NavMoveRequestCancel();
+        SidePanelMove move = ImGui::IsKeyPressed(ImGuiKey_UpArrow)      ? SidePanelMove::up
+                             : ImGui::IsKeyPressed(ImGuiKey_DownArrow)  ? SidePanelMove::down
+                             : ImGui::IsKeyPressed(ImGuiKey_LeftArrow)  ? SidePanelMove::left
+                             : ImGui::IsKeyPressed(ImGuiKey_RightArrow) ? SidePanelMove::right
+                                                                        : SidePanelMove::none;
+        if (move != SidePanelMove::none)
+        {
+            panel->move_to = side_panel_move(panel->spots, panel->spot_count, panel->focused, panel->list_focused, move);
+            panel->hold_id = 0;
+            ImGui::SetNavCursorVisible(true);
+        }
+    }
+    panel->spot_count = 0;
+    panel->focused = 0;
 
     // The game stays in view beside it (no dimming); a tap there closes it.
     bool held = false;
@@ -161,6 +317,9 @@ float side_panel_top(const TouchUi* ui)
 float side_panel_list_begin(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, float top)
 {
     frame->list_top = top;
+    frame->focus = TouchFocus{};
+    frame->clip_top = top;
+    frame->clip_bottom = frame->list_bottom;
     touch_ui_push_clip(ui, frame->x, top, frame->width, frame->list_bottom - top);
     return top - panel->scroll;
 }
@@ -172,6 +331,43 @@ void side_panel_list_end(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fr
     touch_ui_keep_focus_in_view(&frame->focus, frame->list_top, height, &panel->scroll);
     touch_ui_drag_scroll(ui, &panel->drag, frame->x, frame->list_top, frame->width, height, content, &panel->scroll);
     touch_ui_pop_clip();
+}
+
+float side_panel_strip_begin(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, float top, float width)
+{
+    frame->in_strip = true;
+    frame->focus = TouchFocus{};
+    frame->clip_top = top;
+    frame->clip_bottom = frame->list_bottom;
+    touch_ui_rect(ui, frame->x + 1.0f, top, width - 1.0f, frame->list_bottom - top, ui->palette.field_face);
+    touch_ui_push_clip(ui, frame->x + 1.0f, top, width - 1.0f, frame->list_bottom - top);
+    return top - panel->strip_scroll;
+}
+
+void side_panel_strip_end(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, float width, float bottom)
+{
+    float top = frame->clip_top;
+    float height = frame->clip_bottom - top;
+    float content = bottom + panel->strip_scroll - top;
+    touch_ui_keep_focus_in_view(&frame->focus, top, height, &panel->strip_scroll);
+    touch_ui_drag_scroll(ui, &panel->strip_drag, frame->x, top, width, height, content, &panel->strip_scroll);
+    // More above or below: a small arrow over the edge.
+    const char* arrows[2] = {PIXEL_FONT_UTF8_ARROW_UP, PIXEL_FONT_UTF8_ARROW_DOWN};
+    bool more[2] = {panel->strip_scroll > 0.5f, panel->strip_scroll < content - height - 0.5f};
+    for (uint32_t i = 0; i < 2; i++)
+    {
+        if (!more[i])
+        {
+            continue;
+        }
+        float y = i == 0 ? top : frame->clip_bottom - STRIP_MORE;
+        touch_ui_rect(ui, frame->x + 1.0f, y, width - 1.0f, STRIP_MORE, ui->palette.field_face);
+        float arrow = touch_ui_text_width(ui, arrows[i], TouchText::normal);
+        touch_ui_text(ui, std::floor(frame->x + (width - arrow) * 0.5f), touch_ui_centered_text_y(ui, y, STRIP_MORE, TouchText::normal),
+                      arrows[i], ui->palette.highlight, TouchText::normal);
+    }
+    touch_ui_pop_clip();
+    frame->in_strip = false;
 }
 
 // The item's face, lip, label, detail and marks (touch_ui_button's look).
@@ -241,7 +437,9 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
     // The label: centered when asked (half of a pair, a slot number), at the left otherwise.
     float label_width = touch_ui_text_width(ui, item->label, TouchText::normal);
     float label_x = item->centered ? std::floor(x + (width - label_width) * 0.5f) : x + ITEM_TEXT_INSET;
-    touch_ui_push_clip(ui, x, y, right + ITEM_TEXT_INSET * 0.5f - x, height);
+    // A short centered label (a slot number on a phone) has the item's whole width.
+    float label_right = item->centered ? x + width : right + ITEM_TEXT_INSET * 0.5f;
+    touch_ui_push_clip(ui, x, y, label_right - x, height);
     touch_ui_text(ui, label_x, text_y, item->label, text, TouchText::normal);
     touch_ui_pop_clip();
 
@@ -258,6 +456,12 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
 bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, const char* id, float x, float y,
                      float width, float height, const SidePanelItem* item)
 {
+    uint32_t own_id = static_cast<uint32_t>(ImGui::GetID(id));
+    if (panel->move_to == own_id && own_id != 0)
+    {
+        ImGui::SetKeyboardFocusHere();
+        panel->move_to = 0;
+    }
     if (panel->focus_first && item->focus_now)
     {
         ImGui::SetKeyboardFocusHere();
@@ -268,9 +472,20 @@ bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame,
     uint32_t item_id = static_cast<uint32_t>(ImGui::GetItemID());
     bool focused = ImGui::IsItemFocused();
     bool hovered = ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled);
+    if (panel->spot_count < SIDE_PANEL_SPOTS)
+    {
+        SidePanelSpot* spot = &panel->spots[panel->spot_count];
+        panel->spot_count++;
+        *spot = {item_id, frame->in_strip, item->open_tab, x, y, width, height};
+    }
     if (focused)
     {
-        frame->focus.has = true;
+        panel->focused = item_id;
+        if (!frame->in_strip)
+        {
+            panel->list_focused = item_id;
+        }
+        frame->focus.has = frame->input != SidePanelInput::mouse;   // the mouse scrolls freely
         frame->focus.y = y;
         frame->focus.height = height;
     }
@@ -324,12 +539,43 @@ bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame,
         }
     }
     draw_item(ui, x, y, width, height, item, held && item->enabled, picked);
+    frame->held = false;
+    if (item->hold_ms > 0 && item->enabled)
+    {
+        // Held with A / Enter: from its press on this item, until let go or
+        // the focus moves.
+        bool key = ImGui::IsKeyDown(ImGuiKey_Space) || ImGui::IsKeyDown(ImGuiKey_Enter) ||
+                   ImGui::IsKeyDown(ImGuiKey_KeypadEnter);
+        if (tapped && key && focused)
+        {
+            panel->hold_id = item_id;
+            panel->hold_since_ms = frame->now_ms;
+        }
+        else if (panel->hold_id == item_id && (!key || !focused))
+        {
+            panel->hold_id = 0;
+        }
+        if (panel->hold_id == item_id)
+        {
+            uint64_t elapsed = frame->now_ms - panel->hold_since_ms;
+            if (elapsed >= item->hold_ms)
+            {
+                frame->held = true;
+                panel->hold_id = 0;   // once a hold
+            }
+            else if (elapsed >= HOLD_SHOWN_AFTER_MS)
+            {
+                float part = static_cast<float>(elapsed) / static_cast<float>(item->hold_ms);
+                touch_ui_rect(ui, x, y + height - ITEM_LIP, std::floor(width * part), ITEM_LIP, ui->palette.text_highlight);
+            }
+        }
+    }
     return acts && item->enabled;
 }
 
-bool side_panel_last_focused()
+bool side_panel_last_held(const SidePanelFrame* frame)
 {
-    return ImGui::IsItemFocused();
+    return frame->held;
 }
 
 void side_panel_help_bar(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame)
@@ -338,18 +584,21 @@ void side_panel_help_bar(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fr
     {
         panel->picked = 0;   // the picked item isn't on this page any more
     }
+    const RetroUiPalette* palette = &ui->palette;
+    float x = frame->x + 1.0f;   // right of the border, to the panel's right edge
+    float width = frame->width - 1.0f;
+    float y = frame->list_bottom;
+    float height = frame->help_height;
+    touch_ui_rect(ui, x, y, width, height, palette->field_face);
+    touch_ui_rect(ui, x, y, width, 1.0f, palette->panel_dark);
+    touch_ui_rect(ui, x, y + height, width, frame->guide_height, palette->panel_dark);   // the button guide's row (B6)
+    panel->move_to = 0;   // its item isn't drawn any more
     if (frame->help_name == nullptr)
     {
         return;   // its space stays empty
     }
-    const RetroUiPalette* palette = &ui->palette;
-    float x = frame->x + SIDE_PANEL_MARGIN;
-    float width = frame->width - 2.0f * SIDE_PANEL_MARGIN;
-    float y = frame->list_bottom;
-    float height = frame->help_height - SIDE_PANEL_MARGIN;
-    touch_ui_rect(ui, x, y, width, height, palette->field_face);
     float text_x = x + HELP_PAD;
-    float text_y = y + HELP_PAD;
+    float text_y = y + 1.0f + HELP_PAD;
     float text_width = width - 2.0f * HELP_PAD;
     touch_ui_push_clip(ui, x, y, width, height);
     // "NAME: help" broken into lines; then the name drawn again over its

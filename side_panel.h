@@ -23,7 +23,13 @@
 //             tap on it uses it (items marked `first_tap_acts` act at once).
 // The help bar's space is always kept, empty when there's nothing to explain
 // (the mouse too), so the list never moves; its text is one step smaller than
-// the panel's (TouchText::smaller; Andrés, 2026-12-01).
+// the panel's, never below 2x (TouchText::smaller; Andrés, 2026-12-01). It is
+// as wide as the panel, with a row under it kept for the button guide (B6).
+//
+// Two columns at most: a strip of tabs at the left and the list. The arrows
+// and the d-pad move by side_panel_move, not by ImGui's nearest item: UP /
+// DOWN stay in their column, LEFT goes to the neighbour and then to the open
+// tab, RIGHT to the list (Andrés, 2026-12-02).
 //
 //   SidePanel panel;                       // kept by the caller
 //   side_panel_open(&panel, now_ms);       // when it opens
@@ -60,6 +66,7 @@ constexpr float SIDE_PANEL_MIN_WIDTH = 150.0f;
 constexpr float SIDE_PANEL_MARGIN = 8.0f;    // inside the panel's edges
 constexpr float SIDE_PANEL_ROW    = 20.0f;   // an item's height
 constexpr float SIDE_PANEL_GAP    = 4.0f;    // between items
+constexpr float SIDE_PANEL_GUIDE  = 16.0f;   // the row under the help bar (the button guide's, B6; not on touch)
 constexpr uint32_t SIDE_PANEL_WHY = 0xFFE8B840u;   // a greyed item's help: why it's greyed (amber)
 
 // Its width in retro pixels on a screen that size (whole pixels).
@@ -68,6 +75,36 @@ float side_panel_width(float screen_width, float screen_height);
 // The help bar's text lines for that width (retro pixels) and letter width
 // (with its gap): room for the longest help, the same whatever is explained.
 int32_t side_panel_help_lines(float text_width, float letter_width);
+
+// One item as drawn last frame, for the arrows.
+struct SidePanelSpot
+{
+    uint32_t id = 0;
+    bool     tab = false;    // in the strip of tabs, else in the list
+    bool     open = false;   // the open tab
+    float    x = 0.0f;
+    float    y = 0.0f;
+    float    width = 0.0f;
+    float    height = 0.0f;
+};
+
+constexpr uint32_t SIDE_PANEL_SPOTS = 96;
+
+enum class SidePanelMove
+{
+    none,
+    up,
+    down,
+    left,
+    right,
+};
+
+// Where an arrow goes from `focused` (0: nothing has the focus): an item's
+// id, 0 when it stays. `remembered`: the list's item that had the focus before
+// the tabs took it (0: none; one that isn't drawn any more counts as none).
+// No ImGui here: tests/side_panel_test.cpp.
+uint32_t side_panel_move(const SidePanelSpot* spots, uint32_t count, uint32_t focused, uint32_t remembered,
+                         SidePanelMove move);
 
 // Who drives it this frame.
 enum class SidePanelInput
@@ -84,6 +121,15 @@ struct SidePanel
     uint32_t  picked = 0;       // touch: the item a first tap picked (its id); 0: none
     float     scroll = 0.0f;    // the list, retro pixels
     TouchDrag drag;
+    float     strip_scroll = 0.0f;   // the tabs' strip, retro pixels
+    TouchDrag strip_drag;
+    SidePanelSpot spots[SIDE_PANEL_SPOTS];   // last frame's items, in the order drawn
+    uint32_t  spot_count = 0;
+    uint32_t  focused = 0;           // the item with the focus last frame (0: none)
+    uint32_t  list_focused = 0;      // the list's item that had it last (RIGHT from the tabs goes back to it)
+    uint32_t  move_to = 0;           // an arrow's target: takes the focus when drawn
+    uint32_t  hold_id = 0;           // the item held down with A / Enter (SidePanelItem::hold_ms), 0: none
+    uint64_t  hold_since_ms = 0;
     bool      focus_first = false;   // the next item drawn with `focus_now` takes the focus (opening, a page change)
 };
 
@@ -96,6 +142,12 @@ struct SidePanelFrame
     float list_top = 0.0f;       // the list's visible part
     float list_bottom = 0.0f;    // (above the help bar)
     float help_height = 0.0f;    // the help bar's space, kept always
+    float guide_height = 0.0f;   // the button guide's row under it (0 on touch)
+    uint64_t now_ms = 0;
+    float clip_top = 0.0f;       // the column being drawn
+    float clip_bottom = 0.0f;
+    bool  in_strip = false;      // between strip_begin and strip_end
+    bool  held = false;          // the last item drawn was held its hold_ms (this frame only)
     TouchFocus focus;            // the gamepad's, so the list scrolls to it
     const char* help_name = nullptr;   // the focused or picked item's, for the bar
     const char* help_text = nullptr;
@@ -128,6 +180,13 @@ float side_panel_list_begin(const TouchUi* ui, SidePanel* panel, SidePanelFrame*
 // `bottom`: the y under its last item.
 void side_panel_list_end(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, float bottom);
 
+// A strip of tabs down the panel's left edge, right of its border, from `top`
+// to the help bar: its background, clipped, scrolled as the list is and on its
+// own. Returns the y of its first tab; `bottom`: the y under its last one
+// (small arrows then say there are more above or below).
+float side_panel_strip_begin(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, float top, float width);
+void side_panel_strip_end(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, float width, float bottom);
+
 struct SidePanelItem
 {
     const char* label = "";
@@ -141,6 +200,8 @@ struct SidePanelItem
     bool        centered = false;    // the label centered (half of a pair, a slot number); else at the left
     bool        first_tap_acts = false;   // touch: acts on the first tap (RESUME, a slot number, a tab)
     bool        focus_now = false;   // takes the focus when the panel asks (side_panel_open / _page)
+    bool        open_tab = false;    // in the strip: the open one (LEFT comes here)
+    uint32_t    hold_ms = 0;         // held this long with A / Enter: side_panel_last_held (0: no hold)
     uint32_t    face = 0;            // 0: the style's; else this face color (an unreadable slot)
 };
 
@@ -149,9 +210,8 @@ struct SidePanelItem
 bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, const char* id, float x, float y,
                      float width, float height, const SidePanelItem* item);
 
-// The last item drawn has the keyboard's or gamepad's focus (a slot number:
-// the focus picks it).
-bool side_panel_last_focused();
+// The last item drawn was held its hold_ms with A / Enter (true once a hold).
+bool side_panel_last_held(const SidePanelFrame* frame);
 
 // The help bar at the panel's bottom (keyboard / gamepad, touch): the focused
 // or picked item's name and help; nothing when there's none (its space stays).

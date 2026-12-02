@@ -156,6 +156,13 @@ if(MULTITAP_BUILD_TESTS)
     set_tests_properties(retroui_side_panel PROPERTIES PASS_REGULAR_EXPRESSION "side panel: all checks passed")
     set_tests_properties(retroui_touch_card PROPERTIES PASS_REGULAR_EXPRESSION "touch card: all checks passed")
 
+    # The side panel driven by keys, with ImGui but no window or GPU.
+    add_executable(retroui_side_panel_input_test tests/side_panel_input_test.cpp)
+    target_link_libraries(retroui_side_panel_input_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_side_panel_input_test)
+    add_test(NAME retroui_side_panel_input COMMAND retroui_side_panel_input_test)
+    set_tests_properties(retroui_side_panel_input PROPERTIES PASS_REGULAR_EXPRESSION "side panel input: all checks passed")
+
     # Helpers without ImGui: the countdown, the UTF-8 decoder, the palette by index.
     add_executable(retroui_helpers_test tests/retro_ui_test.cpp)
     target_link_libraries(retroui_helpers_test PRIVATE retroui)
