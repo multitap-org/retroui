@@ -157,6 +157,8 @@ uint32_t retro_ui_color_with_alpha(uint32_t argb, float alpha);
 uint32_t retro_ui_color_set_alpha(uint32_t argb, uint32_t alpha);
 // The color at 70% brightness, same alpha (a button's lip, a pressed face).
 uint32_t retro_ui_color_darker(uint32_t argb);
+// Halfway between two colors, opaque.
+uint32_t retro_ui_color_between(uint32_t a, uint32_t b);
 
 // An animation's progress, eased out (fast, then settling: a cubic): 0 at
 // `started_ms`, 1 once `duration_ms` passed (and 1 when now_ms is before

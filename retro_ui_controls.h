@@ -82,6 +82,8 @@ bool retro_ui_number_field(const char* id, int32_t* value, int32_t step);
 // The same, `fast_step` at a time while Ctrl is held on its - / + buttons
 // (retro_ui_number_field's is 8).
 bool retro_ui_number_field_steps(const char* id, int32_t* value, int32_t step, int32_t fast_step);
+// The same, the number shown with its unit (`format` e.g. "%d MIN").
+bool retro_ui_number_field_unit(const char* id, int32_t* value, int32_t step, const char* format);
 // The width of a number field that shows up to `widest` (e.g. "9999"), its
 // - and + buttons included: a field sized for what it holds (retro_ui_next_width).
 float retro_ui_number_field_width(const char* widest);

@@ -39,6 +39,17 @@ uint32_t retro_ui_color_darker(uint32_t argb)
     return out;
 }
 
+uint32_t retro_ui_color_between(uint32_t a, uint32_t b)
+{
+    uint32_t mixed = 0xFF000000u;
+    for (uint32_t shift = 0; shift < 24; shift += 8)
+    {
+        uint32_t channel = (((a >> shift) & 0xFFu) + ((b >> shift) & 0xFFu)) / 2u;
+        mixed |= channel << shift;
+    }
+    return mixed;
+}
+
 float retro_ui_ease_out(uint64_t now_ms, uint64_t started_ms, uint64_t duration_ms)
 {
     if (duration_ms == 0 || now_ms < started_ms || now_ms - started_ms >= duration_ms)

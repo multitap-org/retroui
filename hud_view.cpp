@@ -24,6 +24,7 @@ constexpr float SLIDE = 12.0f;            // a new card slides in this far from 
 constexpr uint64_t SLIDE_MS = 150;        // like QUICK MENU's slide
 
 constexpr uint32_t CARD_ALPHA = 0xC8000000u;
+constexpr uint32_t RED_INK = 0xFFE05050u;
 
 static void copy_text(char* out, size_t size, const char* text)
 {
@@ -229,6 +230,23 @@ static void draw_icon_glyph(HudIcon icon, float x, float y, float block, uint32_
                 }
             }
             break;
+        case HudIcon::no_input:
+        {
+            // A ring with a bar across it.
+            static const char* const ROWS[7] = {"..###..", ".##..#.", "#.#...#", "#..#..#", "#...#.#", ".#..##.", "..###.."};
+            for (int32_t row = 0; row < 7; row++)
+            {
+                for (int32_t column = 0; column < 7; column++)
+                {
+                    if (ROWS[row][column] == '#')
+                    {
+                        retro_ui_layer_rect(x + static_cast<float>(column) * block, y + static_cast<float>(row) * block,
+                                            block, block, color);
+                    }
+                }
+            }
+            break;
+        }
     }
 }
 
@@ -243,10 +261,10 @@ static void draw_icons(const HudStack* stack, const HudArea* area, float block)
             continue;
         }
         const HudIconChip* chip = &stack->icons[i];
-        // REC is the one that isn't a state of play: a dark chip, a red dot.
-        bool rec = chip->icon == HudIcon::rec;
-        uint32_t face = rec ? retro_ui_color_set_alpha(palette->panel_dark, CARD_ALPHA) : palette->highlight;
-        uint32_t ink = rec ? 0xFFE05050u : palette->text_highlight;
+        // REC and the NO sign aren't states of play: a dark chip, in red.
+        bool red = chip->icon == HudIcon::rec || chip->icon == HudIcon::no_input;
+        uint32_t face = red ? retro_ui_color_set_alpha(palette->panel_dark, CARD_ALPHA) : palette->highlight;
+        uint32_t ink = red ? RED_INK : palette->text_highlight;
         float x = rect.x * block;
         float y = rect.y * block;
         retro_ui_layer_rect(x, y, rect.width * block, (rect.height - CHIP_LIP) * block, face);
@@ -256,7 +274,7 @@ static void draw_icons(const HudStack* stack, const HudArea* area, float block)
         draw_icon_glyph(chip->icon, x + inset * block, y + (inset - 1.0f) * block, block, ink);
         if (chip->label[0] != '\0')
         {
-            retro_ui_layer_text(x + (HUD_VIEW_ICON - 1.0f) * block, y + 2.0f * block, chip->label, ink);
+            retro_ui_layer_text(x + (HUD_VIEW_ICON - 1.0f) * block, y + 2.0f * block, chip->label, palette->text_highlight);
         }
     }
 }
