@@ -19,7 +19,7 @@ float touch_header_bottom(const TouchUi* ui);
 // The left edge of `icon_count` icons at the right (a title must end before it).
 float touch_header_icons_x(const TouchUi* ui, int32_t icon_count);
 
-// The screen's name at the left, big.
+// The screen's name at the left, the size of the text.
 void touch_header_title(const TouchUi* ui, const char* title);
 
 // The icon in slot `slot` of `icon_count` (0 = the leftmost of them), its

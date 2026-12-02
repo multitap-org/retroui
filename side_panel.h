@@ -6,14 +6,9 @@
 // pixels, its buttons are reachable by the gamepad) and the sidebar's header
 // (touch_sidebar.h).
 //
-// How wide: by the shape of the area drawn in (the window, the page's canvas),
-// worked out every frame, so a resize moves between the cases live:
-//
-//   width / height   under 0.9   0.9 - 1.5   1.5 - 2.3   over 2.3
-//   share            80%         60%         40%         20%
-//
-// and never under SIDE_PANEL_MIN_WIDTH retro pixels (the whole width when the
-// screen is narrower than that).
+// How wide: by how many retro pixels the area drawn in has (the window, the
+// page's canvas), worked out every frame (Andrés, 2026-12-02): 90% when it's
+// taller than wide; else what SIDE_PANEL_WIDTH_WANTED is of it, from 60% to 90%.
 //
 // Help is never inside a control (Andrés, 2026-12-01):
 //   mouse     a tooltip on the item under the pointer;
@@ -49,19 +44,10 @@
 #include "touch_sidebar.h"
 #include "touch_ui.h"
 
-// The shares by shape. Boundaries and shares are Andrés's (2.3 rather than
-// 2.1, so phones held sideways, 19.5:9 to 20:9, stay wide).
-constexpr float SIDE_PANEL_NARROW_BELOW    = 0.9f;
-constexpr float SIDE_PANEL_SQUARE_BELOW    = 1.5f;
-constexpr float SIDE_PANEL_WIDE_BELOW      = 2.3f;
-constexpr float SIDE_PANEL_SHARE_NARROW    = 0.8f;
-constexpr float SIDE_PANEL_SHARE_SQUARE    = 0.6f;
-constexpr float SIDE_PANEL_SHARE_WIDE      = 0.4f;
-constexpr float SIDE_PANEL_SHARE_ULTRAWIDE = 0.2f;
-// The narrowest it reads: two buttons side by side (QUICK SAVE | QUICK
-// LOAD), about 24 letters a line of help. 80% of a phone held upright (195
-// retro pixels across: touch_ui.h) is 156, so the minimum stays under it.
-constexpr float SIDE_PANEL_MIN_WIDTH = 150.0f;
+constexpr float SIDE_PANEL_WIDTH_WANTED   = 230.0f;   // retro pixels: every label of the QUICK MENU fits
+constexpr float SIDE_PANEL_SHARE_PORTRAIT = 0.9f;
+constexpr float SIDE_PANEL_SHARE_MIN      = 0.6f;
+constexpr float SIDE_PANEL_SHARE_MAX      = 0.9f;
 
 constexpr float SIDE_PANEL_MARGIN = 8.0f;    // inside the panel's edges
 constexpr float SIDE_PANEL_ROW    = 20.0f;   // an item's height

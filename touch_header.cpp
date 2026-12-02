@@ -20,8 +20,8 @@ float touch_header_icons_x(const TouchUi* ui, int32_t icon_count)
 
 void touch_header_title(const TouchUi* ui, const char* title)
 {
-    float y = touch_ui_centered_text_y(ui, touch_header_y(ui), TOUCH_HEADER_ICON, TouchText::big);
-    touch_ui_text(ui, TOUCH_HEADER_MARGIN + 4.0f, y, title, ui->palette.text_highlight, TouchText::big);
+    float y = touch_ui_centered_text_y(ui, touch_header_y(ui), TOUCH_HEADER_ICON, TouchText::normal);
+    touch_ui_text(ui, TOUCH_HEADER_MARGIN + 4.0f, y, title, ui->palette.text_highlight, TouchText::normal);
 }
 
 bool touch_header_icon(const TouchUi* ui, const char* id, int32_t slot, int32_t icon_count, const char* glyph)

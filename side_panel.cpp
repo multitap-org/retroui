@@ -31,30 +31,15 @@ float side_panel_width(float screen_width, float screen_height)
     {
         return 0.0f;
     }
-    float aspect = screen_width / screen_height;
-    float share = SIDE_PANEL_SHARE_ULTRAWIDE;
-    if (aspect < SIDE_PANEL_NARROW_BELOW)
+    float share = SIDE_PANEL_SHARE_PORTRAIT;
+    if (screen_height <= screen_width)
     {
-        share = SIDE_PANEL_SHARE_NARROW;
+        share = SIDE_PANEL_WIDTH_WANTED / screen_width;
+        share = share < SIDE_PANEL_SHARE_MIN ? SIDE_PANEL_SHARE_MIN : share;
+        share = share > SIDE_PANEL_SHARE_MAX ? SIDE_PANEL_SHARE_MAX : share;
     }
-    else if (aspect < SIDE_PANEL_SQUARE_BELOW)
-    {
-        share = SIDE_PANEL_SHARE_SQUARE;
-    }
-    else if (aspect < SIDE_PANEL_WIDE_BELOW)
-    {
-        share = SIDE_PANEL_SHARE_WIDE;
-    }
-    float width = std::floor(screen_width * share);
-    if (width < SIDE_PANEL_MIN_WIDTH)
-    {
-        width = SIDE_PANEL_MIN_WIDTH;
-    }
-    if (width > screen_width)
-    {
-        width = std::floor(screen_width);
-    }
-    return width;
+    // (a hair more: 230 / 320 of 320 must be 230, not 229)
+    return std::floor(screen_width * share + 0.001f);
 }
 
 int32_t side_panel_help_lines(float text_width, float letter_width)

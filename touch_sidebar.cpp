@@ -66,12 +66,11 @@ TouchSidebarTap touch_sidebar_header(const TouchUi* ui, float x, float width, co
         }
         title_x = x + TOUCH_HEADER_MARGIN + TOUCH_HEADER_ICON + SIDEBAR_BACK_NUDGE;
     }
-    // Big when it fits before ›; else normal, cut there.
+    // The same size as the text (Andrés, 2026-12-02: big titles were too big).
     float title_room = x + width - TOUCH_HEADER_MARGIN - TOUCH_HEADER_ICON - title_x;
-    TouchText title_size = touch_ui_text_width(ui, title, TouchText::big) <= title_room ? TouchText::big : TouchText::normal;
     touch_ui_push_clip(ui, title_x, header_y, title_room, TOUCH_HEADER_ICON);
-    touch_ui_text(ui, title_x, touch_ui_centered_text_y(ui, header_y, TOUCH_HEADER_ICON, title_size), title,
-                  ui->palette.text_highlight, title_size);
+    touch_ui_text(ui, title_x, touch_ui_centered_text_y(ui, header_y, TOUCH_HEADER_ICON, TouchText::normal), title,
+                  ui->palette.text_highlight, TouchText::normal);
     touch_ui_pop_clip();
     // › where the screen header's last icon is, once the sidebar is in.
     float close_x = x + width - TOUCH_HEADER_MARGIN - TOUCH_HEADER_ICON;

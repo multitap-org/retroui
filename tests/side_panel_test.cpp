@@ -1,5 +1,4 @@
-// side_panel_width: the share by the screen's shape (narrow 80%, square 60%,
-// wide 40%, ultrawide 20%) and the minimum width. side_panel_help_lines: the help bar's lines.
+// side_panel_width: 90% upright, else 230 retro pixels within 60% - 90%. side_panel_help_lines: the help bar's lines.
 
 #include <cmath>
 #include <cstdio>
@@ -73,15 +72,15 @@ static void test_moves()
 int main()
 {
     test_moves();
-    check(640.0f, 360.0f, 256.0f, "16:9 is wide: 40%");
-    check(480.0f, 360.0f, 288.0f, "4:3 is square: 60%");
-    check(360.0f, 640.0f, 288.0f, "a tate screen is narrow: 80%");
-    check(195.0f, 422.0f, 156.0f, "a phone upright: 80%");
-    check(853.0f, 360.0f, 170.0f, "21:9 is ultrawide: 20%");
-    check(700.0f, 280.0f, 150.0f, "2.5 in a small window: 20% (140) is under the minimum");
-    check(1600.0f, 450.0f, 320.0f, "32:9: 20% over the minimum");
-    check(422.0f, 195.0f, 168.0f, "a phone sideways (2.16) is wide: 40%");
-    check(120.0f, 300.0f, 120.0f, "a screen narrower than the minimum: the whole width");
+    check(384.0f, 216.0f, 230.0f, "the SHIELD: 60%");
+    check(320.0f, 240.0f, 230.0f, "640 x 480 at 2x: 72%");
+    check(216.0f, 384.0f, 194.0f, "upright: 90%");
+    check(195.0f, 422.0f, 175.0f, "a phone upright: 90%");
+    check(422.0f, 195.0f, 253.0f, "a phone sideways: 60%");
+    check(640.0f, 360.0f, 384.0f, "a desktop: 60%");
+    check(853.0f, 360.0f, 511.0f, "ultrawide: 60%");
+    check(240.0f, 200.0f, 216.0f, "a small window: 90%");
+    check(300.0f, 300.0f, 230.0f, "a square isn't upright");
     check(0.0f, 360.0f, 0.0f, "no screen");
     check_lines(232.0f, 6.0f, 3, "a desktop panel at 1x");
     check_lines(232.0f, 4.0f, 2, "the same at 3x, letters at 2x");

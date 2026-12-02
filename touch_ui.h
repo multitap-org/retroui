@@ -94,6 +94,10 @@ float touch_ui_text_wrapped(const TouchUi* ui, float x, float y, float width, co
                             TouchText size);
 float touch_ui_text_wrapped_height(const TouchUi* ui, float width, const char* text, TouchText size);
 
+// The next button or area takes the keyboard's and gamepad's focus (a list that
+// just opened: its first entry).
+void touch_ui_focus_next();
+
 // A filled rectangle.
 void touch_ui_rect(const TouchUi* ui, float x, float y, float width, float height, uint32_t argb);
 
