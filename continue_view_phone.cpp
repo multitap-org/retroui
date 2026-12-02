@@ -60,7 +60,7 @@ float continue_view_card_height(const TouchUi* ui, const ContinueViewCard* card,
     float picture_height = 0.0f;
     continue_view_card_picture_size(card, width, &picture_width, &picture_height);
     float line = touch_ui_text_height(ui, TouchText::normal);
-    float content = picture_height + CARD_PADDING + touch_ui_text_wrapped_height(ui, inner, card->game, TouchText::big) +
+    float content = picture_height + CARD_PADDING + touch_ui_text_wrapped_height(ui, inner, card->game, TouchText::normal) +
                     CARD_GAP + line + CARD_GAP + line;
     if (card->reason[0] != '\0')
     {
@@ -94,7 +94,7 @@ ContinueViewButton continue_view_draw_card(const TouchUi* ui, const ContinueView
     }
     top += picture_height + CARD_PADDING;
     float text_x = x + CARD_PADDING;
-    top += touch_ui_text_wrapped(ui, text_x, top, inner, card->game, palette->text_highlight, TouchText::big) +
+    top += touch_ui_text_wrapped(ui, text_x, top, inner, card->game, palette->text_highlight, TouchText::normal) +
            CARD_GAP;
     touch_ui_text(ui, text_x, top, card->core, palette->text_disabled, TouchText::normal);
     top += line;

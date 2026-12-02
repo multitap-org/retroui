@@ -285,7 +285,7 @@ static void draw_main_buttons(const TouchUi* ui, const DvrViewText* text, float 
 {
     float exit_y = bottom - EXIT;
     float play_y = exit_y - GAP - MAIN;
-    if (touch_ui_button(ui, "##dvr_play_here", x, play_y, width, MAIN, text->play_here, TouchButton::primary, TouchText::big))
+    if (touch_ui_button(ui, "##dvr_play_here", x, play_y, width, MAIN, text->play_here, TouchButton::primary, TouchText::normal))
     {
         input->action = DvrViewAction::play_here;
     }

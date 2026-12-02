@@ -141,7 +141,7 @@ ShaderCheckChoice shader_check_view_draw_sheet(const TouchUi* ui, const ShaderCh
     std::vector<std::string> lines;
     wrap(ui, &words, inner, &lines);
     float line = touch_ui_text_height(ui, TouchText::normal) + LINE_GAP;
-    float title_height = touch_ui_text_height(ui, TouchText::big) + SHEET_GAP;
+    float title_height = touch_ui_text_height(ui, TouchText::normal) + SHEET_GAP;
     float height = 2.0f * SHEET_PADDING + title_height + static_cast<float>(lines.size()) * line + SHEET_GAP + SHEET_BUTTON;
     float x = std::floor((screen_width - width) * 0.5f);
     float y = std::floor(screen_height - SHEET_MARGIN - height);
@@ -151,7 +151,7 @@ ShaderCheckChoice shader_check_view_draw_sheet(const TouchUi* ui, const ShaderCh
     touch_ui_rect(ui, x, y, width, height, palette->panel_face);
     float text_x = x + SHEET_PADDING;
     float text_y = y + SHEET_PADDING;
-    touch_ui_text(ui, text_x, text_y, text->title, palette->text_highlight, TouchText::big);
+    touch_ui_text(ui, text_x, text_y, text->title, palette->text_highlight, TouchText::normal);
     text_y += title_height;
     for (size_t i = 0; i < lines.size(); i++)
     {
