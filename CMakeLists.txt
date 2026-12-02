@@ -26,6 +26,7 @@ multitap_require(retroui imgui SDL3::SDL3 frontend_settings frontend_common)
 add_library(retroui_core STATIC
     retropad.cpp
     retro_ui_theme.cpp
+    retro_ui_help_lines.cpp
     touch_fingers.cpp
 )
 target_include_directories(retroui_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
@@ -43,6 +44,7 @@ add_library(retroui STATIC
     retro_ui_window.cpp
     retro_ui_widgets.cpp
     retro_ui_frame_end.cpp
+    retro_ui_help_bar.cpp
     retro_ui_controls_fields.cpp
     retro_ui_controls_lists.cpp
     retro_ui_controls_buttons.cpp
@@ -169,6 +171,18 @@ if(MULTITAP_BUILD_TESTS)
     multitap_set_project_flags(retroui_window_focus_test)
     add_test(NAME retroui_window_focus COMMAND retroui_window_focus_test)
     set_tests_properties(retroui_window_focus PROPERTIES PASS_REGULAR_EXPRESSION "window focus: all checks passed")
+
+    # The help bar: its two lines, then a window's bar by keys (headless ImGui).
+    add_executable(retroui_help_lines_test tests/help_lines_test.cpp)
+    target_link_libraries(retroui_help_lines_test PRIVATE retroui_core)
+    multitap_set_project_flags(retroui_help_lines_test)
+    add_test(NAME retroui_help_lines COMMAND retroui_help_lines_test)
+    set_tests_properties(retroui_help_lines PROPERTIES PASS_REGULAR_EXPRESSION "help lines: all checks passed")
+    add_executable(retroui_help_bar_test tests/help_bar_test.cpp)
+    target_link_libraries(retroui_help_bar_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_help_bar_test)
+    add_test(NAME retroui_help_bar COMMAND retroui_help_bar_test)
+    set_tests_properties(retroui_help_bar PROPERTIES PASS_REGULAR_EXPRESSION "help bar: all checks passed")
 
     # Helpers without ImGui: the countdown, the UTF-8 decoder, the palette by index.
     add_executable(retroui_helpers_test tests/retro_ui_test.cpp)

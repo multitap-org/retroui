@@ -34,5 +34,19 @@ bool retro_ui_internal_clicked_in(float x, float y, float width, float height);
 // retro_ui_internal.cpp: ImGui labels
 void retro_ui_internal_label_with_id(char* out, size_t out_size, const char* label, const char* id);
 
+// retro_ui_help_bar.cpp: A window's help bar (retro_ui_set_help_bar). The
+// window's begin / end call height, begin and end; the tooltip calls and the
+// rows hand it their text. `item` and `greyed_row`: true when the bar has it
+// (no tooltip).
+float retro_ui_internal_help_height(const char* imgui_title, float block);   // what the bar adds to a set size
+void  retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible);
+void  retro_ui_internal_help_end();
+const char* retro_ui_internal_help_drawn();      // the last bar drawn's text (its test), "": empty
+float retro_ui_internal_help_current_height();   // the window being drawn's, 0: none
+bool  retro_ui_internal_help_item(const char* name, const char* text);   // the last item's
+void  retro_ui_internal_help_row_begin();
+void  retro_ui_internal_help_row_end(const char* name, const char* help);
+bool  retro_ui_internal_help_greyed_row(ImVec2 corner, const char* name, const char* why);
+
 // retro_ui_internal.cpp: Equal columns
 float retro_ui_internal_equal_column(float total, float gap, uint32_t count, uint32_t index);

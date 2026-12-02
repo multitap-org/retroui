@@ -10,6 +10,7 @@
 #include "imgui.h"
 
 #include "retro_ui.h"
+#include "retro_ui_internal.h"
 
 // --- Metrics and the clock --------------------------------------------------
 
@@ -77,7 +78,7 @@ void retro_ui_window_size(float* width, float* height)
 {
     ImVec2 size = ImGui::GetWindowSize();
     *width = size.x;
-    *height = size.y;
+    *height = size.y - retro_ui_internal_help_current_height();   // (its contents end over the help bar)
 }
 
 double retro_ui_seconds()
@@ -290,6 +291,10 @@ void retro_ui_end_disabled()
 
 void retro_ui_disabled_item_tooltip(const char* text)
 {
+    if (retro_ui_internal_help_item(nullptr, text))
+    {
+        return;   // the window's help bar has it
+    }
     // A disabled item needs AllowWhenDisabled for its tooltip.
     if (ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
     {

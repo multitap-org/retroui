@@ -358,6 +358,10 @@ static void tooltip_text(const char* text)
 
 void retro_ui_item_tooltip(const char* text)
 {
+    if (retro_ui_internal_help_item(nullptr, text))
+    {
+        return;   // the window's help bar has it
+    }
     if (ImGui::BeginItemTooltip())
     {
         tooltip_text(text);

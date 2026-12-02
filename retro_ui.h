@@ -348,6 +348,13 @@ bool retro_ui_begin_combo(const char* label, const char* preview);
 // instead of running in one line past the window. Use inside the theme.
 // retro_ui_item_tooltip: when the last item is hovered (ImGui::SetItemTooltip);
 // retro_ui_tooltip: now (ImGui::SetTooltip, the caller checked hovering).
+//
+// The help bar (retro_ui_help_bar.cpp): while `on` (a gamepad or the keyboard
+// drives the UI) the focused item's help shows at the bottom of its window,
+// edge to edge and one text size smaller (never under 2x), in place of the
+// tooltip; the window is two lines taller. A greyed item can take the focus
+// then: its bar says why. Every frame, before the windows; off by default.
+void retro_ui_set_help_bar(bool on);
 constexpr float RETRO_UI_TOOLTIP_CHARACTERS = 40.0f;
 void retro_ui_item_tooltip(const char* text);
 void retro_ui_tooltip(const char* text);
