@@ -163,7 +163,8 @@ void side_panel_open(SidePanel* panel, uint64_t now_ms);
 void side_panel_page(SidePanel* panel);
 
 // Opens its overlay over the whole screen and draws its panel where it has
-// slid to. `touch`: a finger drives it (the phone UI). True when the part of
+// slid to. `touch`: a finger can drive it (the phone UI); an arrow or a
+// gamepad's d-pad takes over until the next tap (SidePanelFrame::input). True when the part of
 // the screen outside it was tapped (close it). End with side_panel_end().
 bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint64_t now_ms, bool touch,
                       SidePanelFrame* frame);

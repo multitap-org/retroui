@@ -37,6 +37,8 @@ struct Page
     int       acted = -1;       // the list's item that acted this frame
     int       acted_tab = -1;
     int       held = -1;
+    bool      touch = false;
+    SidePanelInput input = SidePanelInput::mouse;
 };
 
 static void frame(Page* page)
@@ -52,7 +54,8 @@ static void frame(Page* page)
     ui.font = ImGui::GetFont();
     ui.scale = 1;
     SidePanelFrame panel_frame;
-    side_panel_begin(&ui, "##test", &page->panel, page->now_ms, false, &panel_frame);
+    side_panel_begin(&ui, "##test", &page->panel, page->now_ms, page->touch, &panel_frame);
+    page->input = panel_frame.input;
     float top = side_panel_top(&ui);
     float y = side_panel_strip_begin(&ui, &page->panel, &panel_frame, top, 24.0f);
     for (int i = 0; i < TAB_COUNT; i++)
@@ -202,6 +205,31 @@ int main()
     io.AddKeyEvent(ImGuiKey_Space, false);
     settle(&page);
     check(!held, "the focus moved: nothing held");
+
+    // A handheld: touch, until an arrow; A then acts at once, and a tap brings
+    // the finger's two taps back.
+    page.touch = true;
+    io.AddMousePosEvent(5.0f, 100.0f);
+    io.AddMouseButtonEvent(0, true);
+    frame(&page);
+    io.AddMouseButtonEvent(0, false);
+    settle(&page);
+    check(page.input == SidePanelInput::touch, "touch: after a tap");
+    press(&page, ImGuiKey_DownArrow);
+    check(page.input == SidePanelInput::nav, "touch: an arrow takes over");
+    press(&page, ImGuiKey_UpArrow);
+    press(&page, ImGuiKey_UpArrow);
+    press(&page, ImGuiKey_UpArrow);
+    io.AddKeyEvent(ImGuiKey_Space, true);
+    frame(&page);
+    check(page.acted == 0, "touch: A acts on the first press");
+    io.AddKeyEvent(ImGuiKey_Space, false);
+    settle(&page);
+    io.AddMouseButtonEvent(0, true);
+    frame(&page);
+    io.AddMouseButtonEvent(0, false);
+    settle(&page);
+    check(page.input == SidePanelInput::touch, "touch: a tap gives it back to the finger");
 
     ImGui::DestroyContext();
     if (g_failures != 0)

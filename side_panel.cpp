@@ -246,7 +246,17 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
     *frame = SidePanelFrame{};
     touch_ui_begin_overlay(ui, id);
     ImGuiIO& io = ImGui::GetIO();
-    if (!touch)
+    bool nav_visible = io.NavVisible;
+    if (touch)
+    {
+        // A phone or a handheld: the finger and the gamepad take turns.
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+        {
+            ImGui::SetNavCursorVisible(false);
+            nav_visible = false;
+        }
+    }
+    else
     {
         // Opened from a key or a button: the focus shows at once. The mouse
         // moving hides it again (and the help bar with it: tooltips then).
@@ -260,7 +270,11 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
             ImGui::SetNavCursorVisible(false);
         }
     }
-    frame->input = touch ? SidePanelInput::touch : io.NavVisible ? SidePanelInput::nav : SidePanelInput::mouse;
+    frame->input = nav_visible ? SidePanelInput::nav : touch ? SidePanelInput::touch : SidePanelInput::mouse;
+    if (frame->input == SidePanelInput::nav)
+    {
+        panel->picked = 0;   // a finger's first tap is forgotten
+    }
 
     float screen_width = touch_ui_width(ui);
     float screen_height = touch_ui_height(ui);
@@ -273,7 +287,6 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
     frame->list_bottom = screen_height - frame->help_height - frame->guide_height;
 
     // The arrows: ours, from where last frame's items were.
-    if (!touch)
     {
         ImGui::NavMoveRequestCancel();
         SidePanelMove move = ImGui::IsKeyPressed(ImGuiKey_UpArrow)      ? SidePanelMove::up
