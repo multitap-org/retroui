@@ -60,7 +60,7 @@ enum class TouchSidebarTap
 enum class TouchSidebarClose
 {
     arrow,   // ›: it slides away
-    cross,   // X
+    cross,   // X, as a window's close button
 };
 
 // Its header, at the screen header's height: `title` at the left, the size of

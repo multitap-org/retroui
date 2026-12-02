@@ -18,7 +18,9 @@ constexpr const char* PIXEL_FONT_UTF8_ARROW_UP = "\xE2\x96\xB2";   // U+25B2
 constexpr const char* PIXEL_FONT_UTF8_ARROW_DOWN = "\xE2\x96\xBC";   // U+25BC
 constexpr const char* PIXEL_FONT_UTF8_ARROW_LEFT = "\xE2\x97\x80";   // U+25C0
 constexpr const char* PIXEL_FONT_UTF8_ARROW_RIGHT = "\xE2\x96\xB6";   // U+25B6
-constexpr const char* PIXEL_FONT_UTF8_CROSS = "\xE2\x9C\x95";   // U+2715
+// The X that closes something, at the size of the text: a window's close button,
+// a sidebar's (one look for both).
+constexpr const char* PIXEL_FONT_CLOSE = "X";
 constexpr const char* PIXEL_FONT_UTF8_CHECK = "\xE2\x9C\x94";   // U+2714
 constexpr const char* PIXEL_FONT_UTF8_MENU = "\xE2\x98\xB0";    // U+2630
 constexpr const char* PIXEL_FONT_UTF8_ROTATE = "\xE2\x86\xBB";  // U+21BB

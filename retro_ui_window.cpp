@@ -111,7 +111,7 @@ bool retro_ui_close_button()
     float side = title.GetHeight();
     ImRect box(ImVec2(title.Max.x - side, title.Min.y), title.Max);
     // A page's way out is the back arrow at its header's left.
-    const char* glyph = "X";
+    const char* glyph = PIXEL_FONT_CLOSE;
     if (retro_ui_page_mode())
     {
         box = ImRect(title.Min, ImVec2(title.Min.x + side, title.Max.y));

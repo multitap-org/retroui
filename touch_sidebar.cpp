@@ -76,8 +76,8 @@ TouchSidebarTap touch_sidebar_header(const TouchUi* ui, float x, float width, co
     // › where the screen header's last icon is, once the sidebar is in.
     float close_x = x + width - TOUCH_HEADER_MARGIN - TOUCH_HEADER_ICON;
     if (touch_ui_button(ui, "##sidebar_close", close_x, header_y, TOUCH_HEADER_ICON, TOUCH_HEADER_ICON,
-                        close == TouchSidebarClose::cross ? PIXEL_FONT_UTF8_CROSS : PIXEL_FONT_UTF8_ARROW_RIGHT,
-                        TouchButton::plain, TouchText::big))
+                        close == TouchSidebarClose::cross ? PIXEL_FONT_CLOSE : PIXEL_FONT_UTF8_ARROW_RIGHT, TouchButton::plain,
+                        close == TouchSidebarClose::cross ? TouchText::normal : TouchText::big))
     {
         tap = TouchSidebarTap::close;
     }
