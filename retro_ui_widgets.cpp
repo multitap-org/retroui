@@ -31,7 +31,7 @@ static void draw_raised(ImVec2 min, ImVec2 max, float block)
 // upside down while pressed.
 static bool g_primary_face = false;   // the button being drawn is in the highlight color
 
-static bool g_dim_label = false;   // the button being drawn looks greyed (it may work)
+static bool g_dim_label = false;   // the button being drawn is greyed
 
 static void draw_button_face(ImVec2 min, ImVec2 max, bool pressed)
 {
@@ -60,12 +60,10 @@ static float retro_pixel()
 
 // --- Buttons ----------------------------------------------------------------
 
-bool retro_ui_dim_button_sized(const char* label, float width, float height)
+bool retro_ui_grey_button_sized(const char* label, float width, float height)
 {
     g_dim_label = true;
-    ImGui::PushItemFlag(ImGuiItemFlags_NoNav, true);
     bool pressed = retro_ui_button_sized(label, width, height);
-    ImGui::PopItemFlag();
     g_dim_label = false;
     return pressed;
 }
@@ -412,6 +410,14 @@ static void tooltip_text(const char* text)
     ImGui::PushTextWrapPos(ImGui::CalcTextSize("M").x * RETRO_UI_TOOLTIP_CHARACTERS);
     ImGui::TextUnformatted(text);
     ImGui::PopTextWrapPos();
+}
+
+void retro_ui_named_item_tooltip(const char* name, const char* text)
+{
+    if (!retro_ui_internal_help_item(name, text))
+    {
+        retro_ui_item_tooltip(text);
+    }
 }
 
 void retro_ui_item_tooltip(const char* text)

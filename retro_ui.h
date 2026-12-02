@@ -287,7 +287,7 @@ void retro_ui_end_window();
 // inside the theme. _sized: a given size (0 = fit the label, like ImGui).
 bool retro_ui_button(const char* label);
 bool retro_ui_button_sized(const char* label, float width, float height);
-bool retro_ui_dim_button_sized(const char* label, float width, float height);       // greyed, for the mouse and touch only
+bool retro_ui_grey_button_sized(const char* label, float width, float height);      // drawn greyed (a disabled one of a page's modal)
 bool retro_ui_primary_button_sized(const char* label, float width, float height);   // in the highlight color
 
 // A countdown (e.g. "REVERT (12)" until it acts by itself): the seconds left
@@ -362,6 +362,7 @@ bool retro_ui_combo_field(const char* label, const char* preview, float width); 
 void retro_ui_set_help_bar(bool on);
 constexpr float RETRO_UI_TOOLTIP_CHARACTERS = 40.0f;
 void retro_ui_item_tooltip(const char* text);
+void retro_ui_named_item_tooltip(const char* name, const char* text);   // the help bar shows "NAME: text"
 void retro_ui_tooltip(const char* text);
 
 // Text inside a field (InputText, InputInt...) in the palette's field color.

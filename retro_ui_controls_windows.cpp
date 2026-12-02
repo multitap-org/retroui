@@ -521,7 +521,7 @@ int32_t retro_ui_modal_buttons(const RetroUiModalButton* buttons, uint32_t count
         char label[300] = {};
         retro_ui_internal_label_with_id(label, sizeof(label), buttons[i].label, buttons[i].id);
         retro_ui_begin_disabled(!buttons[i].enabled);
-        bool hit = buttons[i].dim || !buttons[i].enabled ? retro_ui_dim_button_sized(label, this_width, height)
+        bool hit = !buttons[i].enabled ? retro_ui_grey_button_sized(label, this_width, height)
                    : buttons[i].primary ? retro_ui_primary_button_sized(label, this_width, height)
                                       : retro_ui_button_sized(label, this_width, height);
         if (hit)

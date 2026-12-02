@@ -1,6 +1,6 @@
 // A page's modals by keys, with ImGui and no window or GPU: a choice's list
 // opens over the whole screen, one press picks and closes, Escape closes; the
-// answers' buttons are low on the screen and a greyed one only takes the mouse.
+// answers' buttons are low on the screen and a greyed one does nothing.
 
 #include <cstdint>
 #include <cstdio>
@@ -52,7 +52,7 @@ static void frame()
             RetroUiModalButton buttons[2] = {};
             buttons[0].id = "a";
             buttons[0].label = "A";
-            buttons[0].dim = true;
+            buttons[0].enabled = false;
             buttons[1].id = "b";
             buttons[1].label = "B";
             int32_t pressed = retro_ui_modal_buttons(buttons, 2);
@@ -147,7 +147,7 @@ int main()
     check(g_pressed == 1, "keys press the first that isn't grey");
     g_pressed = -1;
     click(90.0f, g_button_min.y - 12.0f);
-    check(g_pressed == 0, "the mouse presses the grey one");
+    check(g_pressed == -1, "a greyed one does nothing");
 
     ImGui::DestroyContext();
     if (g_failures == 0)

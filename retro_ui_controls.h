@@ -405,7 +405,6 @@ struct RetroUiModalButton
     const char* label   = nullptr;
     bool        enabled = true;
     bool        primary = false;     // the highlight color: the answer that comes by itself
-    bool        dim     = false;     // drawn greyed, but the mouse and a finger can press it (never the focus)
     const char* help    = nullptr;
 };
 

@@ -71,7 +71,8 @@ float retro_ui_font_size()
 
 float retro_ui_bottom_line_y()
 {
-    return ImGui::GetWindowHeight() - ImGui::GetStyle().WindowPadding.y - ImGui::GetFrameHeight();
+    return ImGui::GetWindowHeight() - retro_ui_internal_help_current_height() - ImGui::GetStyle().WindowPadding.y -
+           ImGui::GetFrameHeight();   // (over the help bar)
 }
 
 void retro_ui_window_size(float* width, float* height)
