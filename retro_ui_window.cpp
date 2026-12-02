@@ -63,15 +63,18 @@ uint32_t retro_ui_internal_modal_dark()
     return (retro_ui_palette()->panel_dark & 0x00FFFFFFu) | RETRO_UI_MODAL_DARK_ALPHA;
 }
 
-// A page modal's title row: a background of its own, the only one on the
-// screen, and a line under it; the title at the left (no back arrow: an X).
+// A page modal's title row: a background of its own on a phone, the only one on
+// the screen (none on a console), and a line under it; the title at the left (no back arrow: an X).
 static void draw_modal_header(ImGuiWindow* window)
 {
     const RetroUiPalette* palette = retro_ui_palette();
     ImRect title = window->TitleBarRect();
     ImDrawList* draw_list = window->DrawList;
     draw_list->PushClipRect(title.Min, title.Max, false);
-    draw_list->AddRectFilled(title.Min, title.Max, retro_ui_color_imgui(palette->panel_dark));
+    if (!retro_ui_console())
+    {
+        draw_list->AddRectFilled(title.Min, title.Max, retro_ui_color_imgui(palette->panel_dark));
+    }
     float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
     draw_list->AddRectFilled(ImVec2(title.Min.x, title.Max.y - block), title.Max, retro_ui_color_imgui(palette->panel_light));
     const char* end = ImGui::FindRenderedTextEnd(window->Name);

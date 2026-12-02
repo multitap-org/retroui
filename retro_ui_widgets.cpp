@@ -461,7 +461,7 @@ void retro_ui_separator_text(const char* label)
     ImGui::PopStyleColor();
 }
 
-static uint32_t attention()
+uint32_t retro_ui_section_color()
 {
     // The section color, unless the theme's is the plain text color (as in
     // PICCOLO): then the highlight, so it still stands out.
@@ -470,7 +470,7 @@ static uint32_t attention()
 
 void retro_ui_push_section_text()
 {
-    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(attention()));
+    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(retro_ui_section_color()));
 }
 
 void retro_ui_pop_section_text()

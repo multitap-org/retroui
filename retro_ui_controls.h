@@ -474,6 +474,9 @@ void retro_ui_text_wrapped(const char* text);              // wraps at the windo
 void retro_ui_dim_text_wrapped_at(const char* text, float wrap_x);
 void retro_ui_text_colored(uint32_t argb, const char* text);
 void retro_ui_text_wrapped_colored(uint32_t argb, const char* text);
+// The same with room for one more letter and its space at the right of its
+// first line: a retro_ui_hold_ring after it stays in the window.
+void retro_ui_text_wrapped_before_ring(uint32_t argb, const char* text);
 void retro_ui_label(const char* text);                     // lined up with the controls beside it
 void retro_ui_label_colored(uint32_t argb, const char* text);   // the same in a color of its own
 // Text cut short with "…" (whole characters) when it's wider than `width`,
