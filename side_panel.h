@@ -127,10 +127,11 @@ struct SidePanelItem
     const char* help = nullptr;      // its tooltip / help bar text (nullptr: none)
     const char* name = nullptr;      // the help bar's name for it (nullptr: `label`; a glyph has none)
     bool        enabled = true;      // false: dim; it still takes the focus (its help says why), never acts
-    TouchButton style = TouchButton::normal;   // normal, primary (RESUME) or ghost (CLOSE GAME)
+    TouchButton style = TouchButton::normal;   // normal, primary (RESUME), ghost (CLOSE GAME) or plain (a glyph)
     bool        opens = false;       // ▶ at its right: a page inside the panel
     const char* detail = nullptr;    // dim text at its right ("SLOT 3 · 14:32")
     bool        chosen = false;      // outlined: the one chosen of a set (a slot)
+    bool        centered = false;    // the label centered (half of a pair, a slot number); else at the left
     bool        first_tap_acts = false;   // touch: acts on the first tap (RESUME, a slot number, a tab)
     bool        focus_now = false;   // takes the focus when the panel asks (side_panel_open / _page)
     uint32_t    face = 0;            // 0: the style's; else this face color (an unreadable slot)

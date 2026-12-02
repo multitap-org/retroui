@@ -164,12 +164,12 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
         face = palette->highlight;
         text = item->enabled ? palette->text_highlight : palette->text_disabled;
     }
-    else if (item->style == TouchButton::ghost)
+    else if (item->style == TouchButton::ghost || item->style == TouchButton::plain)
     {
         lip = false;
         text = item->enabled ? palette->text : palette->text_disabled;
     }
-    if (!item->enabled && item->face == 0 && item->style != TouchButton::ghost)
+    if (!item->enabled && item->face == 0 && item->style != TouchButton::ghost && item->style != TouchButton::plain)
     {
         face = palette->field_face;   // greyed: flat, the field's color
         lip = false;
@@ -184,6 +184,10 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
     if (item->style == TouchButton::ghost)
     {
         touch_ui_outline(ui, x, y, width, height, 1.0f, pressed ? palette->highlight : palette->panel_light);
+    }
+    else if (item->style == TouchButton::plain)
+    {
+        // Nothing behind it (a glyph on a strip the caller drew).
     }
     else if (lip && !pressed)
     {
@@ -211,10 +215,9 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
         touch_ui_text(ui, right, text_y, item->detail, palette->text_disabled, TouchText::normal);
         right -= ITEM_TEXT_INSET * 0.5f;
     }
-    // The label: centered on a short item (a pair, a slot number), at the left otherwise.
+    // The label: centered when asked (half of a pair, a slot number), at the left otherwise.
     float label_width = touch_ui_text_width(ui, item->label, TouchText::normal);
-    bool centered = !item->opens && item->detail == nullptr && label_width + 2.0f * ITEM_TEXT_INSET > width * 0.6f;
-    float label_x = centered ? std::floor(x + (width - label_width) * 0.5f) : x + ITEM_TEXT_INSET;
+    float label_x = item->centered ? std::floor(x + (width - label_width) * 0.5f) : x + ITEM_TEXT_INSET;
     touch_ui_push_clip(ui, x, y, right + ITEM_TEXT_INSET * 0.5f - x, height);
     touch_ui_text(ui, label_x, text_y, item->label, text, TouchText::normal);
     touch_ui_pop_clip();
