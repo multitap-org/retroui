@@ -122,4 +122,5 @@ HudRect hud_view_card_rect(const HudStack* stack, const HudArea* area, uint32_t 
 HudRect hud_view_icon_rect(const HudStack* stack, const HudArea* area, uint32_t index);
 
 // Both stacks, behind every window, at `scale` window pixels per retro pixel.
-void hud_view_draw(const HudStack* stack, const HudArea* area, RetroUiFont* pixel_font, int32_t scale, uint64_t now_ms);
+void hud_view_draw(const HudStack* stack, const HudArea* area, RetroUiFont* pixel_font, int32_t scale, uint64_t now_ms,
+                   bool front = false);   // `front`: over every window, else behind them

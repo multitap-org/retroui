@@ -361,14 +361,15 @@ static void draw_card(const HudCard* card, HudRect rect, float block, uint64_t n
     }
 }
 
-void hud_view_draw(const HudStack* stack, const HudArea* area, ImFont* pixel_font, int32_t scale, uint64_t now_ms)
+void hud_view_draw(const HudStack* stack, const HudArea* area, ImFont* pixel_font, int32_t scale, uint64_t now_ms,
+                   bool front)
 {
     if (stack->card_count == 0 && stack->icon_count == 0)
     {
         return;
     }
     float block = static_cast<float>(scale > 0 ? scale : 1);
-    retro_ui_begin_layer("##hud", pixel_font, scale, false);
+    retro_ui_begin_layer("##hud", pixel_font, scale, front);
     draw_icons(stack, area, block);
     for (uint32_t i = 0; i < stack->card_count; i++)
     {
