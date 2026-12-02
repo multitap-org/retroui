@@ -21,6 +21,9 @@
 //             focused item (a greyed one says why, in amber);
 //   touch     a first tap picks an item and the help bar explains it; a second
 //             tap on it uses it (items marked `first_tap_acts` act at once).
+// The help bar's space is always kept, empty when there's nothing to explain
+// (the mouse too), so the list never moves; its text is one step smaller than
+// the panel's (TouchText::smaller; Andrés, 2026-12-01).
 //
 //   SidePanel panel;                       // kept by the caller
 //   side_panel_open(&panel, now_ms);       // when it opens
@@ -31,7 +34,7 @@
 //   float y = side_panel_list_begin(&ui, &panel, &frame, top);
 //   ... side_panel_item(&ui, &panel, &frame, "##id", x, y, width, height, &item) ...
 //   side_panel_list_end(&ui, &panel, &frame, y_after_last);
-//   side_panel_help_bar(&ui, &panel, &frame, idle_text);
+//   side_panel_help_bar(&ui, &panel, &frame);
 //   side_panel_end();
 
 #include <cstdint>
@@ -62,6 +65,10 @@ constexpr uint32_t SIDE_PANEL_WHY = 0xFFE8B840u;   // a greyed item's help: why 
 // Its width in retro pixels on a screen that size (whole pixels).
 float side_panel_width(float screen_width, float screen_height);
 
+// The help bar's text lines for that width (retro pixels) and letter width
+// (with its gap): room for the longest help, the same whatever is explained.
+int32_t side_panel_help_lines(float text_width, float letter_width);
+
 // Who drives it this frame.
 enum class SidePanelInput
 {
@@ -88,7 +95,7 @@ struct SidePanelFrame
     float width = 0.0f;
     float list_top = 0.0f;       // the list's visible part
     float list_bottom = 0.0f;    // (above the help bar)
-    float help_height = 0.0f;    // the help bar's (0: not shown)
+    float help_height = 0.0f;    // the help bar's space, kept always
     TouchFocus focus;            // the gamepad's, so the list scrolls to it
     const char* help_name = nullptr;   // the focused or picked item's, for the bar
     const char* help_text = nullptr;
@@ -146,6 +153,5 @@ bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame,
 bool side_panel_last_focused();
 
 // The help bar at the panel's bottom (keyboard / gamepad, touch): the focused
-// or picked item's name and help. `idle`: what touch shows before a pick
-// (nullptr: nothing).
-void side_panel_help_bar(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, const char* idle);
+// or picked item's name and help; nothing when there's none (its space stays).
+void side_panel_help_bar(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame);
