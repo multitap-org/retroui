@@ -316,6 +316,12 @@ static float tab_step(const PortsView* view)
     return step < 1.0f ? 1.0f : step;
 }
 
+float ports_view_tabs_right(const PortsView* view)
+{
+    uint32_t count = shown_ports(view);
+    return count == 0 ? 0.0f : TABS_LEFT + static_cast<float>(count - 1) * tab_step(view) + TAB_WIDTH;
+}
+
 static void draw_tab(const PortsView* view, uint32_t port, const PortsViewText* text, float block, float screen_height)
 {
     const RetroUiPalette* palette = retro_ui_palette();

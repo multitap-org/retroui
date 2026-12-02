@@ -113,10 +113,21 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         *closed = false;
     }
     const ImGuiIO& io = ImGui::GetIO();
+    char title[300] = {};
+    retro_ui_internal_label_with_id(title, sizeof(title), window->title != nullptr ? window->title : "", window->id);
+    // The help bar's two lines on top of a fixed height (a window the user
+    // resizes keeps its own: the bar takes them from its contents).
+    float block = static_cast<float>(scale);
+    float height = window->height;
+    if (height > 0.0f && !window->resizable)
+    {
+        height += retro_ui_internal_help_height(title, block);
+        height = height < io.DisplaySize.y ? height : io.DisplaySize.y;
+    }
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings;
     if (window->width > 0.0f || window->height > 0.0f)
     {
-        ImGui::SetNextWindowSize(ImVec2(window->width, window->height),
+        ImGui::SetNextWindowSize(ImVec2(window->width, height),
                                  window->resizable ? ImGuiCond_FirstUseEver : ImGuiCond_Always);
     }
     // A side left at 0 follows the contents every frame (the other one, when
@@ -168,8 +179,6 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     {
         ImGui::SetNextWindowFocus();
     }
-    char title[300] = {};
-    retro_ui_internal_label_with_id(title, sizeof(title), window->title != nullptr ? window->title : "", window->id);
     bool visible = ImGui::Begin(title, nullptr, flags);
     if (page)
     {
@@ -188,6 +197,7 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         }
         window_focus_begin();
     }
+    retro_ui_internal_help_begin(title, block, visible);
     if (g_window_depth < WINDOW_DEPTH_MAX)
     {
         g_window_visible[g_window_depth] = visible;
@@ -199,6 +209,7 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
 void retro_ui_window_end()
 {
     g_window_depth--;
+    retro_ui_internal_help_end();
     if (g_window_depth >= 0 && g_window_depth < WINDOW_DEPTH_MAX && g_window_visible[g_window_depth])
     {
         window_focus_end();

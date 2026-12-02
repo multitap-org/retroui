@@ -102,6 +102,8 @@ void ports_view_reset(PortsView* view);
 // whole. Another change while they're up adds to it and keeps them up.
 void ports_view_pop(PortsView* view, const bool* changed, uint64_t now_ms);
 
+// Where the tabs end, retro pixels from the screen's left (0: no tabs).
+float ports_view_tabs_right(const PortsView* view);
 // The tabs are up or moving (the frontend refreshes pings meanwhile).
 bool ports_view_tabs_visible(const PortsView* view);
 

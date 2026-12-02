@@ -13,6 +13,7 @@
 
 #include "pixel_font_imgui.h"
 #include "retro_ui.h"
+#include "retro_ui_internal.h"
 
 // --- The row ----------------------------------------------------------------
 
@@ -46,11 +47,15 @@ void retro_ui_next_width(float width)
     g_next_width = width;
 }
 
+static ImVec2 g_row_corner;   // where the row being drawn starts
+
 void retro_ui_row_begin(const RetroUiRow* row)
 {
     // A forgotten id: one shared by such rows (ImGui flags the clash in a
     // debug build) rather than a crash in PushID on a null string.
     ImGui::PushID(row->id != nullptr ? row->id : "##row");
+    g_row_corner = ImGui::GetCursorScreenPos();
+    retro_ui_internal_help_row_begin();
     g_row_reserved = row->end_button != nullptr ? retro_ui_button_width(row->end_button) + retro_ui_item_spacing() : 0.0f;
     g_next_reserved = 0.0f;
     if (row->marker_column)
@@ -118,7 +123,8 @@ bool retro_ui_row_end(const RetroUiRow* row)
     if (!row->enabled)
     {
         // A disabled item needs AllowWhenDisabled for its tooltip.
-        if (row->disabled_help != nullptr && ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
+        if (!retro_ui_internal_help_greyed_row(g_row_corner, row->label, row->disabled_help) && row->disabled_help != nullptr &&
+            ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
         {
             retro_ui_tooltip(row->disabled_help);
         }
@@ -142,13 +148,17 @@ bool retro_ui_row_end(const RetroUiRow* row)
         ImGui::PopID();
         if (usable && row->end_button_help != nullptr)
         {
-            retro_ui_item_tooltip(row->end_button_help);
+            if (!retro_ui_internal_help_item(row->end_button, row->end_button_help))
+            {
+                retro_ui_item_tooltip(row->end_button_help);
+            }
         }
     }
     if (!row->enabled)
     {
         ImGui::EndDisabled();
     }
+    retro_ui_internal_help_row_end(row->label, row->help);
     g_row_reserved = 0.0f;
     g_next_reserved = 0.0f;
     ImGui::PopID();

@@ -507,7 +507,7 @@ float retro_ui_button_width(const char* label);
 float retro_ui_font_size();                  // the current font's height (its glyphs are drawn this tall)
 float retro_ui_bottom_line_y();              // where a control on the window's last line goes, down from
                                              // its top (buttons kept at the bottom: retro_ui_down_to it)
-void  retro_ui_window_size(float* width, float* height);   // the window being drawn, its frame included
+void  retro_ui_window_size(float* width, float* height);   // the window being drawn, its frame included (not its help bar)
 
 // The toolkit's clock: seconds since it started (an animation, a COPIED shown
 // for two seconds).

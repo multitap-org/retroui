@@ -64,7 +64,10 @@ int32_t retro_ui_equal_buttons(const RetroUiRowButton* buttons, uint32_t count, 
         }
         if (buttons[i].help != nullptr)
         {
-            retro_ui_disabled_item_tooltip(buttons[i].help);
+            if (!retro_ui_internal_help_item(buttons[i].label, buttons[i].help))
+            {
+                retro_ui_disabled_item_tooltip(buttons[i].help);
+            }
         }
         retro_ui_end_disabled();
     }
