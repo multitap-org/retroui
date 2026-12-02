@@ -175,20 +175,21 @@ TouchRowTap touch_ui_row(const TouchUi* ui, const char* id, float x, float y, fl
 
     uint32_t name_color = row->enabled ? palette->text_highlight : palette->text_disabled;
     float text_x = x + TOUCH_ROW_PADDING;
+    float room = text_right - text_x;
     touch_ui_push_clip(ui, x, y, text_right - x, height);
     if (row->detail == nullptr)
     {
-        touch_ui_text(ui, text_x, touch_ui_centered_text_y(ui, y, height, TouchText::normal), row->name, name_color,
-                      TouchText::normal);
+        touch_ui_text_fit(ui, text_x, touch_ui_centered_text_y(ui, y, height, TouchText::normal), room, row->name, name_color,
+                          TouchText::normal);
     }
     else
     {
         // The two lines centered as a block (7 from the top in a 34-tall row).
         float line_height = touch_ui_text_height(ui, TouchText::normal);
         float line = y + std::ceil((height - 2.0f * line_height - ROW_LINE_GAP) * 0.5f);
-        touch_ui_text(ui, text_x, line, row->name, name_color, TouchText::normal);
+        touch_ui_text_fit(ui, text_x, line, room, row->name, name_color, TouchText::normal);
         line += line_height + ROW_LINE_GAP;
-        touch_ui_text(ui, text_x, line, row->detail, palette->text_disabled, TouchText::normal);
+        touch_ui_text_fit(ui, text_x, line, room, row->detail, palette->text_disabled, TouchText::normal);
     }
     touch_ui_pop_clip();
     ImGui::PopID();

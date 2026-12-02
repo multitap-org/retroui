@@ -141,6 +141,34 @@ float touch_ui_text(const TouchUi* ui, float x, float y, const char* text, uint3
     return touch_ui_text_width(ui, text, size);
 }
 
+void touch_ui_text_fit(const TouchUi* ui, float x, float y, float width, const char* text, uint32_t argb, TouchText size)
+{
+    if (touch_ui_text_width(ui, text, size) <= width)
+    {
+        touch_ui_text(ui, x, y, text, argb, size);
+        return;
+    }
+    const char* ellipsis = "\xE2\x80\xA6";
+    char cut[512] = {};
+    std::snprintf(cut, sizeof(cut) - 4, "%s", text);
+    size_t length = std::strlen(cut);
+    do
+    {
+        // One character less (a UTF-8 one whole), no space before the "…".
+        while (length > 0 && (static_cast<unsigned char>(cut[length - 1]) & 0xC0u) == 0x80u)
+        {
+            length--;
+        }
+        length = length > 0 ? length - 1 : 0;
+        while (length > 0 && cut[length - 1] == ' ')
+        {
+            length--;
+        }
+        std::snprintf(cut + length, 4, "%s", ellipsis);
+    } while (length > 0 && touch_ui_text_width(ui, cut, size) > width);
+    touch_ui_text(ui, x, y, cut, argb, size);
+}
+
 void touch_ui_focus_next()
 {
     ImGui::SetKeyboardFocusHere();

@@ -89,6 +89,9 @@ float touch_ui_text_height(const TouchUi* ui, TouchText size);
 // font scales (frontends-common sets the DPI one to the display's scale).
 float touch_ui_imgui_font_size(const TouchUi* ui, TouchText size);
 
+// `text` in at most `width`: cut with "…" when it's wider.
+void touch_ui_text_fit(const TouchUi* ui, float x, float y, float width, const char* text, uint32_t argb, TouchText size);
+
 // Text broken at spaces into lines no wider than `width`, its top left at
 // (x, y). Returns its height in retro pixels; _height measures it alone.
 float touch_ui_text_wrapped(const TouchUi* ui, float x, float y, float width, const char* text, uint32_t argb,
