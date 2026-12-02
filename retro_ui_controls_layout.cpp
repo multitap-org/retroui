@@ -145,6 +145,16 @@ void retro_ui_internal_set_label(const char* label)
     g_label = label;
 }
 
+void retro_ui_text_wrapped_before_ring(uint32_t argb, const char* text)
+{
+    float room = ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize("M").x - ImGui::GetStyle().ItemSpacing.x;
+    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(argb));
+    ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + (room > 1.0f ? room : 1.0f));
+    ImGui::TextUnformatted(text);
+    ImGui::PopTextWrapPos();
+    ImGui::PopStyleColor();
+}
+
 void retro_ui_text_wrapped_colored(uint32_t argb, const char* text)
 {
     ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(argb));

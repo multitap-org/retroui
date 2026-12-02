@@ -374,6 +374,7 @@ void retro_ui_separator_text(const char* label);
 
 // Text that must stand out (the row being bound): the section title color
 // (yellow in ZSNES), or the highlight color where that is the text color.
+uint32_t retro_ui_section_color();   // ARGB, as retro_ui_push_section_text's
 void retro_ui_push_section_text();
 void retro_ui_pop_section_text();
 
