@@ -68,7 +68,7 @@ static float draw_chip(float x, float y, float height, float pad, const char* la
     return draw_chip_filled(x, y, height, pad, label, face, color, block, 0.0f);
 }
 
-// The timelines' color (the stub, its tag, TIMELINE 1 OF 2).
+// The timelines' color (the stub, its tag, CURRENT / PREVIOUS).
 static uint32_t timeline_color()
 {
     const RetroUiPalette* palette = retro_ui_palette();

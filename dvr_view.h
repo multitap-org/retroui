@@ -7,7 +7,7 @@
 //
 //   HEADER   the title chip (DVR), what it does (PAUSED, ▶ PLAYING, ◀◀ PLAYING
 //            BACK, in a column of its own so nothing shifts), the mode,
-//            TIMELINE 1 OF 2 (only when there are two), how much is
+//            CURRENT / PREVIOUS (only when there are two), how much is
 //            recorded, where the cursor is, and RESUME GAME, the one header
 //            button. Nothing is focused: every key acts by itself.
 //   STRIP    thumbnails along the bottom (the cursor's timeline), the
@@ -81,10 +81,10 @@ struct DvrViewText
     const char* state     = "";   // "PAUSED" / "▶ PLAYING" / "◀◀ PLAYING BACK"
     const char* widest_state = "";   // the widest of them: the column's width
     const char* mode      = "";   // "MODE: CONTINUOUS" / "MODE: SNAPSHOTS EVERY 10 S"
-    const char* timeline  = "";   // "TIMELINE 1 OF 2" ("" = there is one)
+    const char* timeline  = "";   // the one the cursor is on: "CURRENT" / "PREVIOUS" ("" = there is one)
     const char* recorded  = "";   // "RECORDED: 4:12"
     const char* readout   = "";   // where the cursor is: "-0:27.8"
-    const char* fork_tag  = "";   // where the other timeline leaves: "TIMELINE 2 ▲"
+    const char* fork_tag  = "";   // where the other timeline leaves: "PREVIOUS ▲"
     const char* resume_key = "";  // the header button's key: "HOLD A" ("" = none, touch)
     const char* resume    = "";   // "RESUME GAME"
     // The phone's panel (dvr_view_draw_phone) names its own buttons:
