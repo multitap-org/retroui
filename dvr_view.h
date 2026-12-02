@@ -108,6 +108,7 @@ struct DvrView
     uint32_t     hint_count[DVR_VIEW_ROWS] = {};
     float        fork_fill   = 0.0f;   // FORK FROM HERE held: 0..1
     float        resume_fill = 0.0f;   // RESUME GAME held
+    bool         covered  = false;  // a question is over it (the phone's panel doesn't come to the front)
     bool         touch    = false;  // big buttons, smaller thumbnails
     int32_t      bump_direction = 0;      // a move hit the end: -1 the oldest, 1 the newest (0: none)
     float        bump_seconds   = 0.0f;   // since it did (the bounce lasts DVR_VIEW_BUMP_SECONDS)

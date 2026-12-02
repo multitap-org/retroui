@@ -84,11 +84,16 @@ void touch_ui_begin_screen(const TouchUi* ui, const char* id)
 
 void touch_ui_begin_overlay(const TouchUi* ui, const char* id)
 {
+    ImGui::SetNextWindowFocus();
+    touch_ui_begin_overlay_covered(ui, id);
+}
+
+void touch_ui_begin_overlay_covered(const TouchUi* ui, const char* id)
+{
     (void)ui;
     const ImGuiIO& io = ImGui::GetIO();
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
     ImGui::SetNextWindowSize(io.DisplaySize);
-    ImGui::SetNextWindowFocus();
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);

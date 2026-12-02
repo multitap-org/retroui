@@ -382,7 +382,14 @@ void dvr_view_draw_phone(const DvrView* view, RetroUiFont* pixel_font, int32_t s
     float width = touch_ui_width(&ui);
     float height = touch_ui_height(&ui);
 
-    touch_ui_begin_overlay(&ui, "##dvr_phone");
+    if (view->covered)
+    {
+        touch_ui_begin_overlay_covered(&ui, "##dvr_phone");
+    }
+    else
+    {
+        touch_ui_begin_overlay(&ui, "##dvr_phone");
+    }
     if (areas->upright)
     {
         float top = areas->game_height;

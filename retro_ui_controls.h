@@ -386,6 +386,7 @@ struct RetroUiQuestion
     const char* yes   = nullptr;   // the buttons' labels
     const char* no    = nullptr;
     float       width = 0.0f;      // set when it opens; 0: as wide as its contents
+    bool        no_first = false;  // NO is picked (and seen to be) when it opens: a stray press changes nothing
 };
 RetroUiAnswer retro_ui_question(const RetroUiQuestion* question, bool asking);
 

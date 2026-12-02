@@ -65,6 +65,8 @@ void touch_ui_end_screen();
 // display, above the screen, so the screen behind takes no taps while it's
 // up. Close with touch_ui_end_screen().
 void touch_ui_begin_overlay(const TouchUi* ui, const char* id);
+// The same without coming to the front: a question over it stays over it.
+void touch_ui_begin_overlay_covered(const TouchUi* ui, const char* id);
 
 // The screen's size in retro pixels.
 float touch_ui_width(const TouchUi* ui);

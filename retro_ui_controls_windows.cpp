@@ -446,6 +446,11 @@ RetroUiAnswer retro_ui_question(const RetroUiQuestion* question, bool asking)
         {
             answer = RetroUiAnswer::no;
         }
+        if (question->no_first && ImGui::IsWindowAppearing())
+        {
+            ImGui::SetItemDefaultFocus();
+            ImGui::SetNavCursorVisible(true);
+        }
         if (answer != RetroUiAnswer::none)
         {
             retro_ui_close_modal();
