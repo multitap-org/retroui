@@ -109,6 +109,19 @@ static int32_t g_window_depth = 0;
 constexpr float PAGE_HEADER = 24.0f;
 constexpr float MODAL_PADDING = 8.0f;   // a page modal's, inside its edges
 
+// A page modal's title row as ImGui draws it, under ours: the same dark as the
+// screen, its title invisible (the header draws it).
+constexpr int DARK_TITLE_COLORS = 4;
+
+static void push_dark_title()
+{
+    ImVec4 dark = retro_ui_color_vec4(retro_ui_internal_modal_dark());
+    ImGui::PushStyleColor(ImGuiCol_TitleBg, dark);
+    ImGui::PushStyleColor(ImGuiCol_TitleBgActive, dark);
+    ImGui::PushStyleColor(ImGuiCol_TitleBgCollapsed, dark);
+    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+}
+
 bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* closed)
 {
     if (closed != nullptr)
@@ -171,6 +184,7 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     if (modal)
     {
         ImGui::PushStyleColor(ImGuiCol_WindowBg, retro_ui_color_vec4(retro_ui_internal_modal_dark()));
+        push_dark_title();
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(MODAL_PADDING * block, MODAL_PADDING * block));
     }
     float header_padding = 0.0f;
@@ -193,7 +207,7 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     if (modal)
     {
         ImGui::PopStyleVar();
-        ImGui::PopStyleColor();
+        ImGui::PopStyleColor(1 + DARK_TITLE_COLORS);
     }
     if (page)
     {
@@ -446,11 +460,12 @@ bool retro_ui_internal_begin_page_popup(const char* title, bool closable, bool* 
     float padding = std::floor((PAGE_HEADER * block - ImGui::GetFontSize()) * 0.5f);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, padding > 0.0f ? padding : 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(MODAL_PADDING * block, MODAL_PADDING * block));
+    push_dark_title();
     ImGui::PushStyleColor(ImGuiCol_PopupBg, retro_ui_color_vec4(retro_ui_internal_modal_dark()));
     ImGui::PushStyleColor(ImGuiCol_ModalWindowDimBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     bool shown = ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove |
                                                             ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoCollapse);
-    ImGui::PopStyleColor(2);
+    ImGui::PopStyleColor(2 + DARK_TITLE_COLORS);
     ImGui::PopStyleVar(2);
     if (!shown)
     {
