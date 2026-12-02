@@ -118,9 +118,9 @@ int main()
          "720p: 576 x 312 retro px, picture 201 x 151, tiles 134 x 100"},
         {3, 39.0f, 1920.0f, 1080.0f, ContinueViewLayout::side_shelf, 1728.0f, 936.0f, 603.0f, 453.0f, 402.0f, 300.0f,
          "1080p: the same retro sizes, x3"},
-        {1, 13.0f, 854.0f, 480.0f, ContinueViewLayout::side_list, 768.0f, 420.0f, 418.0f, 314.0f, 96.0f, 72.0f,
+        {1, 13.0f, 854.0f, 480.0f, ContinueViewLayout::side_list, 768.0f, 420.0f, 429.0f, 322.0f, 93.0f, 70.0f,
          "480p: the picture with the words under it, the list with small pictures"},
-        {3, 39.0f, 1080.0f, 1920.0f, ContinueViewLayout::stacked_shelf, 972.0f, 1305.0f, 924.0f, 693.0f, 213.0f, 159.0f,
+        {3, 39.0f, 1080.0f, 1920.0f, ContinueViewLayout::stacked_shelf, 972.0f, 1281.0f, 924.0f, 693.0f, 213.0f, 159.0f,
          "a tall screen: stacked, the picture across"},
     };
     for (size_t i = 0; i < sizeof(geometries) / sizeof(geometries[0]); i++)

@@ -304,7 +304,7 @@ void side_panel_end()
 
 TouchSidebarTap side_panel_header(const TouchUi* ui, const SidePanelFrame* frame, const char* title, bool back)
 {
-    return touch_sidebar_header(ui, frame->x, frame->width, title, back);
+    return touch_sidebar_header(ui, frame->x, frame->width, title, back, TouchSidebarClose::cross);
 }
 
 float side_panel_top(const TouchUi* ui)

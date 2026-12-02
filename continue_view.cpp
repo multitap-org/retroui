@@ -24,7 +24,7 @@ constexpr float PANEL_GAP        = 10.0f;   // between the picture and the words
 constexpr float SECTION_GAP      = 8.0f;    // between the card and the shelf
 constexpr float LINE_GAP         = 3.0f;    // between lines of text
 constexpr float TEXT_LINE        = 8.0f;    // a line of the pixel font (PIXEL_FONT_IMGUI_UNIT at 1x)
-constexpr float NAME_LINE        = 16.0f;   // the game's name, at double size
+constexpr float NAME_LINE        = 8.0f;    // the game's name, the size of the text (Andrés, 2026-12-02)
 constexpr float NAME_LINES_SIDE  = 2.0f;    // side by side the name wraps to two lines; under the picture, one
 constexpr float BUTTON_GAP       = 4.0f;    // above the buttons, and between two
 constexpr float BUTTON_HEIGHT    = 20.0f;
@@ -548,7 +548,7 @@ ContinueViewAction continue_view_draw_panel(ImFont* pixel_font, int32_t scale, c
     float pad = PANEL_PADDING * block;
     float line_gap = LINE_GAP * block;
     float font = ImGui::GetFontSize();
-    float name_font = PIXEL_FONT_IMGUI_UNIT * 2.0f * block;   // double size: still whole pixels
+    float name_font = font;
     float text_height = std::ceil(font);
 
     ImGui::SetNextWindowPos(ImVec2(g.x, g.y), ImGuiCond_Always);
