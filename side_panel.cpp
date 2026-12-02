@@ -418,7 +418,8 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
         touch_ui_rect(ui, x, face_top, width, face_height, face);
     }
 
-    float text_y = touch_ui_centered_text_y(ui, face_top, face_height, TouchText::normal);
+    float label_height = item->value != nullptr ? std::floor(face_height * 0.5f) : face_height;
+    float text_y = touch_ui_centered_text_y(ui, face_top, label_height, TouchText::normal);
     float right = x + width - ITEM_TEXT_INSET;
     if (item->opens)
     {
@@ -433,6 +434,16 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
         right -= detail;
         touch_ui_text(ui, right, text_y, item->detail, palette->text_disabled, TouchText::normal);
         right -= ITEM_TEXT_INSET * 0.5f;
+    }
+    if (item->value != nullptr)
+    {
+        float value_y = touch_ui_centered_text_y(ui, face_top + label_height, face_height - label_height, TouchText::normal);
+        float arrow = touch_ui_text_width(ui, PIXEL_FONT_UTF8_ARROW_DOWN, TouchText::normal);
+        touch_ui_text(ui, right - arrow, value_y, PIXEL_FONT_UTF8_ARROW_DOWN, text, TouchText::normal);
+        touch_ui_push_clip(ui, x, y, right - arrow - ITEM_TEXT_INSET * 0.5f - x, height);
+        touch_ui_text(ui, x + ITEM_TEXT_INSET, value_y, item->value, item->enabled ? palette->text_highlight : text,
+                      TouchText::normal);
+        touch_ui_pop_clip();
     }
     // The label: centered when asked (half of a pair, a slot number), at the left otherwise.
     float label_width = touch_ui_text_width(ui, item->label, TouchText::normal);

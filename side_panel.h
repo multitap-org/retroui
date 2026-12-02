@@ -65,6 +65,7 @@ constexpr float SIDE_PANEL_MIN_WIDTH = 150.0f;
 
 constexpr float SIDE_PANEL_MARGIN = 8.0f;    // inside the panel's edges
 constexpr float SIDE_PANEL_ROW    = 20.0f;   // an item's height
+constexpr float SIDE_PANEL_VALUE_ROW = 30.0f;   // an item with its value under its label
 constexpr float SIDE_PANEL_GAP    = 4.0f;    // between items
 constexpr float SIDE_PANEL_GUIDE  = 16.0f;   // the row under the help bar (the button guide's, B6; not on touch)
 constexpr uint32_t SIDE_PANEL_WHY = 0xFFE8B840u;   // a greyed item's help: why it's greyed (amber)
@@ -88,7 +89,7 @@ struct SidePanelSpot
     float    height = 0.0f;
 };
 
-constexpr uint32_t SIDE_PANEL_SPOTS = 96;
+constexpr uint32_t SIDE_PANEL_SPOTS = 256;
 
 enum class SidePanelMove
 {
@@ -196,6 +197,7 @@ struct SidePanelItem
     TouchButton style = TouchButton::normal;   // normal, primary (RESUME), ghost (CLOSE GAME) or plain (a glyph)
     bool        opens = false;       // ▶ at its right: a page inside the panel
     const char* detail = nullptr;    // dim text at its right ("SLOT 3 · 14:32")
+    const char* value = nullptr;     // a second line under the label (SIDE_PANEL_VALUE_ROW tall), with ▼: a choice
     bool        chosen = false;      // outlined: the one chosen of a set (a slot)
     bool        centered = false;    // the label centered (half of a pair, a slot number); else at the left
     bool        first_tap_acts = false;   // touch: acts on the first tap (RESUME, a slot number, a tab)
