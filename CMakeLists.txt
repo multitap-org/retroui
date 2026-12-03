@@ -67,6 +67,7 @@ add_library(retroui STATIC
     touch_sidebar.cpp
     side_panel.cpp
     touch_columns.cpp
+    touch_knob.cpp
     touch_ui.cpp
     pad_layout.cpp
     pad_layout_parts.cpp
@@ -172,6 +173,20 @@ if(MULTITAP_BUILD_TESTS)
     multitap_set_project_flags(retroui_touch_columns_test)
     add_test(NAME retroui_touch_columns COMMAND retroui_touch_columns_test)
     set_tests_properties(retroui_touch_columns PROPERTIES PASS_REGULAR_EXPRESSION "touch columns: all checks passed")
+
+    # The knob: its numbers, keys, mouse and finger.
+    add_executable(retroui_touch_knob_test tests/touch_knob_test.cpp)
+    target_link_libraries(retroui_touch_knob_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_touch_knob_test)
+    add_test(NAME retroui_touch_knob COMMAND retroui_touch_knob_test)
+    set_tests_properties(retroui_touch_knob PROPERTIES PASS_REGULAR_EXPRESSION "touch knob: all checks passed")
+
+    # A list a finger scrolls.
+    add_executable(retroui_finger_area_test tests/finger_area_test.cpp)
+    target_link_libraries(retroui_finger_area_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_finger_area_test)
+    add_test(NAME retroui_finger_area COMMAND retroui_finger_area_test)
+    set_tests_properties(retroui_finger_area PROPERTIES PASS_REGULAR_EXPRESSION "finger area: all checks passed")
 
     # Windows driven by keys, with ImGui but no window or GPU.
     add_executable(retroui_window_focus_test tests/window_focus_test.cpp)

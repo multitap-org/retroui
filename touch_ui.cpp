@@ -200,6 +200,13 @@ float touch_ui_text_wrapped(const TouchUi* ui, float x, float y, float width, co
     return touch_ui_text_wrapped_height(ui, width, text, size);
 }
 
+void touch_ui_image(const TouchUi* ui, uint64_t texture, float x, float y, float width, float height,
+                    float u_max, float v_max)
+{
+    ImGui::GetWindowDrawList()->AddImage(ImTextureRef(static_cast<ImTextureID>(texture)), ImVec2(px(ui, x), px(ui, y)),
+                                         ImVec2(px(ui, x + width), px(ui, y + height)), ImVec2(0.0f, 0.0f), ImVec2(u_max, v_max));
+}
+
 void touch_ui_image_smooth(const TouchUi* ui, uint64_t texture, float x, float y, float width, float height,
                            float u_max, float v_max)
 {

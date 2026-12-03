@@ -112,6 +112,8 @@ void touch_ui_rect(const TouchUi* ui, float x, float y, float width, float heigh
 // A texture (the toolkit's id, e.g. VideoTexture::ui_texture) stretched over
 // the rectangle, [0, u_max] x [0, v_max] of it, sampled bilinear: with a
 // texture already scaled up by a whole number with nearest, sharp bilinear.
+void touch_ui_image(const TouchUi* ui, uint64_t texture, float x, float y, float width, float height,
+                    float u_max, float v_max);   // nearest: sharp pixels
 void touch_ui_image_smooth(const TouchUi* ui, uint64_t texture, float x, float y, float width, float height,
                            float u_max, float v_max);
 

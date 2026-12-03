@@ -71,7 +71,7 @@ static void draw_modal_header(ImGuiWindow* window)
     ImRect title = window->TitleBarRect();
     ImDrawList* draw_list = window->DrawList;
     draw_list->PushClipRect(title.Min, title.Max, false);
-    if (!retro_ui_console())
+    if (retro_ui_page_mode() && !retro_ui_console())
     {
         draw_list->AddRectFilled(title.Min, title.Max, retro_ui_color_imgui(palette->panel_dark));
     }
@@ -114,7 +114,7 @@ static void draw_title_bar()
     {
         return;
     }
-    if (retro_ui_page_mode())
+    if (retro_ui_page_mode() || g_modal_page)
     {
         draw_page_header(window);
         return;
@@ -136,7 +136,7 @@ void retro_ui_begin_window(int32_t scale)
 {
     retro_ui_internal_use_nearest_sampler();
     draw_title_bar();
-    if (retro_ui_page_mode())
+    if (retro_ui_page_mode() || g_modal_page)
     {
         return;   // a page: the screen's edges are its edges, nothing drops a shadow
     }
