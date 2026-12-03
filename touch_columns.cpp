@@ -87,24 +87,17 @@ void touch_columns_begin(TouchColumns* columns)
     columns->list_first = 0;
 }
 
-// (ImGui's own call starts typing in a text field.)
-static void focus_next()
-{
-    ImGui::SetKeyboardFocusHere();
-    ImGui::GetCurrentContext()->NavMoveFlags &= ~ImGuiNavMoveFlags_Activate;
-}
-
 void touch_columns_before(TouchColumns* columns, const char* id)
 {
     if (columns->focus_list && columns->part == TouchColumnsPart::list)
     {
         columns->focus_list = false;
-        focus_next();
+        touch_ui_focus_next_quiet();
     }
     else if (columns->move_to != 0 && columns->move_to == static_cast<uint32_t>(ImGui::GetID(id)))
     {
         columns->move_to = 0;
-        focus_next();
+        touch_ui_focus_next_quiet();
     }
 }
 

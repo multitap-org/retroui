@@ -377,11 +377,29 @@ void retro_ui_end_tab();         // only when retro_ui_begin_tab was true
 // retro_ui_end_scroll_area() either way.
 bool retro_ui_begin_scroll_area(const char* id, float width, float height);
 void retro_ui_end_scroll_area();
-// The same for one part of a window whose other parts the arrows also reach.
+// The same for one part of a window: the arrows stay in it, the window moves
+// the focus in and out (retro_ui_take_arrow, retro_ui_focus_finger_area).
 // A finger dragging up or down scrolls it: its sliders only follow one that
 // went sideways first, and what was pressed lets go.
 bool retro_ui_begin_finger_area(const char* id, float width, float height);
 void retro_ui_end_finger_area();
+// The next finger area takes the keys' focus: where it was in it, else its first item.
+void retro_ui_focus_finger_area();
+// The last finger area has it, and on what starts a row (`start` window pixels
+// from the area's left, or less).
+bool retro_ui_finger_area_focused();
+bool retro_ui_finger_area_row_start(float start);
+
+// The window being drawn has the keys, with nothing taken and no list open
+// over it, and this arrow went down; then the toolkit's own move is dropped.
+enum class RetroUiMove
+{
+    up,
+    down,
+    left,
+    right,
+};
+bool retro_ui_take_arrow(RetroUiMove arrow);
 // The same with the field color behind it (no edge, no padding): a block of
 // rows set apart from the rest of the window (the running core's options).
 // Ended by retro_ui_end_scroll_area() too.
@@ -535,6 +553,8 @@ bool retro_ui_item_pointed();
 bool retro_ui_item_clicked();
 // The last item's help with its name: the help bar's, else its tooltip.
 void retro_ui_item_help(const char* name, const char* help);
+// The keys' focus is on the last item.
+bool retro_ui_item_focused();
 // The last item is held down (a button).
 bool retro_ui_item_held();
 // The keys took a value: a slider or a field follows them until let go of.

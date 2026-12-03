@@ -381,3 +381,8 @@ void retro_ui_item_help(const char* name, const char* help)
         retro_ui_item_tooltip(help);
     }
 }
+
+bool retro_ui_item_focused()
+{
+    return ImGui::IsItemFocused();
+}

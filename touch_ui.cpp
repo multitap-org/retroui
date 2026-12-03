@@ -6,6 +6,7 @@
 #include <cstring>
 
 #include "imgui.h"
+#include "imgui_internal.h"   // the focus without starting to type
 
 #include "pixel_font_imgui.h"
 #include "touch_columns.h"
@@ -178,6 +179,12 @@ void touch_ui_text_fit(const TouchUi* ui, float x, float y, float width, const c
 void touch_ui_focus_next()
 {
     ImGui::SetKeyboardFocusHere();
+}
+
+void touch_ui_focus_next_quiet()
+{
+    ImGui::SetKeyboardFocusHere();
+    ImGui::GetCurrentContext()->NavMoveFlags &= ~ImGuiNavMoveFlags_Activate;
 }
 
 void touch_ui_rect(const TouchUi* ui, float x, float y, float width, float height, uint32_t argb)
