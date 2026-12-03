@@ -82,6 +82,85 @@ static void frame()
     ImGui::Render();
 }
 
+// A page whose rows don't fit: the focused one stays above its bar.
+constexpr int ROWS = 20;
+static float g_focus_bottom = 0.0f;
+static float g_focus_top = 0.0f;
+static float g_room_bottom = 0.0f;
+static int   g_focused_row = -1;
+
+static void long_frame()
+{
+    ImGui::GetIO().DeltaTime = 0.016f;
+    ImGui::NewFrame();
+    retro_ui_set_help_bar(true);
+    retro_ui_push_theme(ImGui::GetFont(), 1);
+    RetroUiWindow window = {};
+    window.id = "long";
+    window.title = "LONG";
+    window.width = 300.0f;
+    window.height = 150.0f;
+    bool closed = false;
+    g_focused_row = -1;
+    if (retro_ui_window_begin(&window, 1, &closed))
+    {
+        for (int i = 0; i < ROWS; i++)
+        {
+            char id[16];
+            std::snprintf(id, sizeof(id), "row%d", i);
+            static bool value = false;
+            RetroUiRow row = {};
+            row.id = id;
+            row.label = id;
+            row.help = "ROW HELP";
+            retro_ui_row_begin(&row);
+            retro_ui_check("check", "", &value);
+            if (ImGui::IsItemFocused())
+            {
+                g_focused_row = i;
+                g_focus_top = ImGui::GetItemRectMin().y;
+                g_focus_bottom = ImGui::GetItemRectMax().y;
+            }
+            retro_ui_row_end(&row);
+        }
+        g_room_bottom = ImGui::GetWindowPos().y + ImGui::GetWindowSize().y - retro_ui_internal_help_current_height();
+    }
+    retro_ui_window_end();
+    retro_ui_pop_theme();
+    ImGui::Render();
+}
+
+static void long_press(ImGuiKey key)
+{
+    ImGui::GetIO().AddKeyEvent(key, true);
+    long_frame();
+    ImGui::GetIO().AddKeyEvent(key, false);
+    for (int i = 0; i < 6; i++)
+    {
+        long_frame();
+    }
+}
+
+static void test_follows_the_focus()
+{
+    for (int i = 0; i < 6; i++)
+    {
+        long_frame();
+    }
+    for (int i = 1; i < ROWS; i++)
+    {
+        long_press(ImGuiKey_DownArrow);
+        check(g_focused_row == i, "down: the next row");
+        check(g_focus_bottom <= g_room_bottom, "the focused row is above the bar");
+    }
+    for (int i = ROWS - 2; i >= 0; i--)
+    {
+        long_press(ImGuiKey_UpArrow);
+        check(g_focused_row == i && g_focus_top > 0.0f, "and back up");
+        check(g_focus_bottom <= g_room_bottom, "still above the bar");
+    }
+}
+
 static void settle()
 {
     for (int i = 0; i < 6; i++)
@@ -146,6 +225,7 @@ int main()
     g_helps = false;
     settle();
     check(g_height == 150.0f, "a window without help has no bar");
+    test_follows_the_focus();
     ImGui::DestroyContext();
     if (g_failures == 0)
     {

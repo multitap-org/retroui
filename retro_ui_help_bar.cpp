@@ -219,6 +219,35 @@ static void draw_bar(const HelpScope* scope)
     draw_list->PopClipRect();
 }
 
+// The focused row above the bar: ImGui scrolls it into the window's whole
+// height, and the bar covers the bottom of that. What is in a scroll area of
+// its own counts as far as that area is seen.
+static void keep_focus_above(const HelpScope* scope)
+{
+    const ImGuiContext* context = ImGui::GetCurrentContext();
+    ImGuiWindow* window = scope->imgui;
+    ImGuiWindow* focused = context->NavWindow;
+    if (focused == nullptr || focused->RootWindow != window || !context->NavIdIsAlive ||
+        context->NavLayer != ImGuiNavLayer_Main)
+    {
+        return;
+    }
+    ImRect row = ImGui::WindowRectRelToAbs(focused, focused->NavRectRel[ImGuiNavLayer_Main]);
+    float bottom = row.Max.y;
+    if (focused != window)
+    {
+        float end = focused->Pos.y + focused->Size.y;
+        bottom = bottom < end ? bottom : end;
+    }
+    float below = bottom + ImGui::GetStyle().ItemSpacing.y - window->InnerRect.Max.y;
+    float above = row.Min.y - window->InnerRect.Min.y;   // a row taller than the room: its top stays
+    below = below < above ? below : above;
+    if (below > 0.0f)
+    {
+        ImGui::SetScrollY(window, window->Scroll.y + below);
+    }
+}
+
 // With the window's contents done, before its End.
 void retro_ui_internal_help_end()
 {
@@ -243,6 +272,7 @@ void retro_ui_internal_help_end()
         return;
     }
     ImGui::PopClipRect();
+    keep_focus_above(scope);
     // Its height counts as contents: a window that follows them grows, one that scrolls reaches its end.
     ImGuiWindow* window = scope->imgui;
     window->DC.CursorMaxPos.y += scope->height;

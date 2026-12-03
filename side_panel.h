@@ -53,7 +53,7 @@ constexpr float SIDE_PANEL_MARGIN = 8.0f;    // inside the panel's edges
 constexpr float SIDE_PANEL_ROW    = 20.0f;   // an item's height
 constexpr float SIDE_PANEL_VALUE_ROW = 30.0f;   // an item with its value under its label
 constexpr float SIDE_PANEL_GAP    = 4.0f;    // between items
-constexpr float SIDE_PANEL_GUIDE  = 16.0f;   // the row under the help bar (the button guide's, B6; not on touch)
+constexpr float SIDE_PANEL_GUIDE  = 16.0f;   // the row under the help bar (the button guide's, B6; on touch only with SidePanel::touch_guide)
 constexpr uint32_t SIDE_PANEL_WHY = 0xFFE8B840u;   // a greyed item's help: why it's greyed (amber)
 
 // Its width in retro pixels on a screen that size (whole pixels).
@@ -106,6 +106,7 @@ struct SidePanel
 {
     uint64_t  opened_ms = 0;
     uint32_t  picked = 0;       // touch: the item a first tap picked (its id); 0: none
+    bool      touch_guide = false;   // on touch: the row for the button guide too (a gamepad is there)
     float     scroll = 0.0f;    // the list, retro pixels
     TouchDrag drag;
     float     strip_scroll = 0.0f;   // the tabs' strip, retro pixels

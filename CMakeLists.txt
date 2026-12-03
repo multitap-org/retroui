@@ -66,6 +66,7 @@ add_library(retroui STATIC
     touch_list.cpp
     touch_sidebar.cpp
     side_panel.cpp
+    touch_columns.cpp
     touch_ui.cpp
     pad_layout.cpp
     pad_layout_parts.cpp
@@ -164,6 +165,13 @@ if(MULTITAP_BUILD_TESTS)
     multitap_set_project_flags(retroui_side_panel_input_test)
     add_test(NAME retroui_side_panel_input COMMAND retroui_side_panel_input_test)
     set_tests_properties(retroui_side_panel_input PROPERTIES PASS_REGULAR_EXPRESSION "side panel input: all checks passed")
+
+    # Two columns driven by keys.
+    add_executable(retroui_touch_columns_test tests/touch_columns_test.cpp)
+    target_link_libraries(retroui_touch_columns_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_touch_columns_test)
+    add_test(NAME retroui_touch_columns COMMAND retroui_touch_columns_test)
+    set_tests_properties(retroui_touch_columns PROPERTIES PASS_REGULAR_EXPRESSION "touch columns: all checks passed")
 
     # Windows driven by keys, with ImGui but no window or GPU.
     add_executable(retroui_window_focus_test tests/window_focus_test.cpp)

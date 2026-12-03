@@ -268,7 +268,7 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
     frame->x = touch_sidebar_x(screen_width, frame->width, eased);
     frame->now_ms = now_ms;
     frame->help_height = help_bar_height(ui, frame->width);
-    frame->guide_height = touch ? 0.0f : SIDE_PANEL_GUIDE;
+    frame->guide_height = touch && !panel->touch_guide ? 0.0f : SIDE_PANEL_GUIDE;
     frame->list_bottom = screen_height - frame->help_height - frame->guide_height;
 
     // The arrows: ours, from where last frame's items were.
