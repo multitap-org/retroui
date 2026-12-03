@@ -272,7 +272,12 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
     frame->now_ms = now_ms;
     frame->help_height = help_bar_height(ui, frame->width);
     frame->guide_height = touch && !panel->touch_guide ? 0.0f : SIDE_PANEL_GUIDE;
-    frame->list_bottom = screen_height - frame->help_height - frame->guide_height;
+    frame->help_over = frame->input == SidePanelInput::touch && screen_width > screen_height;
+    frame->list_bottom = screen_height - frame->guide_height - (frame->help_over ? 0.0f : frame->help_height);
+    if (!frame->help_over)
+    {
+        panel->bar_up = false;
+    }
 
     // The arrows: ours, from where last frame's items were.
     {
@@ -340,6 +345,19 @@ void side_panel_list_end(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fr
     touch_ui_keep_focus_in_view(&frame->focus, frame->list_top, height, &panel->scroll);
     touch_ui_drag_scroll(ui, &panel->drag, frame->x, frame->list_top, frame->width, height, content, &panel->scroll);
     touch_ui_pop_clip();
+    // Rows not shown: a small arrow in the right margin, at that end.
+    const char* arrows[2] = {PIXEL_FONT_UTF8_ARROW_UP, PIXEL_FONT_UTF8_ARROW_DOWN};
+    bool more[2] = {frame->more_above, frame->more_below};
+    for (uint32_t i = 0; i < 2; i++)
+    {
+        if (more[i])
+        {
+            float arrow = touch_ui_text_width(ui, arrows[i], TouchText::normal);
+            float arrow_y = i == 0 ? frame->list_top : frame->list_bottom - STRIP_MORE;
+            touch_ui_text(ui, std::floor(frame->x + frame->width - (SIDE_PANEL_MARGIN + arrow) * 0.5f), arrow_y, arrows[i],
+                          ui->palette.highlight, TouchText::normal);
+        }
+    }
 }
 
 float side_panel_strip_begin(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, float top, float width)
@@ -479,6 +497,16 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
         right -= value_width;
         touch_ui_text(ui, right, text_y, item->value, item->enabled ? palette->text_highlight : text, TouchText::normal);
         right -= ITEM_TEXT_INSET;
+        if (height > SIDE_PANEL_SLIDER_ROW)
+        {
+            // The name in lines.
+            float name_width = right - x - ITEM_TEXT_INSET;
+            float name_height = touch_ui_text_wrapped_height(ui, name_width, item->label, TouchText::normal);
+            float name_y = std::floor(face_top + (label_height - name_height) * 0.5f);
+            touch_ui_push_clip(ui, x, y, right - x, label_height);
+            touch_ui_text_wrapped(ui, x + ITEM_TEXT_INSET, name_y, name_width, item->label, text, TouchText::normal);
+            touch_ui_pop_clip();
+        }
         float bar_x = x + ITEM_TEXT_INSET;
         float bar_width = width - 2.0f * ITEM_TEXT_INSET;
         float bar_y = face_top + face_height - SLIDER_BAR - SLIDER_PAD;
@@ -491,9 +519,12 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
     float label_x = item->centered ? std::floor(x + (width - label_width) * 0.5f) : x + ITEM_TEXT_INSET;
     // A short centered label (a slot number on a phone) has the item's whole width.
     float label_right = item->centered ? x + width : right + ITEM_TEXT_INSET * 0.5f;
-    touch_ui_push_clip(ui, x, y, label_right - x, height);
-    touch_ui_text(ui, label_x, text_y, item->label, text, TouchText::normal);
-    touch_ui_pop_clip();
+    if (!item->slider || height <= SIDE_PANEL_SLIDER_ROW)
+    {
+        touch_ui_push_clip(ui, x, y, label_right - x, height);
+        touch_ui_text(ui, label_x, text_y, item->label, text, TouchText::normal);
+        touch_ui_pop_clip();
+    }
 
     if (item->chosen)
     {
@@ -545,6 +576,12 @@ bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame,
 
     bool acts = false;
     bool picked = false;
+    if (panel->bar_up && tapped)
+    {
+        // Under the bar over the list: the tap was the bar's.
+        float tap_y = ImGui::GetIO().MouseClickedPos[0].y / static_cast<float>(ui->scale);
+        tapped = tap_y < panel->bar_y || tap_y >= panel->bar_y + panel->bar_height;
+    }
     if (frame->input == SidePanelInput::touch)
     {
         if (tapped)
@@ -563,6 +600,7 @@ bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame,
         if (picked)
         {
             frame->picked_drawn = true;
+            panel->picked_y = y + height * 0.5f;
             frame->help_name = item->name != nullptr ? item->name : item->label;
             frame->help_text = item->help;
             frame->help_why = !item->enabled;
@@ -591,7 +629,18 @@ bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame,
             }
         }
     }
-    draw_item(ui, x, y, width, height, item, held && item->enabled, picked);
+    bool cut_above = y < frame->clip_top - 0.5f;
+    bool cut_below = y + height > frame->clip_bottom + 0.5f;
+    bool whole = !frame->whole_rows || frame->in_strip || frame->input != SidePanelInput::nav;
+    if (!whole && (cut_above || cut_below) && !focused)
+    {
+        frame->more_above = frame->more_above || cut_above;
+        frame->more_below = frame->more_below || cut_below;
+    }
+    else
+    {
+        draw_item(ui, x, y, width, height, item, held && item->enabled, picked);
+    }
     frame->item_active = held;
     frame->item_focused = focused;
     frame->held = false;
@@ -628,13 +677,22 @@ bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame,
     return acts && item->enabled;
 }
 
+float side_panel_slider_height(const TouchUi* ui, float width, const char* label, const char* value)
+{
+    float room = width - 3.0f * ITEM_TEXT_INSET - touch_ui_text_width(ui, value, TouchText::normal);
+    float lines = touch_ui_text_wrapped_height(ui, room, label, TouchText::normal);
+    float more = lines - touch_ui_text_height(ui, TouchText::normal);
+    return SIDE_PANEL_SLIDER_ROW + (more > 0.5f ? std::ceil(more) : 0.0f);
+}
+
 bool side_panel_slider(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, const char* id, float x, float y,
                        float width, SidePanelItem* item, float* fraction, int32_t* steps)
 {
     *steps = 0;
     *fraction = item->fraction;
     item->slider = true;
-    side_panel_item(ui, panel, frame, id, x, y, width, SIDE_PANEL_SLIDER_ROW, item);
+    float height = side_panel_slider_height(ui, width, item->label, item->value);
+    side_panel_item(ui, panel, frame, id, x, y, width, height, item);
     if (!item->enabled)
     {
         return false;
@@ -648,11 +706,16 @@ bool side_panel_slider(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fram
     // Dragged from its bar (a press on the name only picks it).
     const ImGuiIO& io = ImGui::GetIO();
     float scale = static_cast<float>(ui->scale);
-    float bar_top = y + SIDE_PANEL_SLIDER_ROW - ITEM_LIP - SLIDER_BAR - 2.0f * SLIDER_PAD;
+    float bar_top = y + height - ITEM_LIP - SLIDER_BAR - 2.0f * SLIDER_PAD;
     if (!frame->item_active || !ImGui::IsMouseDown(ImGuiMouseButton_Left) ||
         io.MouseClickedPos[0].y / scale < bar_top)
     {
         return false;
+    }
+    if (panel->bar_up && io.MouseClickedPos[0].y / scale >= panel->bar_y &&
+        io.MouseClickedPos[0].y / scale < panel->bar_y + panel->bar_height)
+    {
+        return false;   // pressed on the help bar over it
     }
     float bar_width = width - 2.0f * ITEM_TEXT_INSET - SLIDER_KNOB;
     float at = (io.MousePos.x / scale - x - ITEM_TEXT_INSET - SLIDER_KNOB * 0.5f) / bar_width;
@@ -676,9 +739,46 @@ void side_panel_help_bar(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fr
     float width = frame->width - 1.0f;
     float y = frame->list_bottom;
     float height = frame->help_height;
+    panel->bar_up = false;
+    if (frame->help_over)
+    {
+        if (frame->guide_height > 0.0f)
+        {
+            touch_ui_rect(ui, x, frame->list_bottom, width, frame->guide_height, palette->panel_dark);
+        }
+        if (frame->help_name == nullptr)
+        {
+            panel->move_to = 0;
+            return;
+        }
+        bool low = panel->picked_y > (frame->list_top + frame->list_bottom) * 0.5f;
+        y = low ? frame->list_top : frame->list_bottom - height;
+        // No row half under it: it grows to cover the ones it would cut.
+        float end = y + height;
+        for (uint32_t i = 0; i < panel->spot_count; i++)
+        {
+            const SidePanelSpot* spot = &panel->spots[i];
+            float spot_end = spot->y + spot->height;
+            if (!spot->tab && low && spot->y < end && spot_end > end && spot->y >= frame->list_top)
+            {
+                end = spot_end;
+            }
+            else if (!spot->tab && !low && spot->y < y && spot_end > y && spot_end <= frame->list_bottom)
+            {
+                y = spot->y;
+            }
+        }
+        height = end - y;
+        panel->bar_up = true;
+        panel->bar_y = y;
+        panel->bar_height = height;
+    }
     touch_ui_rect(ui, x, y, width, height, palette->field_face);
     touch_ui_rect(ui, x, y, width, 1.0f, palette->panel_dark);
-    touch_ui_rect(ui, x, y + height, width, frame->guide_height, palette->panel_dark);   // the button guide's row (B6)
+    if (!frame->help_over)
+    {
+        touch_ui_rect(ui, x, y + height, width, frame->guide_height, palette->panel_dark);   // the button guide's row (B6)
+    }
     panel->move_to = 0;   // its item isn't drawn any more
     if (frame->help_name == nullptr)
     {
