@@ -53,6 +53,18 @@ bool retro_ui_console()
     return g_console;
 }
 
+static float g_bottom_reserved = 0.0f;
+
+void retro_ui_set_bottom_reserved(float pixels)
+{
+    g_bottom_reserved = pixels;
+}
+
+float retro_ui_bottom_reserved()
+{
+    return g_bottom_reserved;
+}
+
 bool retro_ui_page_mode()
 {
     return g_page_mode;

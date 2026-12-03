@@ -16,6 +16,7 @@
 #include "retro_ui.h"
 
 #include "retro_ui_font.h"
+struct TouchColumns;
 struct TouchFingers;
 
 // Where the gamepad's focus is this frame (a button reports itself while
@@ -42,6 +43,7 @@ struct TouchUi
     const RetroPad* lit     = nullptr;
     bool           action_lit = false;
     TouchFocus*    focus   = nullptr;     // nullptr: not tracked
+    TouchColumns*  columns = nullptr;     // two columns by keys (touch_columns.h); nullptr: ImGui's own arrows
     // The touch pad's state this frame (pad_layout_draw presses the parts its
     // fingers hold and sets a held stick's axes); nullptr: not collected.
     RetroPad*      pad     = nullptr;
@@ -69,7 +71,7 @@ void touch_ui_begin_overlay(const TouchUi* ui, const char* id);
 // The same without coming to the front: a question over it stays over it.
 void touch_ui_begin_overlay_covered(const TouchUi* ui, const char* id);
 
-// The screen's size in retro pixels.
+// The screen's size in retro pixels (its height less retro_ui_bottom_reserved).
 float touch_ui_width(const TouchUi* ui);
 float touch_ui_height(const TouchUi* ui);
 

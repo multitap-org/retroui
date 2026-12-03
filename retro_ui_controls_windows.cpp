@@ -191,7 +191,7 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     if (page)
     {
         ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(io.DisplaySize, ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x, io.DisplaySize.y - retro_ui_bottom_reserved()), ImGuiCond_Always);
         flags &= ~ImGuiWindowFlags_AlwaysAutoResize;
         flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize;
         header_padding = std::floor((PAGE_HEADER * static_cast<float>(scale) - ImGui::GetFontSize()) * 0.5f);
@@ -456,7 +456,7 @@ bool retro_ui_internal_begin_page_popup(const char* title, bool closable, bool* 
     const ImGuiIO& io = ImGui::GetIO();
     float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
-    ImGui::SetNextWindowSize(io.DisplaySize, ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x, io.DisplaySize.y - retro_ui_bottom_reserved()), ImGuiCond_Always);
     float padding = std::floor((PAGE_HEADER * block - ImGui::GetFontSize()) * 0.5f);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, padding > 0.0f ? padding : 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(MODAL_PADDING * block, MODAL_PADDING * block));

@@ -8,6 +8,7 @@
 #include "imgui.h"
 
 #include "pixel_font_imgui.h"
+#include "touch_columns.h"
 
 // Retro pixels across the short side of the screen (a phone's 390 dp at 2 dp
 // per retro pixel: the mockups' size).
@@ -119,7 +120,7 @@ float touch_ui_width(const TouchUi* ui)
 
 float touch_ui_height(const TouchUi* ui)
 {
-    return std::floor(ImGui::GetIO().DisplaySize.y / static_cast<float>(ui->scale));
+    return std::floor((ImGui::GetIO().DisplaySize.y - retro_ui_bottom_reserved()) / static_cast<float>(ui->scale));
 }
 
 float touch_ui_text_width(const TouchUi* ui, const char* text, TouchText size)
@@ -226,10 +227,18 @@ bool touch_ui_button(const TouchUi* ui, const char* id, float x, float y, float 
                      const char* label, TouchButton style, TouchText size)
 {
     // ImGui does the hit testing and the press state; we draw everything.
+    if (ui->columns != nullptr)
+    {
+        touch_columns_before(ui->columns, id);
+    }
     ImGui::SetCursorScreenPos(ImVec2(px(ui, x), px(ui, y)));
     // EnableNav: reachable with a gamepad (ImGui draws the focus around it).
     bool tapped = ImGui::InvisibleButton(id, ImVec2(px(ui, x + width) - px(ui, x), px(ui, y + height) - px(ui, y)),
                                          ImGuiButtonFlags_EnableNav);
+    if (ui->columns != nullptr)
+    {
+        touch_columns_after(ui->columns, x, y, width, height);
+    }
     if (ui->focus != nullptr && ImGui::IsItemFocused())
     {
         ui->focus->has = true;
@@ -341,7 +350,15 @@ void touch_ui_field(const TouchUi* ui, const char* id, float x, float y, float w
     float field_height = ImGui::GetFrameHeight();
     ImGui::SetCursorScreenPos(ImVec2(px(ui, x), px(ui, y + text_y + line) + std::floor(px(ui, height - text_y - line) * 0.5f) - field_height));
     ImGui::SetNextItemWidth(px(ui, x + width) - px(ui, x));
+    if (ui->columns != nullptr)
+    {
+        touch_columns_before(ui->columns, id);
+    }
     ImGui::InputTextWithHint(id, hint, buffer, buffer_size);
+    if (ui->columns != nullptr)
+    {
+        touch_columns_after(ui->columns, x, y, width, height);
+    }
     ImGui::PopStyleColor(3);
     ImGui::PopStyleVar();
     ImGui::PopFont();

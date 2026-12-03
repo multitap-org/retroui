@@ -198,6 +198,11 @@ bool retro_ui_page_mode();
 // the device, never what was used last. Off by default.
 void retro_ui_set_console(bool on);
 bool retro_ui_console();
+// Window pixels kept free at the bottom of the screen for the button guide's
+// line: full screen windows and the touch UI (touch_ui_height) end above it.
+// 0 (the default): none. Set before the frame's first window.
+void retro_ui_set_bottom_reserved(float pixels);
+float retro_ui_bottom_reserved();
 // Page mode on a screen taller than wide: panes that sit side by side on the
 // desktop go one above the other (rows already stack by themselves).
 bool retro_ui_page_upright();

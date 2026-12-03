@@ -15,7 +15,10 @@ void retro_ui_begin_layer(const char* id, ImFont* pixel_font, int32_t scale, boo
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoInputs | ImGuiWindowFlags_NoBackground |
                              ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoBringToFrontOnFocus |
                              ImGuiWindowFlags_NoFocusOnAppearing | ImGuiWindowFlags_NoNav;
+    // (Without a border: ImGui would clip a pixel off at the screen's edges.)
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);
     ImGui::Begin(id, nullptr, flags);
+    ImGui::PopStyleVar();
     // Its place among the windows, every frame (it never takes focus, so
     // nothing else would move it).
     if (front)
