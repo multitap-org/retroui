@@ -186,6 +186,7 @@ struct SidePanelItem
     bool        opens = false;       // ▶ at its right: a page inside the panel
     const char* detail = nullptr;    // dim text at its right ("SLOT 3 · 14:32")
     const char* value = nullptr;     // a second line under the label (SIDE_PANEL_VALUE_ROW tall), with ▼: a choice
+    bool        value_beside = false;   // the value at the right of the label instead (SIDE_PANEL_ROW tall)
     bool        chosen = false;      // outlined: the one chosen of a set (a slot)
     bool        centered = false;    // the label centered (half of a pair, a slot number); else at the left
     bool        first_tap_acts = false;   // touch: acts on the first tap (RESUME, a slot number, a tab)
