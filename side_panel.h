@@ -116,6 +116,8 @@ struct SidePanel
     uint32_t  focused = 0;           // the item with the focus last frame (0: none)
     uint32_t  list_focused = 0;      // the list's item that had it last (RIGHT from the tabs goes back to it)
     uint32_t  move_to = 0;           // an arrow's target: takes the focus when drawn
+    bool      focused_slider = false;   // `focused` is a slider: LEFT / RIGHT change it
+    int32_t   slide = 0;             // ... this frame: -1 / +1
     uint32_t  hold_id = 0;           // the item held down with A / Enter (SidePanelItem::hold_ms), 0: none
     uint64_t  hold_since_ms = 0;
     bool      focus_first = false;   // the next item drawn with `focus_now` takes the focus (opening, a page change)
@@ -135,6 +137,8 @@ struct SidePanelFrame
     float clip_top = 0.0f;       // the column being drawn
     float clip_bottom = 0.0f;
     bool  in_strip = false;      // between strip_begin and strip_end
+    bool  item_active = false;   // the last item drawn: pressed now, has the focus
+    bool  item_focused = false;
     bool  held = false;          // the last item drawn was held its hold_ms (this frame only)
     TouchFocus focus;            // the gamepad's, so the list scrolls to it
     const char* help_name = nullptr;   // the focused or picked item's, for the bar
@@ -187,6 +191,8 @@ struct SidePanelItem
     const char* detail = nullptr;    // dim text at its right ("SLOT 3 · 14:32")
     const char* value = nullptr;     // a second line under the label (SIDE_PANEL_VALUE_ROW tall), with ▼: a choice
     bool        value_beside = false;   // the value at the right of the label instead (SIDE_PANEL_ROW tall)
+    bool        slider = false;         // the value at the right, a bar under (side_panel_slider)
+    float       fraction = 0.0f;        // ... how far along it, 0..1
     bool        chosen = false;      // outlined: the one chosen of a set (a slot)
     bool        centered = false;    // the label centered (half of a pair, a slot number); else at the left
     bool        first_tap_acts = false;   // touch: acts on the first tap (RESUME, a slot number, a tab)
@@ -200,6 +206,13 @@ struct SidePanelItem
 // tap; never while greyed).
 bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, const char* id, float x, float y,
                      float width, float height, const SidePanelItem* item);
+
+// A slider: its name and value, a bar under them. With the focus, LEFT and
+// RIGHT move it a step (*steps -1 / +1); the mouse or a finger drags the bar
+// (*fraction, 0..1). True when either did. `item`: its fraction and value.
+constexpr float SIDE_PANEL_SLIDER_ROW = 30.0f;
+bool side_panel_slider(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, const char* id, float x, float y,
+                       float width, SidePanelItem* item, float* fraction, int32_t* steps);
 
 // The last item drawn was held its hold_ms with A / Enter (true once a hold).
 bool side_panel_last_held(const SidePanelFrame* frame);
