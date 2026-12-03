@@ -27,7 +27,7 @@ constexpr float STUB       = 10.0f;   // another timeline's stub above the track
 constexpr float TRACK      = 8.0f;
 constexpr float SWITCH     = 18.0f;   // SWITCH TIMELINE
 constexpr float STEP       = 24.0f;   // the row that moves
-constexpr float MAIN       = 34.0f;   // the row that acts (its words may take three lines)
+constexpr float MAIN       = 42.0f;   // the row that acts (its words may take four lines)
 constexpr float EXIT       = 24.0f;   // RESUME GAME
 constexpr float SIDE       = 150.0f;  // sideways: the buttons' column
 constexpr float TAP_SLOP   = 0.3f;    // a finger that moved less than this (in pictures) tapped
@@ -42,7 +42,7 @@ constexpr float LIP        = 2.0f;    // a button's bottom rows, darker
 constexpr uint32_t PANEL       = 0xFF000000u;   // behind the panel: black, like the sides of a game
 constexpr uint32_t AFTER_SHADE = 0x99000000u;   // a picture after the cursor, darker
 
-constexpr uint32_t MAX_LINES = 3;     // of a button's words
+constexpr uint32_t MAX_LINES = 4;     // of a button's words
 constexpr size_t   LINE_MAX_BYTES = 48;
 
 // The pictures' sizes.
@@ -263,9 +263,12 @@ static void draw_strip(const TouchUi* ui, const DvrView* view, const DvrViewText
 // `width` (a longer word is its own line).
 static uint32_t wrap_label(const TouchUi* ui, const char* label, float width, char lines[MAX_LINES][LINE_MAX_BYTES])
 {
+    for (uint32_t i = 0; i < MAX_LINES; i++)
+    {
+        lines[i][0] = '\0';
+    }
     uint32_t count = 0;
     const char* word = label;
-    lines[0][0] = '\0';
     while (*word != '\0')
     {
         size_t length = std::strcspn(word, " ");
@@ -306,7 +309,17 @@ static bool panel_button(const TouchUi* ui, const char* id, float x, float y, fl
     }
     char lines[MAX_LINES][LINE_MAX_BYTES] = {};
     uint32_t count = wrap_label(ui, label, width - 8.0f, lines);
+    float widest = 0.0f;
+    for (uint32_t i = 0; i < count; i++)
+    {
+        float wide = touch_ui_text_width(ui, lines[i], TouchText::normal);
+        widest = wide > widest ? wide : widest;
+    }
     float line = touch_ui_text_height(ui, TouchText::normal) + LINE_GAP;
+    if (widest > width - 8.0f || line * static_cast<float>(count) > height - LIP)
+    {
+        count = wrap_label(ui, label, width - 2.0f, lines);   // a key's name and the words: closer to the edges
+    }
     float text_y = std::floor(y + shift + (height - LIP - line * static_cast<float>(count) + LINE_GAP) * 0.5f);
     uint32_t color = lit || fill > 0.0f ? palette->text_highlight : palette->button_text;
     for (uint32_t i = 0; i < count; i++)
