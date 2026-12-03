@@ -465,6 +465,7 @@ bool retro_ui_internal_finger_waits()
 }
 
 static bool    g_finger_takes_focus = false;
+static bool    g_finger_first = false;      // ... its first item
 static ImGuiID g_finger_asked = 0;          // asked to take it this frame, 0: its first item
 static bool    g_finger_focused = false;    // the last one, when it ended
 static float   g_finger_focus_x = 0.0f;     // ... its focused item, from its left
@@ -472,6 +473,12 @@ static float   g_finger_focus_x = 0.0f;     // ... its focused item, from its le
 void retro_ui_focus_finger_area()
 {
     g_finger_takes_focus = true;
+}
+
+void retro_ui_focus_finger_area_first()
+{
+    g_finger_takes_focus = true;
+    g_finger_first = true;
 }
 
 bool retro_ui_finger_area_focused()
@@ -515,7 +522,8 @@ static void take_area_focus()
 {
     g_finger_takes_focus = false;
     ImGuiWindow* area = ImGui::GetCurrentWindow();
-    ImGuiID last = area->NavLastIds[ImGuiNavLayer_Main];
+    ImGuiID last = g_finger_first ? 0 : area->NavLastIds[ImGuiNavLayer_Main];
+    g_finger_first = false;
     g_finger_asked = last;
     if (last == 0)
     {

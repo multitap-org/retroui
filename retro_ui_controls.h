@@ -385,6 +385,7 @@ bool retro_ui_begin_finger_area(const char* id, float width, float height);
 void retro_ui_end_finger_area();
 // The next finger area takes the keys' focus: where it was in it, else its first item.
 void retro_ui_focus_finger_area();
+void retro_ui_focus_finger_area_first();   // ... its first item
 // The last finger area has it, and on what starts a row (`start` window pixels
 // from the area's left, or less).
 bool retro_ui_finger_area_focused();
