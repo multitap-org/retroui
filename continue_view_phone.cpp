@@ -11,7 +11,7 @@
 // The phone's card, in retro pixels of the touch UI.
 constexpr float CARD_PADDING        = 6.0f;
 constexpr float CARD_GAP            = 3.0f;
-constexpr float CARD_BUTTON         = 24.0f;   // 48 dp
+constexpr float CARD_BUTTON         = CONTINUE_VIEW_PHONE_BUTTON;
 // The sideways card: the band over the picture's bottom.
 constexpr float COVER_PADDING       = 5.0f;
 constexpr float COVER_GAP           = 2.0f;
@@ -228,7 +228,7 @@ ContinueViewButton continue_view_draw_cover(const TouchUi* ui, const ContinueVie
     float second_width = button_width;
     if (two && side)
     {
-        first_y = button_y - CARD_BUTTON - COVER_GAP;   // START above RESUME
+        first_y = button_y - CARD_BUTTON - COVER_GAP;   // the first above the second
     }
     else if (two)
     {

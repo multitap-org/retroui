@@ -37,8 +37,7 @@
 // a texture already scaled up by a whole number with nearest (sharp
 // bilinear), sized for continue_view_picture_size.
 //
-// Two buttons when the game's save file is newer than the automatic state:
-// START first (highlighted), RESUME second.
+// One or two buttons, the first highlighted: the caller's words and order.
 //
 // continue_view.cpp has the geometry and the panel; continue_view_phone.cpp the
 // card and the cover.
@@ -47,6 +46,10 @@
 
 #include "retro_ui_font.h"
 struct TouchUi;
+
+// How tall the buttons of the phone's card and cover are (48 dp, retro pixels of
+// the touch UI); the HOME's other main button is the same.
+constexpr float CONTINUE_VIEW_PHONE_BUTTON = 24.0f;
 
 enum class ContinueViewButton
 {
