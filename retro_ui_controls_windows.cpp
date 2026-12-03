@@ -128,13 +128,30 @@ constexpr float MODAL_PADDING = 8.0f;   // a page modal's, inside its edges
 // screen, its title invisible (the header draws it).
 constexpr int DARK_TITLE_COLORS = 4;
 
-static void push_dark_title()
+static void push_dark_title(uint32_t argb)
 {
-    ImVec4 dark = retro_ui_color_vec4(retro_ui_internal_modal_dark());
+    ImVec4 dark = retro_ui_color_vec4(argb);
     ImGui::PushStyleColor(ImGuiCol_TitleBg, dark);
     ImGui::PushStyleColor(ImGuiCol_TitleBgActive, dark);
     ImGui::PushStyleColor(ImGuiCol_TitleBgCollapsed, dark);
     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+}
+
+// A window's smallest size, and its place on whole retro pixels.
+static void own_place(const RetroUiWindow* window, const char* title, float block)
+{
+    const ImGuiIO& io = ImGui::GetIO();
+    if (window->min_width > 0.0f && window->min_height > 0.0f)
+    {
+        ImVec2 smallest(window->min_width < io.DisplaySize.x ? window->min_width : io.DisplaySize.x,
+                        window->min_height < io.DisplaySize.y ? window->min_height : io.DisplaySize.y);
+        ImGui::SetNextWindowSizeConstraints(smallest, io.DisplaySize);
+    }
+    const ImGuiWindow* before = ImGui::FindWindowByName(title);
+    if (window->whole_blocks && before != nullptr && before->WasActive)
+    {
+        ImGui::SetNextWindowPos(ImVec2(std::floor(before->Pos.x / block) * block, std::floor(before->Pos.y / block) * block));
+    }
 }
 
 bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* closed)
@@ -193,26 +210,34 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     }
     // Page mode: the whole screen, whatever size the window asked for; its
     // title bar as tall as piccoletto's header (PAGE_HEADER retro pixels).
-    bool page = retro_ui_page_mode() || window->full_screen;
-    bool modal = page && (window->modal || window->full_screen);
+    bool page = retro_ui_page_mode();
+    bool modal = page && window->modal;
     retro_ui_internal_modal_page(modal);
     if (modal)
     {
-        ImGui::PushStyleColor(ImGuiCol_WindowBg, retro_ui_color_vec4(retro_ui_internal_modal_dark()));
-        push_dark_title();
+        // (Beside what it leaves free, nothing shows through it.)
+        bool beside = window->page_left > 0.0f || window->page_top > 0.0f;
+        uint32_t dark = retro_ui_internal_modal_dark() | (beside ? 0xFF000000u : 0u);
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, retro_ui_color_vec4(dark));
+        push_dark_title(dark);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(MODAL_PADDING * block, MODAL_PADDING * block));
     }
     float header_padding = 0.0f;
     if (page)
     {
-        ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x, io.DisplaySize.y - retro_ui_bottom_reserved()), ImGuiCond_Always);
+        ImGui::SetNextWindowPos(ImVec2(window->page_left, window->page_top), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x - window->page_left,
+                                        io.DisplaySize.y - retro_ui_bottom_reserved() - window->page_top), ImGuiCond_Always);
         flags &= ~ImGuiWindowFlags_AlwaysAutoResize;
         flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize;
         header_padding = std::floor((PAGE_HEADER * static_cast<float>(scale) - ImGui::GetFontSize()) * 0.5f);
         header_padding = header_padding > 0.0f ? header_padding : 0.0f;
         // (ImGui sizes the title bar from FramePadding when the window begins.)
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, header_padding));
+    }
+    else
+    {
+        own_place(window, title, block);
     }
     if (window->focus)
     {
@@ -269,15 +294,12 @@ bool retro_ui_window_appearing()
     return ImGui::IsWindowAppearing();
 }
 
-void retro_ui_begin_title_items()
+void retro_ui_window_rect(float* x, float* y, float* width, float* height)
 {
-    ImRect title = ImGui::GetCurrentWindow()->TitleBarRect();
-    ImGui::PushClipRect(title.Min, title.Max, false);
-}
-
-void retro_ui_end_title_items()
-{
-    ImGui::PopClipRect();
+    *x = ImGui::GetWindowPos().x;
+    *y = ImGui::GetWindowPos().y;
+    *width = ImGui::GetWindowSize().x;
+    *height = ImGui::GetWindowSize().y;
 }
 
 bool retro_ui_window_focused()
@@ -643,7 +665,7 @@ bool retro_ui_internal_begin_page_popup(const char* title, bool closable, bool* 
     float padding = std::floor((PAGE_HEADER * block - ImGui::GetFontSize()) * 0.5f);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, padding > 0.0f ? padding : 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(MODAL_PADDING * block, MODAL_PADDING * block));
-    push_dark_title();
+    push_dark_title(retro_ui_internal_modal_dark());
     ImGui::PushStyleColor(ImGuiCol_PopupBg, retro_ui_color_vec4(retro_ui_internal_modal_dark()));
     ImGui::PushStyleColor(ImGuiCol_ModalWindowDimBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     bool shown = ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove |

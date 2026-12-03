@@ -317,7 +317,11 @@ struct RetroUiWindow
                                        // that need to scroll do it in their own areas)
     bool        modal     = false;     // on a page (page mode): over the dark screen, the title's row with the X
                                        // at its right (see retro_ui_modal_buttons). Elsewhere: as any window
-    bool        full_screen = false;   // the whole screen on every platform, as a page's modal (a widget)
+    float       page_left = 0.0f;      // page mode: what it leaves free of the screen, window pixels
+    float       page_top  = 0.0f;
+    float       min_width  = 0.0f;     // resizable: the smallest it gets (or the screen, when that's smaller)
+    float       min_height = 0.0f;
+    bool        whole_blocks = false;  // moved by whole retro pixels (the touch UI's drawing in it stays sharp)
 };
 
 // Draws the window's frame. True while its contents show; call
@@ -329,9 +333,8 @@ void retro_ui_window_end();
 // The window being drawn opened this frame (or reopened after being closed).
 bool retro_ui_window_appearing();
 
-// Items drawn in the title's row (full screen windows).
-void retro_ui_begin_title_items();
-void retro_ui_end_title_items();
+// The window being drawn's place on the screen, window pixels.
+void retro_ui_window_rect(float* x, float* y, float* width, float* height);
 
 // The window being drawn, or a part of it, has the keyboard focus: keys it
 // reacts to on its own (retro_ui_key_pressed) are meant for it.
