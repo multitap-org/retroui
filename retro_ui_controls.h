@@ -57,6 +57,13 @@ struct RetroUiRow
 
 // The row starts: marker, label, then the controls follow on the same line.
 void retro_ui_row_begin(const RetroUiRow* row);
+// After its end: the keys' focus was on something in it.
+bool retro_ui_row_focused();
+// Rows one retro pixel apart, so that more of them are seen.
+void retro_ui_push_close_rows();
+void retro_ui_pop_close_rows();
+// Rows in a narrow column: each control under its label, as on an upright page.
+void retro_ui_set_rows_stacked(bool on);
 
 // The row ends: the end button, when it has one, isn't hidden and the row is
 // enabled. True when it was pressed.
@@ -310,6 +317,7 @@ struct RetroUiWindow
                                        // that need to scroll do it in their own areas)
     bool        modal     = false;     // on a page (page mode): over the dark screen, the title's row with the X
                                        // at its right (see retro_ui_modal_buttons). Elsewhere: as any window
+    bool        full_screen = false;   // the whole screen on every platform, as a page's modal (a widget)
 };
 
 // Draws the window's frame. True while its contents show; call
@@ -320,6 +328,10 @@ void retro_ui_window_end();
 
 // The window being drawn opened this frame (or reopened after being closed).
 bool retro_ui_window_appearing();
+
+// Items drawn in the title's row (full screen windows).
+void retro_ui_begin_title_items();
+void retro_ui_end_title_items();
 
 // The window being drawn, or a part of it, has the keyboard focus: keys it
 // reacts to on its own (retro_ui_key_pressed) are meant for it.
@@ -365,6 +377,11 @@ void retro_ui_end_tab();         // only when retro_ui_begin_tab was true
 // retro_ui_end_scroll_area() either way.
 bool retro_ui_begin_scroll_area(const char* id, float width, float height);
 void retro_ui_end_scroll_area();
+// The same for one part of a window whose other parts the arrows also reach.
+// A finger dragging up or down scrolls it: its sliders only follow one that
+// went sideways first, and what was pressed lets go.
+bool retro_ui_begin_finger_area(const char* id, float width, float height);
+void retro_ui_end_finger_area();
 // The same with the field color behind it (no edge, no padding): a block of
 // rows set apart from the rest of the window (the running core's options).
 // Ended by retro_ui_end_scroll_area() too.
@@ -516,6 +533,12 @@ bool retro_ui_item_pointed();
 // The last item was clicked, or activated from the keys or a gamepad (a
 // read-only field copies what it shows then).
 bool retro_ui_item_clicked();
+// The last item's help with its name: the help bar's, else its tooltip.
+void retro_ui_item_help(const char* name, const char* help);
+// The last item is held down (a button).
+bool retro_ui_item_held();
+// The keys took a value: a slider or a field follows them until let go of.
+bool retro_ui_value_taken();
 
 // Ids for repeated controls (one per item of a list).
 void retro_ui_push_id(const char* id);

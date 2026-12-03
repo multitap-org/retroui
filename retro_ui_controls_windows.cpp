@@ -14,6 +14,7 @@
 
 #include "retro_ui.h"
 #include "retro_ui_internal.h"
+#include "touch_list.h"   // TouchDrag
 
 // --- The focus on the first entry ---------------------------------------------
 
@@ -178,8 +179,8 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     }
     // Page mode: the whole screen, whatever size the window asked for; its
     // title bar as tall as piccoletto's header (PAGE_HEADER retro pixels).
-    bool page = retro_ui_page_mode();
-    bool modal = page && window->modal;
+    bool page = retro_ui_page_mode() || window->full_screen;
+    bool modal = page && (window->modal || window->full_screen);
     retro_ui_internal_modal_page(modal);
     if (modal)
     {
@@ -252,6 +253,17 @@ void retro_ui_window_end()
 bool retro_ui_window_appearing()
 {
     return ImGui::IsWindowAppearing();
+}
+
+void retro_ui_begin_title_items()
+{
+    ImRect title = ImGui::GetCurrentWindow()->TitleBarRect();
+    ImGui::PushClipRect(title.Min, title.Max, false);
+}
+
+void retro_ui_end_title_items()
+{
+    ImGui::PopClipRect();
 }
 
 bool retro_ui_window_focused()
@@ -375,11 +387,14 @@ static bool g_scroll_area_visible[SCROLL_AREA_DEPTH_MAX] = {};
 static int32_t g_scroll_area_depth = 0;
 
 // Both push the child's background color (ARGB; 0: none); retro_ui_end_scroll_area pops it.
+static ImGuiChildFlags g_next_child_flags = ImGuiChildFlags_None;   // the next one's, once
+
 static bool begin_scroll_area(const char* id, float width, float height, uint32_t background)
 {
     ImGui::PushStyleColor(ImGuiCol_ChildBg, retro_ui_color_vec4(background));
     bool waiting = focus_waiting();
-    bool visible = ImGui::BeginChild(id, ImVec2(width, height));
+    bool visible = ImGui::BeginChild(id, ImVec2(width, height), g_next_child_flags);
+    g_next_child_flags = ImGuiChildFlags_None;
     if (waiting && visible)
     {
         ask_focus();
@@ -405,6 +420,73 @@ bool retro_ui_begin_scroll_area(const char* id, float width, float height)
 bool retro_ui_begin_scroll_field(const char* id, float width, float height)
 {
     return begin_scroll_area(id, width, height, retro_ui_palette()->field_face);
+}
+
+// --- A finger's drag (retro_ui_begin_finger_area) ---
+
+constexpr float FINGER_START = 3.0f;   // retro pixels it goes before it's a drag
+static bool      g_finger_area = false;
+static TouchDrag g_finger_drag;
+static bool      g_finger_sideways = false;   // it went sideways first: it's a slider's
+static bool      g_finger_up_down = false;    // ... up or down: it scrolls
+
+static void follow_finger()
+{
+    const ImGuiIO& io = ImGui::GetIO();
+    if (ImGui::IsMouseClicked(0) || !io.MouseDown[0])
+    {
+        g_finger_sideways = false;
+        g_finger_up_down = false;
+        return;
+    }
+    float start = FINGER_START * std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    ImVec2 moved = ImGui::GetMouseDragDelta(0, 0.0f);
+    if (!g_finger_sideways && !g_finger_up_down && (std::fabs(moved.x) >= start || std::fabs(moved.y) >= start))
+    {
+        g_finger_sideways = std::fabs(moved.x) > std::fabs(moved.y);
+        g_finger_up_down = !g_finger_sideways;
+    }
+}
+
+bool retro_ui_internal_finger_waits()
+{
+    return g_finger_area && ImGui::GetIO().MouseSource == ImGuiMouseSource_TouchScreen && !g_finger_sideways;
+}
+
+bool retro_ui_begin_finger_area(const char* id, float width, float height)
+{
+    follow_finger();
+    g_finger_area = true;
+    g_next_child_flags = ImGuiChildFlags_NavFlattened;
+    return begin_scroll_area(id, width, height, 0x00000000u);
+}
+
+void retro_ui_end_finger_area()
+{
+    const ImGuiIO& io = ImGui::GetIO();
+    if (io.MouseSource == ImGuiMouseSource_TouchScreen)
+    {
+        ImVec2 at = ImGui::GetWindowPos();
+        ImVec2 size = ImGui::GetWindowSize();
+        TouchDragInput input;
+        input.pressed = ImGui::IsMouseClicked(0);
+        input.down = io.MouseDown[0] && !g_finger_sideways;
+        input.inside = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) &&
+                       ImGui::IsMouseHoveringRect(at, ImVec2(at.x + size.x, at.y + size.y), false);
+        input.delta_y = g_finger_up_down ? io.MouseDelta.y : 0.0f;
+        float scroll = ImGui::GetScrollY();
+        float before = scroll;
+        if (touch_drag_step(&g_finger_drag, &input, size.y, size.y + ImGui::GetScrollMaxY(), &scroll))
+        {
+            ImGui::ClearActiveID();   // what was pressed lets go
+        }
+        if (scroll != before)
+        {
+            ImGui::SetScrollY(scroll);
+        }
+    }
+    g_finger_area = false;
+    retro_ui_end_scroll_area();
 }
 
 void retro_ui_end_scroll_area()

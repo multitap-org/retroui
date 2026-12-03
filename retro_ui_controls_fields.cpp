@@ -50,8 +50,34 @@ void retro_ui_next_width(float width)
 
 static ImVec2 g_row_corner;   // where the row being drawn starts
 
+static bool g_rows_stacked = false;
+static bool g_row_focused = false;
+static bool g_focus_before_row = false;   // the focus was already drawn when the row began
+
+void retro_ui_set_rows_stacked(bool on)
+{
+    g_rows_stacked = on;
+}
+
+void retro_ui_push_close_rows()
+{
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, block));
+}
+
+void retro_ui_pop_close_rows()
+{
+    ImGui::PopStyleVar();
+}
+
+bool retro_ui_row_focused()
+{
+    return g_row_focused;
+}
+
 void retro_ui_row_begin(const RetroUiRow* row)
 {
+    g_focus_before_row = ImGui::GetCurrentContext()->NavIdIsAlive;
     // A forgotten id: one shared by such rows (ImGui flags the clash in a
     // debug build) rather than a crash in PushID on a null string.
     ImGui::PushID(row->id != nullptr ? row->id : "##row");
@@ -102,7 +128,7 @@ void retro_ui_row_begin(const RetroUiRow* row)
         {
             retro_ui_item_tooltip(row->help);
         }
-        if (retro_ui_page_upright())
+        if (retro_ui_page_upright() || g_rows_stacked)
         {
             // An upright page (a phone held up): a label column would leave
             // the control too little width, so it goes under its label and
@@ -164,6 +190,7 @@ bool retro_ui_row_end(const RetroUiRow* row)
     g_row_reserved = 0.0f;
     g_next_reserved = 0.0f;
     ImGui::PopID();
+    g_row_focused = !g_focus_before_row && ImGui::GetCurrentContext()->NavIdIsAlive;
     return pressed;
 }
 
@@ -241,7 +268,13 @@ bool retro_ui_slider(const char* id, float* value, float min, float max, const c
 {
     ImGui::PushID(id);
     ImGui::SetNextItemWidth(take_control_width());
+    float before = *value;
     bool changed = ImGui::SliderFloat("##slider", value, min, max, format);
+    if (changed && retro_ui_internal_finger_waits())
+    {
+        *value = before;   // a finger that may be scrolling
+        changed = false;
+    }
     ImGui::PopID();
     return changed;
 }

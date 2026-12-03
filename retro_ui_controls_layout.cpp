@@ -8,6 +8,7 @@
 #include <string>
 
 #include "imgui.h"
+#include "imgui_internal.h"   // what the keys took
 
 #include "retro_ui.h"
 #include "retro_ui_internal.h"
@@ -360,4 +361,23 @@ void retro_ui_push_index(uint32_t index)
 void retro_ui_pop_id()
 {
     ImGui::PopID();
+}
+
+bool retro_ui_item_held()
+{
+    return ImGui::IsItemActive();
+}
+
+bool retro_ui_value_taken()
+{
+    const ImGuiContext* context = ImGui::GetCurrentContext();
+    return context->ActiveId != 0 && context->ActiveIdSource != ImGuiInputSource_Mouse && context->ActiveIdUsingNavDirMask != 0;
+}
+
+void retro_ui_item_help(const char* name, const char* help)
+{
+    if (!retro_ui_internal_help_item(name, help))
+    {
+        retro_ui_item_tooltip(help);
+    }
 }

@@ -38,6 +38,7 @@ void retro_ui_internal_label_with_id(char* out, size_t out_size, const char* lab
 void retro_ui_internal_modal_page(bool modal);   // the page being begun is one (its header, its X)
 uint32_t retro_ui_internal_modal_dark();         // its screen's color, ARGB
 void retro_ui_internal_modal_header_plain();
+bool retro_ui_internal_finger_waits();           // in a finger area: the finger hasn't gone sideways
 bool retro_ui_internal_begin_page_popup(const char* title, bool closable, bool* closed);   // retro_ui_controls_windows.cpp
 bool retro_ui_internal_modal_header();           // a popup's: draws it; true when its X was pressed
 
