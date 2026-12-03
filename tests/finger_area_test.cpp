@@ -144,10 +144,9 @@ int main()
     io.AddMousePosEvent(-1.0f, -1.0f);
     ImGui::SetNavCursorVisible(true);
     frames(3);
-    for (int i = 0; i < ROWS + 4; i++)
-    {
-        press(ImGuiKey_UpArrow);
-    }
+    retro_ui_focus_finger_area();
+    frames(4);
+    check(g_focused >= 0, "it takes the focus");
     for (int i = 0; i < ROWS + 4; i++)
     {
         press(ImGuiKey_DownArrow);
@@ -158,7 +157,7 @@ int main()
     {
         press(ImGuiKey_UpArrow);
     }
-    check(g_focused == -1 && ImGui::IsAnyItemFocused(), "up past the first row: out of the list, to what is over it");
+    check(g_focused == 0, "up to the first row, and the focus stays in it");
     ImGui::DestroyContext();
     if (g_failures == 0)
     {

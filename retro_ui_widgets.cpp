@@ -407,7 +407,11 @@ bool retro_ui_combo_field(const char* label, const char* preview, float width)
 static void tooltip_text(const char* text)
 {
     // The pixel font's letters all have the same advance: "M" stands for any.
-    ImGui::PushTextWrapPos(ImGui::CalcTextSize("M").x * RETRO_UI_TOOLTIP_CHARACTERS);
+    // Never wider than the screen (an upright phone).
+    float letter = ImGui::CalcTextSize("M").x;
+    float room = ImGui::GetIO().DisplaySize.x - 2.0f * ImGui::GetStyle().WindowPadding.x - 2.0f * letter;
+    float wrap = letter * RETRO_UI_TOOLTIP_CHARACTERS;
+    ImGui::PushTextWrapPos(wrap < room ? wrap : room);
     ImGui::TextUnformatted(text);
     ImGui::PopTextWrapPos();
 }
