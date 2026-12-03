@@ -13,6 +13,7 @@
 
 #include "pixel_font_imgui.h"
 #include "retro_ui.h"
+#include "retro_ui_controls.h"
 
 // The panel, in retro pixels (Andrés, 2026-11-28: "fill the screen", mockup
 // continue-recents c736fe8). Only margins, gaps and text lines are fixed;
@@ -288,6 +289,30 @@ static bool panel_button(const char* id, const char* label, float x, float y, fl
     ImGui::PopID();
     retro_ui_pop_palette();
     return pressed;
+}
+
+static float g_first_hold = 0.0f;   // the first button held (one card takes presses at a time)
+
+const char* continue_view_first_label(const ContinueViewCard* card, char* out, size_t out_size)
+{
+    float hold = g_first_hold > card->first_hold ? g_first_hold : card->first_hold;
+    if (card->first_hold_seconds <= 0.0f || hold <= 0.0f)
+    {
+        return card->first_label;
+    }
+    retro_ui_hold_label(card->first_label, hold, out, out_size);
+    return out;
+}
+
+bool continue_view_first_pressed(const ContinueViewCard* card, bool tapped)
+{
+    if (card->first_hold_seconds <= 0.0f)
+    {
+        return tapped;
+    }
+    bool done = false;
+    g_first_hold = retro_ui_item_hold(card->first_hold_seconds, &done);
+    return done;
 }
 
 // The "core · when" line of the card when its words are under the picture.
@@ -628,9 +653,12 @@ ContinueViewAction continue_view_draw_panel(ImFont* pixel_font, int32_t scale, c
     // recommended one twice as wide (the mockup's 2:1).
     float button_height = BUTTON_HEIGHT * block;
     bool on_buttons = card->active && card->focus_tile < 0;
+    char held[CLIP_TEXT_MAX] = {};
+    const char* first_label = continue_view_first_label(card, held, sizeof(held));
     if (card->second_label[0] == '\0')
     {
-        if (panel_button("first", card->first_label, words_x, buttons_y, column, button_height, on_buttons))
+        bool tapped = panel_button("first", first_label, words_x, buttons_y, column, button_height, on_buttons);
+        if (continue_view_first_pressed(card, tapped))
         {
             action.pressed = card->first;
         }
@@ -639,8 +667,9 @@ ContinueViewAction continue_view_draw_panel(ImFont* pixel_font, int32_t scale, c
     {
         float first_width = std::floor((column - BUTTON_GAP * block) * 2.0f / 3.0f);
         float second_width = column - BUTTON_GAP * block - first_width;
-        if (panel_button("first", card->first_label, words_x, buttons_y, first_width, button_height,
-                         on_buttons && !card->focus_second))
+        bool tapped = panel_button("first", first_label, words_x, buttons_y, first_width, button_height,
+                                   on_buttons && !card->focus_second);
+        if (continue_view_first_pressed(card, tapped))
         {
             action.pressed = card->first;
         }

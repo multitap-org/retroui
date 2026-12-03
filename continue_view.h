@@ -42,6 +42,7 @@
 // continue_view.cpp has the geometry and the panel; continue_view_phone.cpp the
 // card and the cover.
 
+#include <cstddef>
 #include <cstdint>
 
 #include "retro_ui_font.h"
@@ -95,6 +96,8 @@ struct ContinueViewCard
 
     const char*        first_label = "";   // the highlighted button
     ContinueViewButton first = ContinueViewButton::resume;
+    float              first_hold_seconds = 0.0f;   // it must be held this long, a tap does nothing (0: a tap)
+    float              first_hold = 0.0f;           // how much of that the desktop's keys held (0..1, the caller's)
     const char*        second_label = "";  // a second button ("": none)
     ContinueViewButton second = ContinueViewButton::none;
 
@@ -179,6 +182,11 @@ void continue_view_panel_geometry(int32_t scale, bool shelf, float top, float sc
 // scales the picture up for.
 void continue_view_panel_picture_size(const ContinueViewCard* card, const ContinueViewPanelGeometry* geometry,
                                       float* width, float* height);
+
+// The first button's words (with the ring while it is held), and, right after
+// drawing it, whether it was pressed: tapped, or held when the card asks for that.
+const char* continue_view_first_label(const ContinueViewCard* card, char* out, size_t out_size);
+bool continue_view_first_pressed(const ContinueViewCard* card, bool tapped);
 
 // What the panel returned this frame (only while active).
 struct ContinueViewAction
