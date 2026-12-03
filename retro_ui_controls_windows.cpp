@@ -55,8 +55,18 @@ static bool focus_waiting()
     return g_focus_asked;
 }
 
+constexpr int32_t WINDOW_DEPTH_MAX = 8;   // windows drawn inside each other
+static int32_t g_window_depth = 0;
+
+// The popups open when the window began, one entry per window being drawn.
+static int32_t g_popups_before[WINDOW_DEPTH_MAX] = {};
+
 static void window_focus_begin()
 {
+    if (g_window_depth < WINDOW_DEPTH_MAX)
+    {
+        g_popups_before[g_window_depth] = static_cast<int32_t>(ImGui::GetCurrentContext()->OpenPopupStack.Size);
+    }
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     g_focus_asked = false;
     bool lost = g_focus_lost_window == window->ID;
@@ -76,6 +86,12 @@ static void window_focus_end()
     const ImGuiContext* context = ImGui::GetCurrentContext();
     const ImGuiWindow* window = ImGui::GetCurrentWindow();
     bool pending = context->NavInitRequest || context->NavMoveSubmitted;
+    // A list that closed meanwhile gave the focus back to its row, drawn before
+    // that: it isn't lost.
+    if (g_window_depth >= 0 && g_window_depth < WINDOW_DEPTH_MAX)
+    {
+        pending = pending || static_cast<int32_t>(context->OpenPopupStack.Size) < g_popups_before[g_window_depth];
+    }
     if (context->NavCursorVisible && focus_wanted() && !pending && context->NavWindow != nullptr && context->NavWindow->RootWindow == window &&
         !context->NavIdIsAlive)
     {
@@ -101,9 +117,7 @@ static void tab_focus(const char* imgui_label)
 // --- Windows ----------------------------------------------------------------
 
 // retro_ui_window_end needs to know whether retro_ui_begin_window ran.
-constexpr int32_t WINDOW_DEPTH_MAX = 8;
 static bool g_window_visible[WINDOW_DEPTH_MAX] = {};
-static int32_t g_window_depth = 0;
 
 // Page mode's header height in retro pixels (piccoletto's title bar: a 24
 // pixel icon square).
@@ -484,7 +498,8 @@ static ImGuiKey arrow_key(RetroUiMove arrow)
 
 bool retro_ui_take_arrow(RetroUiMove arrow)
 {
-    if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) || ImGui::IsAnyItemActive() ||
+    // (A list or a question over it counts as it, unless told not to: the keys are that one's.)
+    if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows | ImGuiFocusedFlags_NoPopupHierarchy) || ImGui::IsAnyItemActive() ||
         !ImGui::IsKeyPressed(arrow_key(arrow)))
     {
         return false;
