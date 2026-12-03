@@ -225,6 +225,7 @@ struct RetroUiMenuItem
     const char* label;
     int32_t     id;
     bool        enabled = true;
+    int32_t     submenu = 0;   // opens menus[submenu] (its id isn't picked); 0 = a plain item
 };
 
 struct RetroUiMenu
@@ -239,7 +240,8 @@ struct RetroUiMenu
 // rendering. Returns the id of the item picked this frame, or
 // RETRO_UI_MENU_NONE. `open_first_menu`: open menus[0] now, with the
 // keyboard / gamepad focus on its first item (to start navigating without a
-// mouse).
+// mouse). `menus` may hold more than the bar's `menu_count`: the ones items
+// open (RetroUiMenuItem::submenu), at any depth.
 int32_t retro_ui_menu_bar(RetroUiFont* pixel_font, int32_t scale, const RetroUiMenu* menus, int32_t menu_count,
                           bool open_first_menu);
 

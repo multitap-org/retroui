@@ -5,6 +5,7 @@
 
 #include "imgui.h"
 #include "imgui_internal.h"   // ImGuiWindow, the window list
+#include "pixel_font_imgui.h"   // PIXEL_FONT_UTF8_ARROW_RIGHT
 #include "retro_ui_internal.h"
 
 // --- Pieces of the bar ------------------------------------------------------
@@ -108,11 +109,82 @@ static void menu_item_disabled(const char* label)
                                         retro_ui_color_imgui(retro_ui_palette()->text_disabled), label);
 }
 
+// A dropdown's look and its items. Returns the picked item's id or
+// RETRO_UI_MENU_NONE.
+static int32_t dropdown(const RetroUiMenu* menus, const RetroUiMenu* menu, float block, bool focus_first);
+
+// An item that opens a menu: its name, ▶ at the right, its dropdown beside it.
+static int32_t menu_item_opens(const RetroUiMenu* menus, const RetroUiMenuItem* item, float block)
+{
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    ImVec2 position = next_text_position(0.0f);
+    float right = ImGui::GetWindowPos().x + ImGui::GetWindowSize().x - ImGui::GetStyle().WindowPadding.x;
+    push_invisible_text();   // (ImGui's own arrow too)
+    bool open = ImGui::BeginMenu(item->label, item->enabled);
+    ImGui::PopStyleColor();
+    if (!item->enabled)
+    {
+        draw_list->AddText(ImGui::GetFont(), ImGui::GetFontSize(), position, retro_ui_color_imgui(retro_ui_palette()->text_disabled), item->label);
+        return RETRO_UI_MENU_NONE;
+    }
+    bool lit = open || ImGui::IsItemHovered();
+    ImVec2 arrow(right - ImGui::CalcTextSize(PIXEL_FONT_UTF8_ARROW_RIGHT).x, position.y);
+    draw_label(draw_list, position, item->label, lit);
+    draw_label(draw_list, arrow, PIXEL_FONT_UTF8_ARROW_RIGHT, lit);
+    return open ? dropdown(menus, &menus[item->submenu], block, false) : RETRO_UI_MENU_NONE;
+}
+
+static int32_t dropdown(const RetroUiMenu* menus, const RetroUiMenu* menu, float block, bool focus_first)
+{
+    retro_ui_internal_use_nearest_sampler();
+    retro_ui_internal_draw_window_shadow(block);
+    retro_ui_internal_draw_bevel(ImGui::GetWindowPos(), ImGui::GetWindowSize(), block, retro_ui_palette()->menu_box_light, retro_ui_palette()->menu_box_dark, true);
+    if (focus_first)
+    {
+        ImGui::SetKeyboardFocusHere();
+    }
+    int32_t picked = RETRO_UI_MENU_NONE;
+    if (menu->item_count == 0 && menu->empty_label != nullptr)
+    {
+        ImGui::BeginDisabled();
+        menu_item(menu->empty_label);
+        ImGui::EndDisabled();
+    }
+    for (int32_t i = 0; i < menu->item_count; i++)
+    {
+        const RetroUiMenuItem* item = &menu->items[i];
+        if (item->id == RETRO_UI_MENU_SEPARATOR)
+        {
+            ImGui::Separator();
+            continue;
+        }
+        ImGui::PushID(i);
+        int32_t below = RETRO_UI_MENU_NONE;
+        if (item->submenu > 0)
+        {
+            below = menu_item_opens(menus, item, block);
+        }
+        else if (!item->enabled)
+        {
+            menu_item_disabled(item->label);
+        }
+        else if (menu_item(item->label))
+        {
+            below = item->id;
+        }
+        picked = below != RETRO_UI_MENU_NONE ? below : picked;
+        ImGui::PopID();
+    }
+    retro_ui_internal_use_linear_sampler();
+    ImGui::EndMenu();
+    return picked;
+}
+
 // One menu on the bar: its title (a box behind it with menu_boxes) and, when
 // open, its dropdown. `open_now`: open it this frame with the keyboard /
 // gamepad focus on its first item. Returns the picked item's id or
 // RETRO_UI_MENU_NONE.
-static int32_t bar_menu(const RetroUiMenu* menu, float block, bool open_now)
+static int32_t bar_menu(const RetroUiMenu* menus, const RetroUiMenu* menu, float block, bool open_now)
 {
     if (open_now)
     {
@@ -140,42 +212,7 @@ static int32_t bar_menu(const RetroUiMenu* menu, float block, bool open_now)
     {
         return RETRO_UI_MENU_NONE;
     }
-    retro_ui_internal_use_nearest_sampler();
-    retro_ui_internal_draw_window_shadow(block);
-    retro_ui_internal_draw_bevel(ImGui::GetWindowPos(), ImGui::GetWindowSize(), block, retro_ui_palette()->menu_box_light, retro_ui_palette()->menu_box_dark, true);
-    if (open_now)
-    {
-        ImGui::SetKeyboardFocusHere();
-    }
-    int32_t picked = RETRO_UI_MENU_NONE;
-    if (menu->item_count == 0 && menu->empty_label != nullptr)
-    {
-        ImGui::BeginDisabled();
-        menu_item(menu->empty_label);
-        ImGui::EndDisabled();
-    }
-    for (int32_t i = 0; i < menu->item_count; i++)
-    {
-        const RetroUiMenuItem* item = &menu->items[i];
-        if (item->id == RETRO_UI_MENU_SEPARATOR)
-        {
-            ImGui::Separator();
-            continue;
-        }
-        ImGui::PushID(i);
-        if (!item->enabled)
-        {
-            menu_item_disabled(item->label);
-        }
-        else if (menu_item(item->label))
-        {
-            picked = item->id;
-        }
-        ImGui::PopID();
-    }
-    retro_ui_internal_use_linear_sampler();
-    ImGui::EndMenu();
-    return picked;
+    return dropdown(menus, menu, block, open_now);
 }
 
 // --- The bar ----------------------------------------------------------------
@@ -220,7 +257,7 @@ int32_t retro_ui_menu_bar(ImFont* pixel_font, int32_t scale, const RetroUiMenu* 
         retro_ui_internal_draw_bevel(ImGui::GetWindowPos(), ImGui::GetWindowSize(), block, retro_ui_palette()->bar_light, retro_ui_palette()->bar_dark, false);
         for (int32_t m = 0; m < menu_count; m++)
         {
-            int32_t id = bar_menu(&menus[m], block, open_first_menu && m == 0);
+            int32_t id = bar_menu(menus, &menus[m], block, open_first_menu && m == 0);
             if (id != RETRO_UI_MENU_NONE)
             {
                 picked = id;
