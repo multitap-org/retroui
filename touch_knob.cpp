@@ -31,10 +31,33 @@ float touch_knob_dragged(float from, float pixels, float min, float max)
     return clamped(from + pixels * (max - min) / TOUCH_KNOB_DRAG, min, max);
 }
 
-float touch_knob_height(const TouchUi* ui, float radius)
+float touch_knob_height(const TouchUi* ui, float radius, float name_lines)
 {
-    float text = touch_ui_text_height(ui, TouchText::smaller);
-    return std::ceil(2.0f * (text + TOUCH_KNOB_TEXT_GAP + radius + TOUCH_KNOB_MARKS));
+    float text = std::ceil(touch_ui_text_height(ui, TouchText::smaller));
+    return (name_lines + 1.0f) * text + 2.0f * (TOUCH_KNOB_TEXT_GAP + radius + TOUCH_KNOB_MARKS);
+}
+
+constexpr float NAMES_APART = 2.0f;   // at least, between two names on a line
+
+TouchKnobRow touch_knob_row(const float* names, uint32_t count, float radius, float width)
+{
+    TouchKnobRow row;
+    float round = 2.0f * (radius + TOUCH_KNOB_MARKS);
+    float first = names[0] > round ? names[0] : round;
+    float last = names[count - 1] > round ? names[count - 1] : round;
+    float end = first > last ? first : last;
+    // A share of the width each, less where the end ones would be cut.
+    float even = width / static_cast<float>(count);
+    float most = (width - end) / static_cast<float>(count - 1);
+    row.pitch = std::floor(even < most ? even : most);
+    for (uint32_t i = 0; i + 1 < count; i++)
+    {
+        if ((names[i] + names[i + 1]) * 0.5f + NAMES_APART > row.pitch)
+        {
+            row.name_lines = 2.0f;
+        }
+    }
+    return row;
 }
 
 float touch_knob_label_width(const TouchUi* ui, const char* label)
@@ -174,14 +197,14 @@ void touch_knob(const TouchUi* ui, const char* id, float x, float y, float width
     const RetroUiPalette* palette = &ui->palette;
     float text = std::ceil(touch_ui_text_height(ui, TouchText::smaller));
     float around = knob->radius + TOUCH_KNOB_MARKS;
-    float middle = y + text + TOUCH_KNOB_TEXT_GAP + around;
+    float middle = y + knob->name_lines * text + TOUCH_KNOB_TEXT_GAP + around;
     bool pressed = false;
     ImGui::SetCursorScreenPos(ImVec2(std::floor((x - width * 0.5f) * static_cast<float>(ui->scale)), y * static_cast<float>(ui->scale)));
     ImGui::BeginDisabled(!knob->enabled);
     // (Its focus is the ring, not ImGui's box.)
     ImGui::PushStyleColor(ImGuiCol_NavCursor, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     pressed = ImGui::InvisibleButton(id, ImVec2(std::floor(width * static_cast<float>(ui->scale)),
-                                                touch_knob_height(ui, knob->radius) * static_cast<float>(ui->scale)),
+                                                touch_knob_height(ui, knob->radius, knob->name_lines) * static_cast<float>(ui->scale)),
                                      ImGuiButtonFlags_EnableNav);
     ImGui::PopStyleColor();
     if (knob->enabled)
@@ -195,7 +218,7 @@ void touch_knob(const TouchUi* ui, const char* id, float x, float y, float width
     bool lit = knob->enabled && (ImGui::IsItemHovered() || ImGui::IsItemActive() || (result->focused && ImGui::GetIO().NavVisible));
     ImGui::EndDisabled();
     uint32_t words = !knob->enabled ? palette->text_disabled : lit ? palette->text_highlight : palette->text;
-    centered_text(ui, x, y, knob->label, words);
+    centered_text(ui, x, y + knob->name_line * text, knob->label, words);
     draw(ui, std::floor(x), middle, knob, *value, lit && result->focused && ImGui::GetIO().NavVisible, *turning);
     char number[32] = {};
     std::snprintf(number, sizeof(number), knob->format, static_cast<double>(*value));

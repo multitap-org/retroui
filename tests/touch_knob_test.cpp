@@ -94,6 +94,18 @@ static void test_numbers()
     check(near(touch_knob_dragged(0.0f, 25.0f, -1.0f, 1.0f), 0.5f), "a quarter of the drag: a quarter of the range");
 }
 
+static void test_row()
+{
+    const float names[4] = {48.0f, 38.0f, 48.0f, 14.0f};
+    TouchKnobRow row = touch_knob_row(names, 4, 8.0f, 196.0f);
+    check(row.pitch == 49.0f && row.name_lines == 1.0f, "room: an equal share each, one line of names");
+    const float wide[4] = {60.0f, 48.0f, 60.0f, 18.0f};
+    row = touch_knob_row(wide, 4, 11.0f, 194.0f);
+    check(row.name_lines == 2.0f, "names that would touch: two lines");
+    check(row.pitch * 3.0f + 60.0f <= 194.0f, "the end ones aren't cut");
+    check(row.pitch * 2.0f >= 60.0f + 3.0f, "two on the same line don't touch");
+}
+
 static void test_keys()
 {
     frames(5);
@@ -168,6 +180,7 @@ int main()
     ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear = no_callback;
     io.Fonts->AddFontDefault();
     test_numbers();
+    test_row();
     test_keys();
     test_pointer();
     ImGui::DestroyContext();

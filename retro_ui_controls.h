@@ -59,6 +59,9 @@ struct RetroUiRow
 void retro_ui_row_begin(const RetroUiRow* row);
 // After its end: the keys' focus was on something in it.
 bool retro_ui_row_focused();
+// Rows one retro pixel apart, so that more of them are seen.
+void retro_ui_push_close_rows();
+void retro_ui_pop_close_rows();
 // Rows in a narrow column: each control under its label, as on an upright page.
 void retro_ui_set_rows_stacked(bool on);
 

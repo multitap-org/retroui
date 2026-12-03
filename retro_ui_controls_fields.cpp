@@ -59,6 +59,17 @@ void retro_ui_set_rows_stacked(bool on)
     g_rows_stacked = on;
 }
 
+void retro_ui_push_close_rows()
+{
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, block));
+}
+
+void retro_ui_pop_close_rows()
+{
+    ImGui::PopStyleVar();
+}
+
 bool retro_ui_row_focused()
 {
     return g_row_focused;

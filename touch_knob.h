@@ -26,6 +26,8 @@ struct TouchKnob
     float start = 0.0f;     // its value when nothing changed it: the marks' zero
     float step  = 0.01f;    // a wheel's notch, a press of left or right
     float radius = 11.0f;   // whole retro pixels
+    float name_lines = 1.0f;   // the names' lines over the knob (TouchKnobRow)
+    float name_line  = 0.0f;   // its name's, from the top
     bool  enabled = true;   // false: grey, takes nothing
 };
 
@@ -37,7 +39,7 @@ struct TouchKnobResult
 };
 
 // Its whole height: the name, the knob, the value.
-float touch_knob_height(const TouchUi* ui, float radius);
+float touch_knob_height(const TouchUi* ui, float radius, float name_lines);
 // The width its name takes.
 float touch_knob_label_width(const TouchUi* ui, const char* label);
 
@@ -45,6 +47,16 @@ float touch_knob_label_width(const TouchUi* ui, const char* label);
 // with it.
 void touch_knob(const TouchUi* ui, const char* id, float x, float y, float width, const TouchKnob* knob, float* value,
                 bool* turning, TouchKnobResult* result);
+
+// Knobs side by side, equally apart, centered as a group whatever their names'
+// widths. Names that would touch go on two lines, one up and one down.
+struct TouchKnobRow
+{
+    float pitch = 0.0f;        // from one's middle to the next's
+    float name_lines = 1.0f;
+};
+// `names`: the names' widths (no ImGui; tests).
+TouchKnobRow touch_knob_row(const float* names, uint32_t count, float radius, float width);
 
 // The angle of a value, radians, clockwise from the right: 270 degrees from the
 // bottom left to the bottom right (no ImGui; tests).
