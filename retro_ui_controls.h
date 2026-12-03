@@ -555,6 +555,12 @@ bool retro_ui_item_clicked();
 void retro_ui_item_help(const char* name, const char* help);
 // The keys' focus is on the last item.
 bool retro_ui_item_focused();
+// The last item (a button) held `seconds` with a gamepad, the keyboard, the mouse
+// or a finger: how much of it is done (0..1), *done once when it's all. Let go
+// before, or moved off it: from the start.
+float retro_ui_item_hold(float seconds, bool* done);
+// `label` with the hold's ring after it.
+void retro_ui_hold_label(const char* label, float progress, char* out, size_t out_size);
 // The last item is held down (a button).
 bool retro_ui_item_held();
 // The keys took a value: a slider or a field follows them until let go of.
