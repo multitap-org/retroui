@@ -53,6 +53,17 @@ struct TouchUi
 // (a phone's 390 dp at 2 dp per retro pixel). At least 1.
 int32_t touch_ui_scale_for(float width, float height);
 
+// The fewest retro pixels the short side may hold after UI SIZE: the pages
+// and HOME are laid out for 195, and below this their rows and headers stop
+// fitting (checked by eye in piccolo's pages, 2026-12-04).
+constexpr float TOUCH_UI_MIN_SHORT_SIDE = 150.0f;
+
+// touch_ui_scale_for moved by UI SIZE's whole steps (`offset`: -1, +1, +2),
+// never below 1, and never so big that the short side holds fewer than
+// TOUCH_UI_MIN_SHORT_SIDE retro pixels (a bigger step stops at the last that
+// fits; it never goes below AUTO for that).
+int32_t touch_ui_scale_with_offset(float width, float height, int32_t offset);
+
 // The window a desktop build opens for the phone UI (piccoletto, piccolo's
 // --mobile): a phone's shape, 2 window pixels per retro pixel, so its short
 // side holds the 195 above. 420 x 900 upright, 900 x 420 with `landscape`.

@@ -28,6 +28,8 @@ The retro-style UI shared by multitap's frontends (piccolo, piccoletto):
   cover.
 - `snow_view`: the menu snow (an easter egg after ZSNES's GUI snow), one
   pixel a flake behind every window, and the December 25 sleigh.
+- `loading_view`: a loading screen (a title, a line, a bar that fills or a
+  block that slides).
 - `pad_picture`: a controller drawn as blocks, one part lit.
 - `ports_view`: who plays on which port: tabs that rise from the bottom left
   when a port changes, and the full-screen DEVICES board; `port_indicators.h`

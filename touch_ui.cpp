@@ -52,6 +52,19 @@ int32_t touch_ui_scale_for(float width, float height)
     return scale < 1 ? 1 : scale;
 }
 
+int32_t touch_ui_scale_with_offset(float width, float height, int32_t offset)
+{
+    int32_t automatic = touch_ui_scale_for(width, height);
+    int32_t scale = automatic + offset;
+    float short_side = width < height ? width : height;
+    // Bigger steps stop where the short side would hold too few retro pixels.
+    while (scale > automatic && short_side / static_cast<float>(scale) < TOUCH_UI_MIN_SHORT_SIDE)
+    {
+        scale--;
+    }
+    return scale < 1 ? 1 : scale;
+}
+
 void touch_ui_phone_window_size(bool landscape, int32_t* width, int32_t* height)
 {
     // A tall phone's proportions at 2 window pixels per retro pixel (the
