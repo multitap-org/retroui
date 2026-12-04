@@ -6,7 +6,6 @@
 
 #include <cmath>
 #include <cstdio>
-#include <cstring>
 
 #include "imgui.h"
 #include "pixel_font_imgui.h"
@@ -25,25 +24,24 @@ constexpr float BORDER     = 1.0f;
 constexpr float LABEL      = 10.0f;   // a picture's time under it
 constexpr float STUB       = 10.0f;   // another timeline's stub above the track
 constexpr float TRACK      = 8.0f;
-constexpr float SWITCH     = 18.0f;   // SWITCH TIMELINE
-constexpr float STEP       = 24.0f;   // the row that moves
-constexpr float MAIN       = 42.0f;   // the row that acts (its words may take four lines)
-constexpr float EXIT       = 24.0f;   // RESUME GAME
-constexpr float SIDE       = 150.0f;  // sideways: the buttons' column
+constexpr float SIDE       = 168.0f;  // sideways: the column with the words and the LEGEND
+constexpr float LEGEND     = 13.0f;   // its label and the rule under it
+constexpr float MOVE       = 11.0f;   // a line that moves, with its key
+constexpr float MOVES      = 48.0f;   // the room of the moves, by keys or by touch
+constexpr float STEPS      = 22.0f;   // by touch: the line of arrows and steps
+constexpr float SWITCH     = 20.0f;   // by touch: SWITCH TO PREVIOUS
+constexpr float HOLD       = 24.0f;   // one of the three holds
+constexpr float INSET      = 3.0f;    // a hold's words from its left edge
+constexpr float KEY_GAP    = 5.0f;    // between a key and what it does
 constexpr float TAP_SLOP   = 0.3f;    // a finger that moved less than this (in pictures) tapped
 // Picture heights (their widths follow the pictures' aspect).
 constexpr float UP_THUMB   = 30.0f;
 constexpr float UP_BIG     = 40.0f;
 constexpr float SIDE_THUMB = 34.0f;
 constexpr float SIDE_BIG   = 44.0f;
-constexpr float LINE_GAP   = 2.0f;    // between the lines of a button's words
-constexpr float LIP        = 2.0f;    // a button's bottom rows, darker
 
 constexpr uint32_t PANEL       = 0xFF000000u;   // behind the panel: black, like the sides of a game
 constexpr uint32_t AFTER_SHADE = 0x99000000u;   // a picture after the cursor, darker
-
-constexpr uint32_t MAX_LINES = 4;     // of a button's words
-constexpr size_t   LINE_MAX_BYTES = 48;
 
 // The pictures' sizes.
 struct StripSize
@@ -75,12 +73,9 @@ static float strip_height(const DvrView* view, bool upright)
     return BORDER + size.big_height + BORDER + LABEL + (view->timelines ? STUB : 0.0f) + TRACK;
 }
 
-// The header: the title's line, the mode's, the recorded length's, the
-// timeline's (with two of them).
-static float header_height(const DvrView* view)
-{
-    return HEADER + 2.0f + WORDS + WORDS + (view->timelines ? WORDS : 0.0f);
-}
+// The header: the title's line, the mode's, the recorded length's.
+constexpr float HEADER_HEIGHT = HEADER + 2.0f + WORDS + WORDS;
+constexpr float LEGEND_HEIGHT = LEGEND + MOVES + HOLD * static_cast<float>(DVR_VIEW_HOLDS);
 
 static float side_column_x(float width)
 {
@@ -90,12 +85,7 @@ static float side_column_x(float width)
 // Upright: what the panel takes under the game.
 static float panel_height(const DvrView* view)
 {
-    float height = GAP + header_height(view) + GAP + strip_height(view, true) + GAP + STEP + TOUCH_UI_GAP + MAIN + GAP + EXIT + MARGIN;
-    if (view->timelines)
-    {
-        height += SWITCH + TOUCH_UI_GAP;
-    }
-    return height;
+    return GAP + HEADER_HEIGHT + GAP + strip_height(view, true) + GAP + LEGEND_HEIGHT + MARGIN;
 }
 
 void dvr_view_phone_areas(const DvrView* view, float width, float height, float game_aspect, DvrPhoneAreas* areas)
@@ -125,8 +115,9 @@ static void draw_right(const TouchUi* ui, float right, float y, const char* text
     touch_ui_text(ui, std::floor(right - width), y, text, color, TouchText::normal);
 }
 
-// The title chip and what it does, the cursor's time at the right; then a
-// line each: the mode, the recorded length, the timeline.
+// The title chip and what it does, the cursor's time at the right; the mode;
+// the recorded length. CURRENT / PREVIOUS is at the right of the mode, or of
+// the length when the mode is too long for that.
 static void draw_header(const TouchUi* ui, const DvrView* view, const DvrViewText* text, float x, float y, float width)
 {
     const RetroUiPalette* palette = &ui->palette;
@@ -139,10 +130,13 @@ static void draw_header(const TouchUi* ui, const DvrView* view, const DvrViewTex
     draw_right(ui, x + width, text_y, text->readout, palette->text_highlight);
     y += HEADER + 2.0f;
     touch_ui_text(ui, x, y, text->mode, palette->text, TouchText::normal);
+    uint32_t lane_color = retro_ui_color_between(palette->highlight, palette->text);
+    float mode_width = touch_ui_text_width(ui, text->mode, TouchText::normal);
+    float lane_width = touch_ui_text_width(ui, text->timeline, TouchText::normal);
+    bool beside_mode = mode_width + WORD_GAP + lane_width <= width;
+    draw_right(ui, x + width, beside_mode ? y : y + WORDS, text->timeline, lane_color);
     y += WORDS;
     touch_ui_text(ui, x, y, text->recorded, palette->text_disabled, TouchText::normal);
-    y += WORDS;
-    touch_ui_text(ui, x, y, text->timeline, retro_ui_color_between(palette->highlight, palette->text), TouchText::normal);
 }
 
 // Where the other timeline leaves the track (`fork`): a stub and its tag;
@@ -259,129 +253,114 @@ static void draw_strip(const TouchUi* ui, const DvrView* view, const DvrViewText
     }
 }
 
-// `label` broken at spaces into at most MAX_LINES lines no wider than
-// `width` (a longer word is its own line).
-static uint32_t wrap_label(const TouchUi* ui, const char* label, float width, char lines[MAX_LINES][LINE_MAX_BYTES])
-{
-    for (uint32_t i = 0; i < MAX_LINES; i++)
-    {
-        lines[i][0] = '\0';
-    }
-    uint32_t count = 0;
-    const char* word = label;
-    while (*word != '\0')
-    {
-        size_t length = std::strcspn(word, " ");
-        char joined[LINE_MAX_BYTES] = {};
-        std::snprintf(joined, sizeof(joined), "%s%s%.*s", lines[count], lines[count][0] != '\0' ? " " : "",
-                      static_cast<int>(length), word);
-        if (lines[count][0] != '\0' && touch_ui_text_width(ui, joined, TouchText::normal) > width && count + 1 < MAX_LINES)
-        {
-            count++;
-            std::snprintf(lines[count], LINE_MAX_BYTES, "%.*s", static_cast<int>(length), word);
-        }
-        else
-        {
-            std::snprintf(lines[count], LINE_MAX_BYTES, "%s", joined);
-        }
-        word += length;
-        word += std::strspn(word, " ");
-    }
-    return count + 1;
-}
-
-// A button of the panel: its words over as many lines as they need. One that
-// is held fills from the left meanwhile (`fill` 0..1). True when tapped;
-// *held while a finger is on it.
-static bool panel_button(const TouchUi* ui, const char* id, float x, float y, float width, float height, const char* label,
-                         bool lit, float fill, bool* held)
+// A key and what it does, on one line.
+static void draw_line(const TouchUi* ui, const DvrViewHint* hint, float x, float y, bool lit)
 {
     const RetroUiPalette* palette = &ui->palette;
-    bool tapped = touch_ui_area(ui, id, x, y, width, height, held, TouchNav::taps_only);   // keys and pads: the frontend's
-    uint32_t face = lit ? palette->highlight : palette->button_face;
-    float shift = *held ? LIP : 0.0f;   // pushed in: the face down over the lip
-    touch_ui_rect(ui, x, y + shift, width, height - shift, retro_ui_color_darker(face));
-    touch_ui_rect(ui, x, y + shift, width, height - LIP, face);
-    if (fill > 0.0f)
+    if (hint->key[0] != '\0')
     {
-        float part = std::floor(width * (fill > 1.0f ? 1.0f : fill));
-        touch_ui_rect(ui, x, y + shift, part, height - LIP, palette->highlight);
+        uint32_t key_color = lit ? palette->text_highlight : retro_ui_color_between(palette->highlight, palette->text);
+        x += touch_ui_text(ui, x, y, hint->key, key_color, TouchText::normal) + KEY_GAP;
     }
-    char lines[MAX_LINES][LINE_MAX_BYTES] = {};
-    uint32_t count = wrap_label(ui, label, width - 8.0f, lines);
-    float widest = 0.0f;
-    for (uint32_t i = 0; i < count; i++)
-    {
-        float wide = touch_ui_text_width(ui, lines[i], TouchText::normal);
-        widest = wide > widest ? wide : widest;
-    }
-    float line = touch_ui_text_height(ui, TouchText::normal) + LINE_GAP;
-    if (widest > width - 8.0f || line * static_cast<float>(count) > height - LIP)
-    {
-        count = wrap_label(ui, label, width - 2.0f, lines);   // a key's name and the words: closer to the edges
-    }
-    float text_y = std::floor(y + shift + (height - LIP - line * static_cast<float>(count) + LINE_GAP) * 0.5f);
-    uint32_t color = lit || fill > 0.0f ? palette->text_highlight : palette->button_text;
-    for (uint32_t i = 0; i < count; i++)
-    {
-        float wide = touch_ui_text_width(ui, lines[i], TouchText::normal);
-        touch_ui_text(ui, std::floor(x + (width - wide) * 0.5f), text_y + line * static_cast<float>(i), lines[i], color,
-                      TouchText::normal);
-    }
-    return tapped;
+    touch_ui_text(ui, x, y, hint->label, lit ? palette->text_highlight : palette->text, TouchText::normal);
 }
 
-// A way out: held, not tapped.
-static void hold_button(const TouchUi* ui, const char* id, float x, float y, float width, float height, const char* label,
-                        float fill, DvrViewAction action, DvrViewInput* input)
+static void draw_rule(const TouchUi* ui, float x, float y, float width)
 {
-    bool held = false;
-    panel_button(ui, id, x, y, width, height, label, false, fill, &held);
-    if (held)
+    touch_ui_rect(ui, x, y, width, 1.0f, ui->palette.panel_dark);
+}
+
+// The moves by touch: arrows and steps share a line, SWITCH has its own.
+static void draw_touch_moves(const TouchUi* ui, const DvrView* view, float x, float y, float width, DvrViewInput* input)
+{
+    uint32_t steps = 0;
+    for (uint32_t i = 0; i < view->legend_move_count; i++)
     {
-        input->held = action;
+        steps += view->legend_moves[i].action == DvrViewAction::switch_timeline ? 0 : 1;
+    }
+    float each = steps > 0 ? std::floor(width / static_cast<float>(steps)) : width;
+    float step_x = x;
+    for (uint32_t i = 0; i < view->legend_move_count; i++)
+    {
+        const DvrViewHint* hint = &view->legend_moves[i];
+        bool switches = hint->action == DvrViewAction::switch_timeline;
+        float line_x = switches ? x : step_x;
+        float line_y = switches ? y + STEPS : y;
+        float line_width = switches ? width : each;
+        float line_height = switches ? SWITCH : STEPS;
+        char id[32] = {};
+        std::snprintf(id, sizeof(id), "##dvr_move%u", i);
+        bool held = false;
+        if (touch_ui_area(ui, id, line_x, line_y, line_width, line_height, &held, TouchNav::taps_only))
+        {
+            input->action = hint->action;
+        }
+        if (switches)
+        {
+            draw_rule(ui, x, line_y, width);
+        }
+        float wide = touch_ui_text_width(ui, hint->label, TouchText::normal);
+        touch_ui_text(ui, std::floor(line_x + (line_width - wide) * 0.5f),
+                      touch_ui_centered_text_y(ui, line_y, line_height, TouchText::normal), hint->label,
+                      held ? ui->palette.text_highlight : ui->palette.text, TouchText::normal);
+        step_x += switches ? 0.0f : each;
     }
 }
 
-// The buttons from `y` down, RESUME GAME ending at `bottom`.
-static void draw_buttons(const TouchUi* ui, const DvrView* view, const DvrViewText* text, float x, float y, float width,
-                         float bottom, DvrViewInput* input)
+// The LEGEND, its last line ending at `bottom`: the label, the moves, the
+// three holds. A finger works on the same lines; keys and pads are the
+// frontend's.
+static void draw_legend(const TouchUi* ui, const DvrView* view, const DvrViewText* text, float x, float width, float bottom,
+                        DvrViewInput* input)
 {
-    bool held = false;
-    if (view->timelines)
+    const RetroUiPalette* palette = &ui->palette;
+    float holds_y = bottom - HOLD * static_cast<float>(DVR_VIEW_HOLDS);
+    float moves = view->legend_touch ? MOVES : MOVE * static_cast<float>(view->legend_move_count) + 4.0f;
+    if (view->legend_touch && view->legend_move_count > 0 &&
+        view->legend_moves[view->legend_move_count - 1].action != DvrViewAction::switch_timeline)
     {
-        if (panel_button(ui, "##dvr_switch", x, y, width, SWITCH, text->switch_timeline, false, 0.0f, &held))
+        moves = STEPS;   // no PREVIOUS to switch to
+    }
+    float y = holds_y - moves - LEGEND;
+    touch_ui_text(ui, x, y, text->legend, palette->text_disabled, TouchText::normal);
+    touch_ui_rect(ui, x, y + LEGEND - 2.0f, width, 1.0f, palette->panel_light);
+    y += LEGEND;
+    if (view->legend_touch)
+    {
+        draw_touch_moves(ui, view, x, y, width, input);
+    }
+    else
+    {
+        for (uint32_t i = 0; i < view->legend_move_count; i++)
         {
-            input->action = DvrViewAction::switch_timeline;
+            draw_line(ui, &view->legend_moves[i], x, y + 2.0f + MOVE * static_cast<float>(i), false);
         }
-        y += SWITCH + TOUCH_UI_GAP;
     }
-    // Moving: the thumbs reach the ends.
-    const char* labels[4] = {PIXEL_FONT_UTF8_ARROW_LEFT, text->jump_back, text->jump_forward, PIXEL_FONT_UTF8_ARROW_RIGHT};
-    const char* ids[4] = {"##dvr_back", "##dvr_jump_back", "##dvr_jump_forward", "##dvr_forward"};
-    const DvrViewAction actions[4] = {DvrViewAction::back, DvrViewAction::jump_back, DvrViewAction::jump_forward,
-                                      DvrViewAction::forward};
-    float each = std::floor((width - 3.0f * TOUCH_UI_GAP) / 4.0f);
-    for (uint32_t i = 0; i < 4; i++)
+    static const char* const IDS[DVR_VIEW_HOLDS] = {"##dvr_hold_watch", "##dvr_hold_fork", "##dvr_hold_resume"};
+    for (uint32_t i = 0; i < DVR_VIEW_HOLDS; i++)
     {
-        float left = x + static_cast<float>(i) * (each + TOUCH_UI_GAP);
-        float wide = i == 3 ? x + width - left : each;
-        if (panel_button(ui, ids[i], left, y, wide, STEP, labels[i], false, 0.0f, &held))
+        const DvrViewHint* hint = &view->legend_holds[i];
+        float line_y = holds_y + HOLD * static_cast<float>(i);
+        // PAUSE is pressed, so it's another area: letting go of the finger
+        // that held WATCH REPLAY isn't a press of PAUSE.
+        bool held = false;
+        bool tapped = touch_ui_area(ui, hint->hold ? IDS[i] : "##dvr_pause", x, line_y, width, HOLD, &held, TouchNav::taps_only);
+        if (hint->hold && held)
         {
-            input->action = actions[i];
+            input->held = hint->action;
         }
+        else if (!hint->hold && tapped)
+        {
+            input->action = hint->action;
+        }
+        draw_rule(ui, x, line_y, width);
+        float fill = hint->fill > 1.0f ? 1.0f : hint->fill;
+        if (fill > 0.0f)
+        {
+            touch_ui_rect(ui, x, line_y, std::floor(width * fill), HOLD, palette->highlight);
+        }
+        draw_line(ui, hint, x + INSET, touch_ui_centered_text_y(ui, line_y, HOLD, TouchText::normal), fill > 0.0f);
     }
-    y += STEP + TOUCH_UI_GAP;
-    // Acting.
-    float half = std::floor((width - TOUCH_UI_GAP) / 2.0f);
-    hold_button(ui, "##dvr_fork", x, y, half, MAIN, text->hold_fork, view->fork_fill, DvrViewAction::fork_here, input);
-    if (panel_button(ui, "##dvr_watch", x + half + TOUCH_UI_GAP, y, width - half - TOUCH_UI_GAP, MAIN, text->watch, view->playing,
-                     0.0f, &held))
-    {
-        input->action = DvrViewAction::watch;
-    }
-    hold_button(ui, "##dvr_resume", x, bottom - EXIT, width, EXIT, text->hold_resume, view->resume_fill,
-                DvrViewAction::resume_game, input);
 }
 
 void dvr_view_draw_phone(const DvrView* view, RetroUiFont* pixel_font, int32_t scale, const DvrViewText* text,
@@ -411,21 +390,20 @@ void dvr_view_draw_phone(const DvrView* view, RetroUiFont* pixel_font, int32_t s
         float inner = width - 2.0f * MARGIN;
         float y = top + GAP;
         draw_header(&ui, view, text, x, y, inner);
-        y += header_height(view) + GAP;
+        y += HEADER_HEIGHT + GAP;
         draw_strip(&ui, view, text, true, x, y, inner, input);
-        y += strip_height(view, true) + GAP;
-        draw_buttons(&ui, view, text, x, y, inner, height - MARGIN, input);
+        draw_legend(&ui, view, text, x, inner, height - MARGIN, input);
     }
     else
     {
-        // The strip under the game, the buttons' column at the right.
+        // The strip under the game, the words and the LEGEND at the right.
         float left = areas->game_width;
         touch_ui_rect(&ui, 0.0f, areas->game_height, left, height - areas->game_height, PANEL);
         draw_strip(&ui, view, text, false, MARGIN, areas->game_height + GAP, left - 2.0f * MARGIN, input);
         float column = side_column_x(width);
         touch_ui_rect(&ui, left, 0.0f, width - left, height, PANEL);
         draw_header(&ui, view, text, column, MARGIN, SIDE);
-        draw_buttons(&ui, view, text, column, MARGIN + header_height(view) + GAP, SIDE, height - MARGIN, input);
+        draw_legend(&ui, view, text, column, SIDE, height - MARGIN, input);
     }
     touch_ui_end_screen();
 }

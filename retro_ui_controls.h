@@ -491,6 +491,7 @@ enum class RetroUiKey
 // `key` went down this frame. `repeat`: also true again while it's held, at
 // the keyboard's repeat rate (as a text field repeats a held key).
 bool retro_ui_key_pressed(RetroUiKey key, bool repeat);
+bool retro_ui_key_down(RetroUiKey key);   // held now
 
 // Ctrl (Cmd on macOS) / Shift held now: a click that adds to what's picked
 // in a list, or picks a range.

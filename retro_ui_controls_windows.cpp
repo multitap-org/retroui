@@ -830,6 +830,12 @@ static ImGuiKey imgui_key(RetroUiKey key)
     return ImGuiKey_None;
 }
 
+bool retro_ui_key_down(RetroUiKey key)
+{
+    ImGuiKey imgui = imgui_key(key);
+    return imgui != ImGuiKey_None && ImGui::IsKeyDown(imgui);
+}
+
 bool retro_ui_key_pressed(RetroUiKey key, bool repeat)
 {
     ImGuiKey imgui = imgui_key(key);
