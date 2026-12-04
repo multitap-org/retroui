@@ -386,28 +386,13 @@ void retro_ui_end_tab();         // only when retro_ui_begin_tab was true
 // retro_ui_end_scroll_area() either way.
 bool retro_ui_begin_scroll_area(const char* id, float width, float height);
 void retro_ui_end_scroll_area();
-// The same for one part of a window: the arrows stay in it, the window moves
-// the focus in and out (retro_ui_take_arrow, retro_ui_focus_finger_area).
-// A finger dragging up or down scrolls it: its sliders only follow one that
-// went sideways first, and what was pressed lets go.
+// The same for one part of a window that a finger scrolls: dragging up or down
+// scrolls it, its sliders only follow one that went sideways first, and what
+// was pressed lets go. The d-pad crosses its edges as a scroll area's.
 bool retro_ui_begin_finger_area(const char* id, float width, float height);
 void retro_ui_end_finger_area();
-// The next finger area takes the keys' focus: where it was in it, else its first item.
-void retro_ui_focus_finger_area();
-void retro_ui_focus_finger_area_first();   // ... its first item
-// The last finger area has it.
-bool retro_ui_finger_area_focused();
-
-// The window being drawn has the keys, with nothing taken and no list open
-// over it, and this arrow went down; then the toolkit's own move is dropped.
-enum class RetroUiMove
-{
-    up,
-    down,
-    left,
-    right,
-};
-bool retro_ui_take_arrow(RetroUiMove arrow);
+// The next finger area takes the keys' focus, on its first item.
+void retro_ui_focus_finger_area_first();
 // The same with the field color behind it (no edge, no padding): a block of
 // rows set apart from the rest of the window (the running core's options).
 // Ended by retro_ui_end_scroll_area() too.

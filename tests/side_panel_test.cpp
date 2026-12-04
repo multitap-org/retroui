@@ -67,6 +67,15 @@ static void test_moves()
     check_move(side_panel_move(spots, count, 0, 0, Move::down), 10, "no focus yet: the list's first");
     check_move(side_panel_move(spots, count, 0, 0, Move::none), 0, "no arrow");
     check_move(side_panel_move(spots, 0, 5, 0, Move::down), 0, "nothing drawn");
+    // Two tabs side by side (the phone HOME's RESUME | RESTART): neighbours first, then the list.
+    const SidePanelSpot pair[] = {
+        {1, true, true, 0.0f, 0.0f, 40.0f, 20.0f}, {2, true, false, 44.0f, 0.0f, 40.0f, 20.0f},
+        {10, false, false, 100.0f, 0.0f, 100.0f, 20.0f},
+    };
+    check_move(side_panel_move(pair, 3, 1, 0, Move::right), 2, "tabs on a row: right to the neighbour");
+    check_move(side_panel_move(pair, 3, 2, 0, Move::right), 10, "then the list");
+    check_move(side_panel_move(pair, 3, 2, 0, Move::left), 1, "left to the neighbour");
+    check_move(side_panel_move(pair, 3, 1, 0, Move::left), 0, "left at the first: stays");
 }
 
 int main()
