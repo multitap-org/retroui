@@ -173,6 +173,10 @@ float retro_ui_ease_out(uint64_t now_ms, uint64_t started_ms, uint64_t duration_
 // window needs 360 x 640 instead (3 on a 1080 x 2340 phone, either way up).
 int32_t retro_ui_scale_for_window(float window_width, float window_height);
 
+// UI SIZE: the automatic scale (retro_ui_scale_for_window) moved by `offset`
+// whole steps, never below 1 (offset -1 on a 640 x 360 window stays 1).
+int32_t retro_ui_scale_with_offset(int32_t automatic, int32_t offset);
+
 // The window changed size (a phone turned on its side): every window that's
 // up goes back to the middle. Most windows are centered only when they
 // appear, so after a turn they'd keep the old middle, half off the screen.

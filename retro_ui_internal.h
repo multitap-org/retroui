@@ -25,6 +25,14 @@ void retro_ui_internal_use_linear_sampler();
 void retro_ui_internal_draw_bevel(ImVec2 position, ImVec2 size, float block, uint32_t light, uint32_t dark, bool sides);
 void retro_ui_internal_draw_window_shadow(float block);
 
+// retro_ui_frame_end.cpp: Each window's own scale. retro_ui_window_begin
+// keeps the block it was given in the window's storage; the passes after the
+// windows (scroll bars, text shadows) draw each window at its own, so a window
+// drawn smaller than the rest (piccolo's DEBUG at 1x) gets them at its size.
+struct ImGuiWindow;
+void retro_ui_internal_keep_window_scale(int32_t scale);                      // the window being drawn
+float retro_ui_internal_window_block(const ImGuiWindow* window, int32_t fallback);   // its root's, else fallback
+
 // retro_ui_palette.cpp: The palette as ImGui's colors
 void retro_ui_internal_push_theme_colors();
 

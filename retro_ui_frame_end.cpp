@@ -11,6 +11,47 @@
 
 #include "retro_ui_internal.h"
 
+// --- Each window's scale ----------------------------------------------------
+
+// The key in a window's StateStorage (ImGui's per-window store of ints).
+static ImGuiID window_scale_key()
+{
+    static ImGuiID key = ImHashStr("retro_ui_window_scale");
+    return key;
+}
+
+void retro_ui_internal_keep_window_scale(int32_t scale)
+{
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    if (window != nullptr)
+    {
+        window->StateStorage.SetInt(window_scale_key(), scale < 1 ? 1 : scale);
+    }
+}
+
+// A child or a list inside a window takes the window's (its root's); a window
+// retroui didn't begin (a popup, ImGui's own) takes the fallback.
+float retro_ui_internal_window_block(const ImGuiWindow* window, int32_t fallback)
+{
+    const ImGuiWindow* root = window->RootWindow != nullptr ? window->RootWindow : window;
+    int32_t scale = root->StateStorage.GetInt(window_scale_key(), fallback);
+    return static_cast<float>(scale < 1 ? 1 : scale);
+}
+
+// The block a draw list was drawn at: its window's (one draw list per window).
+static float draw_list_block(const ImDrawList* list, int32_t fallback)
+{
+    ImGuiContext* context = GImGui;
+    for (int i = 0; context != nullptr && i < context->Windows.Size; i++)
+    {
+        if (context->Windows[i]->DrawList == list)
+        {
+            return retro_ui_internal_window_block(context->Windows[i], fallback);
+        }
+    }
+    return static_cast<float>(fallback < 1 ? 1 : fallback);
+}
+
 // --- Scroll bars ------------------------------------------------------------
 
 // One window's vertical scroll bar drawn over ImGui's: a track in the field
@@ -83,13 +124,12 @@ static void draw_scrollbar(ImGuiWindow* window, float block)
 void retro_ui_scrollbars(int32_t scale)
 {
     ImGuiContext& context = *GImGui;
-    float block = static_cast<float>(scale);
     for (int i = 0; i < context.Windows.Size; i++)
     {
         ImGuiWindow* window = context.Windows[i];
         if (window->Active && !window->Hidden && !window->Collapsed && window->ScrollbarY)
         {
-            draw_scrollbar(window, block);
+            draw_scrollbar(window, retro_ui_internal_window_block(window, scale));
         }
     }
 }
@@ -205,7 +245,6 @@ void retro_ui_text_shadows(ImDrawData* draw_data, int32_t scale)
     }
     ImFontAtlas* atlas = ImGui::GetIO().Fonts;
     ImVec2 white = atlas->TexUvWhitePixel;
-    float offset = static_cast<float>(scale);
     ImU32 shadow = retro_ui_color_imgui(retro_ui_palette()->text_shadow);
     // The new index list of each draw list, swapped with its own: kept from
     // frame to frame (with what it swaps in), so once the buffers are big
@@ -214,6 +253,7 @@ void retro_ui_text_shadows(ImDrawData* draw_data, int32_t scale)
     for (int l = 0; l < draw_data->CmdLists.Size; l++)
     {
         ImDrawList* list = draw_data->CmdLists[l];
+        float offset = draw_list_block(list, scale);   // the shadow one retro pixel away, at the window's size
         indices.resize(0);
         indices.reserve(list->IdxBuffer.Size * 2);
         for (int c = 0; c < list->CmdBuffer.Size; c++)

@@ -1,4 +1,5 @@
 // retro_ui_scale_for_window: the block for a window, either way up.
+// retro_ui_scale_with_offset: UI SIZE's steps, never below 1.
 // touch_ui_phone_window_size: the phone window holds 2 retro pixels per window pixel.
 
 #include <cstdint>
@@ -16,6 +17,17 @@ static void check_scale(float width, float height, int32_t expected, const char*
     {
         std::printf("FAILED: %s: %.0f x %.0f gave %d, expected %d\n", what, static_cast<double>(width),
                     static_cast<double>(height), scale, expected);
+        g_failures++;
+    }
+}
+
+static void check_offset(int32_t automatic, int32_t offset, int32_t expected, const char* what)
+{
+    int32_t scale = retro_ui_scale_with_offset(automatic, offset);
+    if (scale != expected)
+    {
+        std::printf("FAILED: %s: %d %+d gave %d, expected %d\n", what, static_cast<int>(automatic),
+                    static_cast<int>(offset), static_cast<int>(scale), static_cast<int>(expected));
         g_failures++;
     }
 }
@@ -49,6 +61,13 @@ int main()
     check_scale(1080.0f, 2340.0f, 3, "phone upright");
     // A wide window that's short: the height decides.
     check_scale(2560.0f, 720.0f, 2, "wide and short");
+    // UI SIZE: AUTO, then -1, +1, +2 from it.
+    check_offset(3, 0, 3, "AUTO");
+    check_offset(3, -1, 2, "-1");
+    check_offset(3, 1, 4, "+1");
+    check_offset(3, 2, 5, "+2");
+    check_offset(1, -1, 1, "-1 at 1 stays 1");
+    check_offset(2, -5, 1, "far below 1 is 1");
     if (g_failures != 0)
     {
         return 1;

@@ -223,6 +223,7 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         ImGui::SetNextWindowFocus();
     }
     bool visible = ImGui::Begin(title, nullptr, flags);
+    retro_ui_internal_keep_window_scale(scale);   // its scroll bar and text shadows at its own size
     if (modal)
     {
         ImGui::PopStyleVar();

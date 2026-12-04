@@ -36,6 +36,12 @@ int32_t retro_ui_scale_for_window(float window_width, float window_height)
     return scale < 1 ? 1 : scale;
 }
 
+int32_t retro_ui_scale_with_offset(int32_t automatic, int32_t offset)
+{
+    int32_t scale = automatic + offset;
+    return scale < 1 ? 1 : scale;
+}
+
 void retro_ui_set_page_mode(bool on)
 {
     g_page_mode = on;
