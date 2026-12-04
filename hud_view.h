@@ -43,6 +43,8 @@ constexpr float    HUD_VIEW_CARD_WIDTH = 132.0f;   // retro pixels, every card
 constexpr float    HUD_VIEW_MARGIN = 6.0f;         // from the area's sides
 constexpr float    HUD_VIEW_GAP = 3.0f;            // between cards, between icons
 constexpr float    HUD_VIEW_ICON = 13.0f;          // an icon chip's height (and width without a label)
+constexpr uint32_t HUD_VIEW_MAX_STEPS = 20;        // a card's row of steps
+constexpr uint32_t HUD_VIEW_MAX_STEP_LABELS = 6;   // steps that may hold a label
 
 enum class HudIcon
 {
@@ -57,6 +59,11 @@ enum class HudIcon
 // A notification card: a title line (a chip, a title, a corner note such as a
 // countdown) and an optional second line "before [key] after" (a key chip in
 // the middle when `key` isn't empty). Texts are copied in (UTF-8, cut to fit).
+//
+// Or, as the second line, a row of steps (piccolo's VOLUME and ZOOM, the
+// level widgets): `steps` boxes across the card, the first `steps_lit` lit
+// (a level), or the one at `step_marked` lit (a choice); a box with a label
+// shows it (ZOOM: -1 AUTO +1 +2).
 struct HudCard
 {
     char     chip[16] = {};      // the title chip ("PORT 1"); empty: no chip
@@ -67,6 +74,10 @@ struct HudCard
     char     after[24] = {};
     float    key_fill = 0.0f;    // 0..1 of the key chip lit (a button being held)
     float    bar = -1.0f;        // 0..1: a countdown bar along the bottom; < 0: none
+    uint32_t steps = 0;          // a row of steps as the second line (<= HUD_VIEW_MAX_STEPS); 0: none
+    uint32_t steps_lit = 0;      // the first ones lit: a level
+    int32_t  step_marked = -1;   // this one lit: a choice (-1: none)
+    char     step_labels[HUD_VIEW_MAX_STEP_LABELS][8] = {};   // the first steps' labels; empty: a plain box
     float    alpha = 1.0f;       // the widget fades its card out with this
     uint64_t since_ms = 0;       // when it appeared: it slides in, and orders the stack
 };

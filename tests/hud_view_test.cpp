@@ -134,6 +134,13 @@ int main()
     hud_view_add_icon(stack, HudIcon::pause, "ABCDE\xC3\xA9");
     check(std::strcmp(stack->icons[1].label, "ABCDE\xC3\xA9") == 0, "a label that fits is kept whole");
 
+    // A row of steps is the card's second line (VOLUME, ZOOM).
+    HudCard level = {};
+    std::snprintf(level.title, sizeof(level.title), "%s", "VOLUME");
+    check(hud_view_card_height(&level) < hud_view_card_height(&first), "a title alone: one line");
+    level.steps = 10;
+    level.steps_lit = 8;
+    check(hud_view_card_height(&level) == hud_view_card_height(&first), "steps: two lines");
     delete stack;
     if (g_failures == 0)
     {

@@ -53,7 +53,7 @@ static float text_width(const char* text)
 
 static bool has_second_line(const HudCard* card)
 {
-    return card->before[0] != '\0' || card->key[0] != '\0' || card->after[0] != '\0';
+    return card->before[0] != '\0' || card->key[0] != '\0' || card->after[0] != '\0' || card->steps > 0;
 }
 
 void hud_view_clear(HudStack* stack)
@@ -279,6 +279,29 @@ static void draw_icons(const HudStack* stack, const HudArea* area, float block)
     }
 }
 
+// The row of steps: boxes as tall as the key chip, a retro pixel apart,
+// lit in the highlight color; a label centred in its box.
+static void draw_steps(const HudCard* card, float x, float y, float width, float block, float fade)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    uint32_t steps = card->steps > HUD_VIEW_MAX_STEPS ? HUD_VIEW_MAX_STEPS : card->steps;
+    float box = std::floor((width / block - static_cast<float>(steps - 1)) / static_cast<float>(steps));
+    for (uint32_t i = 0; i < steps; i++)
+    {
+        bool lit = i < card->steps_lit || static_cast<int32_t>(i) == card->step_marked;
+        float box_x = x + static_cast<float>(i) * (box + 1.0f) * block;
+        uint32_t face = retro_ui_color_with_alpha(lit ? palette->highlight : palette->field_face, fade);
+        retro_ui_layer_rect(box_x, y, box * block, (KEY - CHIP_LIP) * block, face);
+        retro_ui_layer_rect(box_x, y + (KEY - CHIP_LIP) * block, box * block, CHIP_LIP * block, retro_ui_color_darker(face));
+        const char* label = i < HUD_VIEW_MAX_STEP_LABELS ? card->step_labels[i] : "";
+        if (label[0] != '\0')
+        {
+            float label_x = box_x + std::floor((box - text_width(label)) * 0.5f) * block;
+            retro_ui_layer_text(label_x, y, label, retro_ui_color_with_alpha(lit ? palette->text_highlight : palette->text_disabled, fade));
+        }
+    }
+}
+
 static void draw_card(const HudCard* card, HudRect rect, float block, uint64_t now_ms)
 {
     const RetroUiPalette* palette = retro_ui_palette();
@@ -348,6 +371,12 @@ static void draw_card(const HudCard* card, HudRect rect, float block, uint64_t n
             retro_ui_layer_text(second_x, second_y + block, card->after, retro_ui_color_with_alpha(palette->text, fade));
         }
         retro_ui_layer_unclip();
+    }
+
+    if (card->steps > 0)
+    {
+        draw_steps(card, x + PAD_LEFT * block, chip_y + SECOND_LINE * block, width - (PAD_LEFT + PAD_RIGHT) * block, block,
+                   fade);
     }
 
     if (card->bar >= 0.0f)
