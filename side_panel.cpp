@@ -650,12 +650,18 @@ bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame,
         // the focus moves.
         bool key = ImGui::IsKeyDown(ImGuiKey_Space) || ImGui::IsKeyDown(ImGuiKey_Enter) ||
                    ImGui::IsKeyDown(ImGuiKey_KeypadEnter);
-        if (tapped && key && focused)
+        // ...or, where it asks for it, a finger or the mouse kept down on it.
+        bool pointer = item->hold_pointer && held && !key;
+        if (!held && panel->hold_spent == item_id)
+        {
+            panel->hold_spent = 0;
+        }
+        if ((tapped && key && focused) || (pointer && panel->hold_id != item_id && panel->hold_spent != item_id))
         {
             panel->hold_id = item_id;
             panel->hold_since_ms = frame->now_ms;
         }
-        else if (panel->hold_id == item_id && (!key || !focused))
+        else if (panel->hold_id == item_id && !(key && focused) && !pointer)
         {
             panel->hold_id = 0;
         }
@@ -666,6 +672,7 @@ bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame,
             {
                 frame->held = true;
                 panel->hold_id = 0;   // once a hold
+                panel->hold_spent = pointer ? item_id : 0;
             }
             else if (elapsed >= HOLD_SHOWN_AFTER_MS)
             {

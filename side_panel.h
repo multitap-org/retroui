@@ -127,6 +127,7 @@ struct SidePanel
     int32_t   slide = 0;             // ... this frame: -1 / +1
     uint32_t  hold_id = 0;           // the item held down with A / Enter (SidePanelItem::hold_ms), 0: none
     uint64_t  hold_since_ms = 0;
+    uint32_t  hold_spent = 0;        // a finger's hold fired on this item: not again until it's lifted
     bool      focus_first = false;   // the next item drawn with `focus_now` takes the focus (opening, a page change)
 };
 
@@ -210,6 +211,7 @@ struct SidePanelItem
     bool        focus_now = false;   // takes the focus when the panel asks (side_panel_open / _page)
     bool        open_tab = false;    // in the strip: the open one (LEFT comes here)
     uint32_t    hold_ms = 0;         // held this long with A / Enter: side_panel_last_held (0: no hold)
+    bool        hold_pointer = false;   // ...and with a finger or the mouse (CLOSE GAME, HARD RESET: a tap does nothing)
     uint32_t    face = 0;            // 0: the style's; else this face color (an unreadable slot)
 };
 
