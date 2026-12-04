@@ -68,7 +68,7 @@ struct HudCard
 {
     char     chip[16] = {};      // the title chip ("PORT 1"); empty: no chip
     char     title[48] = {};     // after it ("SN30 PRO")
-    char     corner[8] = {};     // right of the title line ("5")
+    char     corner[16] = {};    // right of the title line ("5", "SILENCIO")
     char     before[48] = {};    // the second line; all three empty: one line only
     char     key[16] = {};
     char     after[24] = {};
