@@ -195,6 +195,11 @@ RetroUiClick retro_ui_list_item_click(uint32_t index, const char* label, bool se
 // `dim`: both greyed out (the item can still be picked). True when clicked
 // or activated, selected or not.
 bool retro_ui_list_item_detail(uint32_t index, const char* label, bool selected, const char* detail, bool dim);
+// The same `height` window pixels tall (a phone's or a TV's list: a finger's
+// size, read from the couch), its label and `detail` (nullptr: none) in the
+// row's middle.
+bool retro_ui_list_item_tall(uint32_t index, const char* label, bool selected, const char* detail, bool dim,
+                             float height);
 
 // The height of a list (retro_ui_begin_list) for `rows` rows of controls,
 // its padding included.

@@ -91,6 +91,37 @@ bool retro_ui_list_item_detail(uint32_t index, const char* label, bool selected,
     return clicked;
 }
 
+bool retro_ui_list_item_tall(uint32_t index, const char* label, bool selected, const char* detail, bool dim,
+                             float height)
+{
+    ImGui::PushID(static_cast<int>(index));
+    if (dim)
+    {
+        ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+    }
+    char imgui_label[512] = {};
+    shown_row_label(label, "item", imgui_label, sizeof(imgui_label));
+    ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.0f, 0.5f));
+    bool clicked = ImGui::Selectable(imgui_label, selected, 0, ImVec2(0.0f, height));
+    ImGui::PopStyleVar();
+    if (detail != nullptr && detail[0] != '\0')
+    {
+        // Against the row's right end, in its middle, in the label's color.
+        ImVec2 min = ImGui::GetItemRectMin();
+        ImVec2 max = ImGui::GetItemRectMax();
+        ImVec2 size = ImGui::CalcTextSize(detail);
+        float padding = ImGui::GetStyle().FramePadding.x;
+        ImVec2 at(max.x - size.x - padding, min.y + static_cast<float>(static_cast<int>((max.y - min.y - size.y) * 0.5f)));
+        ImGui::GetWindowDrawList()->AddText(at, ImGui::GetColorU32(ImGuiCol_Text), detail);
+    }
+    if (dim)
+    {
+        ImGui::PopStyleColor();
+    }
+    ImGui::PopID();
+    return clicked;
+}
+
 float retro_ui_list_height(uint32_t rows)
 {
     return ImGui::GetFrameHeightWithSpacing() * static_cast<float>(rows) + ImGui::GetStyle().WindowPadding.y * 2.0f;
