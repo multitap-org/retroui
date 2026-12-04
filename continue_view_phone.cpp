@@ -11,7 +11,7 @@
 // The phone's card, in retro pixels of the touch UI.
 constexpr float CARD_PADDING        = 6.0f;
 constexpr float CARD_GAP            = 3.0f;
-constexpr float CARD_BUTTON         = 24.0f;   // 48 dp
+constexpr float CARD_BUTTON         = CONTINUE_VIEW_PHONE_BUTTON;
 // The sideways card: the band over the picture's bottom.
 constexpr float COVER_PADDING       = 5.0f;
 constexpr float COVER_GAP           = 2.0f;
@@ -26,6 +26,16 @@ static double card_aspect(const ContinueViewCard* card)
         return static_cast<double>(card->aspect_width) / static_cast<double>(card->aspect_height);
     }
     return 4.0 / 3.0;
+}
+
+// The card's main button: whether it was pressed (held, if it must be).
+static bool first_button(const TouchUi* ui, const ContinueViewCard* card, float x, float y, float width)
+{
+    char held[64] = {};
+    const char* label = continue_view_first_label(card, held, sizeof(held));
+    bool tapped = touch_ui_button(ui, "##continue_first", x, y, width, CARD_BUTTON, label, TouchButton::primary,
+                                  TouchText::normal);
+    return continue_view_first_pressed(card, tapped);
 }
 
 // --- The phone's card -------------------------------------------------------
@@ -109,8 +119,7 @@ ContinueViewButton continue_view_draw_card(const TouchUi* ui, const ContinueView
     top += CARD_GAP;
     if (card->second_label[0] == '\0')
     {
-        if (touch_ui_button(ui, "##continue_first", text_x, top, inner, CARD_BUTTON, card->first_label,
-                            TouchButton::primary, TouchText::normal))
+        if (first_button(ui, card, text_x, top, inner))
         {
             pressed = card->first;
         }
@@ -118,8 +127,7 @@ ContinueViewButton continue_view_draw_card(const TouchUi* ui, const ContinueView
     else
     {
         float half = std::floor((inner - CARD_GAP) * 0.5f);
-        if (touch_ui_button(ui, "##continue_first", text_x, top, half, CARD_BUTTON, card->first_label,
-                            TouchButton::primary, TouchText::normal))
+        if (first_button(ui, card, text_x, top, half))
         {
             pressed = card->first;
         }
@@ -228,7 +236,7 @@ ContinueViewButton continue_view_draw_cover(const TouchUi* ui, const ContinueVie
     float second_width = button_width;
     if (two && side)
     {
-        first_y = button_y - CARD_BUTTON - COVER_GAP;   // START above RESUME
+        first_y = button_y - CARD_BUTTON - COVER_GAP;   // the first above the second
     }
     else if (two)
     {
@@ -236,8 +244,7 @@ ContinueViewButton continue_view_draw_cover(const TouchUi* ui, const ContinueVie
         second_width = first_width;
         second_x = text_x + inner - second_width;
     }
-    if (touch_ui_button(ui, "##continue_first", first_x, first_y, first_width, CARD_BUTTON, card->first_label,
-                        TouchButton::primary, TouchText::normal))
+    if (first_button(ui, card, first_x, first_y, first_width))
     {
         pressed = card->first;
     }
