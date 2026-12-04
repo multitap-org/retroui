@@ -247,7 +247,7 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     }
     retro_ui_internal_modal_page(false);
     retro_ui_internal_set_label(nullptr);
-    retro_ui_internal_help_begin(title, block, visible);
+    retro_ui_internal_help_begin(title, block, visible, window->no_help_bar);
     if (g_window_depth < WINDOW_DEPTH_MAX)
     {
         g_window_visible[g_window_depth] = visible;

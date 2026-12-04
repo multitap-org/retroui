@@ -51,7 +51,7 @@ void retro_ui_internal_set_label(const char* label);
 // rows hand it their text. `item` and `greyed_row`: true when the bar has it
 // (no tooltip).
 float retro_ui_internal_help_height(const char* imgui_title, float block);   // what the bar adds to a set size
-void  retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible);
+void  retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible, bool no_bar);
 void  retro_ui_internal_help_end();
 const char* retro_ui_internal_help_drawn();      // the last bar drawn's text (its test), "": empty
 float retro_ui_internal_help_current_height();   // the window being drawn's, 0: none

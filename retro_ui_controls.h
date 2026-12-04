@@ -319,6 +319,7 @@ struct RetroUiWindow
                                        // that need to scroll do it in their own areas)
     bool        modal     = false;     // on a page (page mode): over the dark screen, the title's row with the X
                                        // at its right (see retro_ui_modal_buttons). Elsewhere: as any window
+    bool        no_help_bar = false;   // its rows have no help: no bar, and the keys show no tooltip in its place
     bool        full_screen = false;   // a page's modal on every platform (a widget)
     float       page_left = 0.0f;      // a page: what it leaves free of the screen, window pixels
     float       page_top  = 0.0f;

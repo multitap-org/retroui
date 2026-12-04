@@ -42,6 +42,7 @@ struct HelpScope
     float       height = 0.0f;   // its bar's, 0: none this frame
     float       block = 1.0f;
     bool        found = false;   // the focused item gave its help
+    bool        no_bar = false;  // a window that asked for none
     bool        alive_before = false;   // a row: the focus was already drawn when it began
 };
 
@@ -123,6 +124,12 @@ static HelpScope* current_scope()
     return scope;
 }
 
+// Being drawn in a window that asked for no bar, with the keys: no help at all.
+static bool without_bar()
+{
+    return g_on && g_scope_count > 0 && g_scope_count <= HELP_SCOPES_MAX && g_scopes[g_scope_count - 1].no_bar;
+}
+
 // --- The window's own begin and end -------------------------------------------
 
 float retro_ui_internal_help_height(const char* imgui_title, float block)
@@ -135,7 +142,7 @@ float retro_ui_internal_help_height(const char* imgui_title, float block)
     return window != nullptr && window->has_help ? bar_height(block) : 0.0f;
 }
 
-void retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible)
+void retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible, bool no_bar)
 {
     g_scope_count++;
     if (g_scope_count > HELP_SCOPES_MAX)
@@ -144,7 +151,8 @@ void retro_ui_internal_help_begin(const char* imgui_title, float block, bool vis
     }
     HelpScope* scope = &g_scopes[g_scope_count - 1];
     *scope = HelpScope{};
-    if (!visible || !g_on)
+    scope->no_bar = no_bar;
+    if (!visible || !g_on || no_bar)
     {
         return;
     }
@@ -333,6 +341,10 @@ static void add_greyed_spot(HelpScope* scope, const ImRect& rect, ImGuiID id, co
 
 bool retro_ui_internal_help_item(const char* name, const char* text)
 {
+    if (without_bar())
+    {
+        return true;
+    }
     HelpScope* scope = current_scope();
     if (scope == nullptr || text == nullptr)
     {
