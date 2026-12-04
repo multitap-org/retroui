@@ -2,6 +2,8 @@
 
 #include "game_view.h"
 
+#include <cmath>
+
 #include "imgui.h"
 
 static void draw(ImDrawList* draw_list, const ShownImage* image)
@@ -25,4 +27,12 @@ void game_view_draw(const ShownImage* image)
 void game_view_draw_in_window(const ShownImage* image)
 {
     draw(ImGui::GetWindowDrawList(), image);
+}
+
+void game_view_draw_divider(float x, float top, float height)
+{
+    float width = ImGui::GetFontSize() > 0.0f ? std::floor(ImGui::GetFontSize() / 16.0f) : 1.0f;
+    width = width < 1.0f ? 1.0f : width;
+    float left = std::floor(x - width * 0.5f);
+    ImGui::GetBackgroundDrawList()->AddRectFilled(ImVec2(left, top), ImVec2(left + width, top + height), IM_COL32(255, 255, 255, 200));
 }
