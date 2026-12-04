@@ -279,6 +279,26 @@ bool retro_ui_slider(const char* id, float* value, float min, float max, const c
     return changed;
 }
 
+bool retro_ui_slider_steps(const char* id, float* value, float min, float max, float step, const char* text)
+{
+    float before = *value;
+    if (!retro_ui_slider(id, value, min, max, text))
+    {
+        return false;
+    }
+    if (step > 0.0f)
+    {
+        // (The keys move ImGui's slider by a part of its range.)
+        ImGuiInputSource source = ImGui::GetCurrentContext()->ActiveIdSource;
+        bool keys = source == ImGuiInputSource_Keyboard || source == ImGuiInputSource_Gamepad;
+        bool typed = ImGui::GetCurrentContext()->TempInputId != 0;
+        float moved = keys && !typed ? before + (*value > before ? step : -step) : *value;
+        *value = min + std::round((moved - min) / step) * step;
+    }
+    *value = *value < min ? min : *value > max ? max : *value;
+    return *value != before;
+}
+
 bool retro_ui_slider_int(const char* id, int32_t* value, int32_t min, int32_t max, const char* format)
 {
     ImGui::PushID(id);

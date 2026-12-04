@@ -95,6 +95,8 @@ bool retro_ui_number_field_unit(const char* id, int32_t* value, int32_t step, co
 // - and + buttons included: a field sized for what it holds (retro_ui_next_width).
 float retro_ui_number_field_width(const char* widest);
 bool retro_ui_slider(const char* id, float* value, float min, float max, const char* format);
+// ... by steps from `min`: the keys move it one step each. `text`: its value, written.
+bool retro_ui_slider_steps(const char* id, float* value, float min, float max, float step, const char* text);
 // The same for whole numbers (`format` e.g. "%d%%").
 bool retro_ui_slider_int(const char* id, int32_t* value, int32_t min, int32_t max, const char* format);
 
