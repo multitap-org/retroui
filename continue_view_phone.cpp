@@ -157,7 +157,8 @@ void continue_view_cover_picture_size(const ContinueViewCard* card, float max_wi
     *picture_height = static_cast<float>(fit_height > 1.0 ? fit_height : 1.0);
 }
 
-// The band's words, top down, `width` wide: the name (two lines at most),
+// The band's words, top down, `width` wide: the name (two lines at most, one
+// when the first button is held),
 // the core, when, the line (the band stays short);
 // their height. Nothing drawn when `draw` is false.
 static float cover_words(const TouchUi* ui, const ContinueViewCard* card, float x, float y, float width, bool draw)
@@ -165,9 +166,14 @@ static float cover_words(const TouchUi* ui, const ContinueViewCard* card, float 
     const RetroUiPalette* palette = &ui->palette;
     float line = touch_ui_text_height(ui, TouchText::normal);
     float name = touch_ui_text_wrapped_height(ui, width, card->game, TouchText::normal);
-    float name_max = 2.0f * line;
+    bool one_line = card->first_hold_seconds > 0.0f;   // the warning needs the room
+    float name_max = one_line ? line : 2.0f * line;
     name = name < name_max ? name : name_max;
-    if (draw)
+    if (draw && one_line)
+    {
+        touch_ui_text_fit(ui, x, y, width, card->game, palette->text_highlight, TouchText::normal);
+    }
+    else if (draw)
     {
         touch_ui_push_clip(ui, x, y, width, name);
         touch_ui_text_wrapped(ui, x, y, width, card->game, palette->text_highlight, TouchText::normal);
