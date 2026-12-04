@@ -74,6 +74,7 @@ add_library(retroui STATIC
     pad_layouts.cpp
     pad_editor.cpp
     snow_view.cpp
+    loading_view.cpp
 )
 target_include_directories(retroui PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(retroui PUBLIC retroui_core retroui_font imgui SDL3::SDL3 frontend_common)
@@ -225,6 +226,13 @@ if(MULTITAP_BUILD_TESTS)
     target_link_libraries(retroui_snow_view_test PRIVATE retroui)
     multitap_set_project_flags(retroui_snow_view_test)
     add_test(NAME retroui_snow_view COMMAND retroui_snow_view_test)
+
+    # The loading screen's bar: known progress in whole pixels, the sliding block.
+    add_executable(retroui_loading_view_test tests/loading_view_test.cpp)
+    target_link_libraries(retroui_loading_view_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_loading_view_test)
+    add_test(NAME retroui_loading_view COMMAND retroui_loading_view_test)
+    set_tests_properties(retroui_loading_view PROPERTIES PASS_REGULAR_EXPRESSION "loading view: all checks passed")
 
     # The phone HOME's pieces: drag to scroll, the rows, the sidebar sliding in
     # (plain numbers, then the widgets in a headless ImGui with a pretend finger).
