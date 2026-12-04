@@ -407,7 +407,13 @@ static bool begin_scroll_area(const char* id, float width, float height, uint32_
 {
     ImGui::PushStyleColor(ImGuiCol_ChildBg, retro_ui_color_vec4(background));
     bool waiting = focus_waiting();
-    bool visible = ImGui::BeginChild(id, ImVec2(width, height));
+    // NavFlattened, the one rule for the d-pad and the arrows: a scroll area is
+    // part of its window's navigation, as a list is (retro_ui_begin_list). Up
+    // from its first row reaches what is above it (a header, the SCOPE row,
+    // tabs), down from there comes back in, and the same past its last row.
+    // Without it ImGui keeps the focus on its side of the edge: SETTINGS on the
+    // X1 went down into a page and never back up.
+    bool visible = ImGui::BeginChild(id, ImVec2(width, height), ImGuiChildFlags_NavFlattened);
     if (waiting && visible)
     {
         ask_focus();
@@ -466,71 +472,19 @@ bool retro_ui_internal_finger_waits()
     return g_finger_area && ImGui::GetIO().MouseSource == ImGuiMouseSource_TouchScreen && !g_finger_sideways;
 }
 
-static bool    g_finger_takes_focus = false;
-static bool    g_finger_first = false;      // ... its first item
-static ImGuiID g_finger_asked = 0;          // asked to take it this frame, 0: its first item
-static bool    g_finger_focused = false;    // the last one, when it ended
-
-void retro_ui_focus_finger_area()
-{
-    g_finger_takes_focus = true;
-}
+static bool g_finger_takes_focus = false;
 
 void retro_ui_focus_finger_area_first()
 {
     g_finger_takes_focus = true;
-    g_finger_first = true;
 }
 
-bool retro_ui_finger_area_focused()
-{
-    return g_finger_focused;
-}
-
-static ImGuiKey arrow_key(RetroUiMove arrow)
-{
-    switch (arrow)
-    {
-    case RetroUiMove::up:    return ImGuiKey_UpArrow;
-    case RetroUiMove::down:  return ImGuiKey_DownArrow;
-    case RetroUiMove::left:  return ImGuiKey_LeftArrow;
-    case RetroUiMove::right: return ImGuiKey_RightArrow;
-    }
-    return ImGuiKey_None;
-}
-
-bool retro_ui_take_arrow(RetroUiMove arrow)
-{
-    // (A list or a question over it counts as it, unless told not to: the keys are that one's.)
-    if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows | ImGuiFocusedFlags_NoPopupHierarchy) || ImGui::IsAnyItemActive() ||
-        !ImGui::IsKeyPressed(arrow_key(arrow)))
-    {
-        return false;
-    }
-    ImGui::NavMoveRequestCancel();
-    ImGui::SetNavCursorVisible(true);
-    return true;
-}
-
-// The focus back on what had it in the area being drawn; its first item's
-// when nothing did.
+// The focus on the first item of the area being drawn (a field that gets it isn't typed in).
 static void take_area_focus()
 {
     g_finger_takes_focus = false;
-    ImGuiWindow* area = ImGui::GetCurrentWindow();
-    ImGuiID last = g_finger_first ? 0 : area->NavLastIds[ImGuiNavLayer_Main];
-    g_finger_first = false;
-    g_finger_asked = last;
-    if (last == 0)
-    {
-        ImGui::SetKeyboardFocusHere();
-        ImGui::GetCurrentContext()->NavMoveFlags &= ~ImGuiNavMoveFlags_Activate;   // (a field isn't typed in)
-        return;
-    }
-    ImRect item = area->NavRectRel[ImGuiNavLayer_Main];
-    ImGui::SetNavWindow(area);
-    ImGui::SetNavID(last, ImGuiNavLayer_Main, area->NavRootFocusScopeId, item);
-    ImGui::ScrollToRect(area, ImGui::WindowRectRelToAbs(area, item), ImGuiScrollFlags_KeepVisibleEdgeY);
+    ImGui::SetKeyboardFocusHere();
+    ImGui::GetCurrentContext()->NavMoveFlags &= ~ImGuiNavMoveFlags_Activate;
 }
 
 bool retro_ui_begin_finger_area(const char* id, float width, float height)
@@ -548,18 +502,6 @@ bool retro_ui_begin_finger_area(const char* id, float width, float height)
 void retro_ui_end_finger_area()
 {
     const ImGuiIO& io = ImGui::GetIO();
-    ImGuiWindow* area = ImGui::GetCurrentWindow();
-    if (g_finger_asked != 0)
-    {
-        // It's no longer there (a section folded): the first item instead.
-        if (ImGui::GetCurrentContext()->NavId == g_finger_asked && !ImGui::GetCurrentContext()->NavIdIsAlive)
-        {
-            area->NavLastIds[ImGuiNavLayer_Main] = 0;
-            g_finger_takes_focus = true;
-        }
-        g_finger_asked = 0;
-    }
-    g_finger_focused = ImGui::GetCurrentContext()->NavWindow == area && ImGui::GetCurrentContext()->NavId != 0;
     if (io.MouseSource == ImGuiMouseSource_TouchScreen)
     {
         ImVec2 at = ImGui::GetWindowPos();

@@ -1,11 +1,14 @@
 // The finger area in a full screen window (IMAGE SETTINGS' list): the keys
 // and a finger reach its last row, and a finger going up or down leaves the
-// sliders alone (ImGui, no window or GPU).
+// sliders alone. Then the one navigation rule, for a finger area and a plain
+// scroll area (SETTINGS' page): up from the first row reaches the button
+// above it, and down from there comes back in (ImGui, no window or GPU).
 
 #include <cstdint>
 #include <cstdio>
 
 #include "imgui.h"
+#include "imgui_internal.h"   // what has the focus, cleared
 #include "retro_ui.h"
 #include "retro_ui_controls.h"
 
@@ -32,6 +35,9 @@ static int   g_focused = -1;
 static float g_focus_bottom = 0.0f;
 static float g_area_bottom = 0.0f;
 static float g_last_bottom = 0.0f;
+static bool  g_outside_focused = false;
+static bool  g_plain_area = false;   // retro_ui_begin_scroll_area instead of the finger area
+static bool  g_tabs = false;         // ... under a tab bar instead of a button (INPUT's shape)
 
 static void frame()
 {
@@ -49,8 +55,34 @@ static void frame()
     g_focused = -1;
     if (retro_ui_window_begin(&window, 1, &closed))
     {
-        retro_ui_button("OUTSIDE");
-        if (retro_ui_begin_finger_area("list", 300.0f, 120.0f))
+        bool tab_shown = true;
+        if (g_tabs)
+        {
+            tab_shown = false;
+            g_outside_focused = false;
+            if (retro_ui_begin_tabs("tabs"))
+            {
+                if (retro_ui_begin_tab("one", "ONE", false))
+                {
+                    g_outside_focused = ImGui::IsItemFocused();
+                    tab_shown = true;
+                    retro_ui_end_tab();
+                }
+                if (retro_ui_begin_tab("two", "TWO", false))
+                {
+                    retro_ui_end_tab();
+                }
+                retro_ui_end_tabs();
+            }
+        }
+        else
+        {
+            retro_ui_button("OUTSIDE");
+            g_outside_focused = ImGui::IsItemFocused();
+        }
+        bool shown = !tab_shown ? false : g_plain_area ? retro_ui_begin_scroll_area("page", 300.0f, 120.0f)
+                                  : retro_ui_begin_finger_area("list", 300.0f, 120.0f);
+        if (shown)
         {
             for (int i = 0; i < ROWS; i++)
             {
@@ -73,7 +105,14 @@ static void frame()
             }
             g_area_bottom = ImGui::GetWindowPos().y + ImGui::GetWindowSize().y;
         }
-        retro_ui_end_finger_area();
+        if (tab_shown && g_plain_area)
+        {
+            retro_ui_end_scroll_area();
+        }
+        else if (tab_shown)
+        {
+            retro_ui_end_finger_area();
+        }
     }
     retro_ui_window_end();
     retro_ui_pop_theme();
@@ -103,6 +142,41 @@ static void finger(float x, float y, bool down)
     io.AddMousePosEvent(x, y);
     io.AddMouseButtonEvent(0, down);
     frames(2);
+}
+
+// Up to the button above the area, down into it, to its end, back up to its first
+// row, then one more up reaches the button again and down comes back in.
+static void keys_across(const char* kind)
+{
+    char what[96];
+    frames(3);
+    ImGui::GetCurrentContext()->NavId = 0;   // gone: the window gives it to its first entry, the button above
+    frames(3);
+    std::snprintf(what, sizeof(what), "%s: the focus lost goes to the button above", kind);
+    check(g_outside_focused, what);
+    press(ImGuiKey_DownArrow);
+    std::snprintf(what, sizeof(what), "%s: down from the button enters the area (its nearest row seen)", kind);
+    check(g_focused >= 0, what);
+    for (int i = 0; i < ROWS + 4; i++)
+    {
+        press(ImGuiKey_DownArrow);
+    }
+    std::snprintf(what, sizeof(what), "%s: down to the last row", kind);
+    check(g_focused == ROWS - 1, what);
+    std::snprintf(what, sizeof(what), "%s: and it is seen", kind);
+    check(g_focus_bottom <= g_area_bottom, what);
+    for (int i = 0; i < ROWS - 1; i++)
+    {
+        press(ImGuiKey_UpArrow);
+    }
+    std::snprintf(what, sizeof(what), "%s: up to the first row", kind);
+    check(g_focused == 0, what);
+    press(ImGuiKey_UpArrow);
+    std::snprintf(what, sizeof(what), "%s: up from the first row reaches the button above", kind);
+    check(g_outside_focused && g_focused < 0, what);
+    press(ImGuiKey_DownArrow);
+    std::snprintf(what, sizeof(what), "%s: and down comes back in", kind);
+    check(g_focused == 0, what);
 }
 
 int main()
@@ -140,25 +214,15 @@ int main()
         changed = changed || g_values[i] != 0.0f;
     }
     check(changed, "a finger sideways moves one");
-    // The keys, from outside the list to its end and back.
+    // The keys, from outside the list to its end and back, then out over its top edge.
     io.AddMouseSourceEvent(ImGuiMouseSource_Mouse);
     io.AddMousePosEvent(-1.0f, -1.0f);
     ImGui::SetNavCursorVisible(true);
-    frames(3);
-    retro_ui_focus_finger_area();
-    frames(4);
-    check(g_focused >= 0, "it takes the focus");
-    for (int i = 0; i < ROWS + 4; i++)
-    {
-        press(ImGuiKey_DownArrow);
-    }
-    check(g_focused == ROWS - 1, "down to the last row");
-    check(g_focus_bottom <= g_area_bottom, "and it is seen");
-    for (int i = 0; i < ROWS + 4; i++)
-    {
-        press(ImGuiKey_UpArrow);
-    }
-    check(g_focused == 0, "up to the first row, and the focus stays in it");
+    keys_across("finger area");
+    g_plain_area = true;
+    keys_across("scroll area");
+    g_tabs = true;
+    keys_across("scroll area under tabs");
     ImGui::DestroyContext();
     if (g_failures == 0)
     {

@@ -182,11 +182,15 @@ uint32_t side_panel_move(const SidePanelSpot* spots, uint32_t count, uint32_t fo
             return next_row(spots, count, from, false);
         case SidePanelMove::down:
             return next_row(spots, count, from, true);
+        // Left and right: the neighbour on the same row first, in either column
+        // (RESUME and RESTART side by side on the phone's HOME); then the
+        // other column, from the list's left edge or the tabs' right one.
         case SidePanelMove::left:
-            side = from->tab ? 0 : neighbour(spots, count, from, false);
+            side = neighbour(spots, count, from, false);
             return side != 0 || from->tab ? side : tab_landing(spots, count);
         case SidePanelMove::right:
-            return from->tab ? list_landing(spots, count, remembered) : neighbour(spots, count, from, true);
+            side = neighbour(spots, count, from, true);
+            return side != 0 || !from->tab ? side : list_landing(spots, count, remembered);
         case SidePanelMove::none:
             break;
     }

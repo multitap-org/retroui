@@ -26,8 +26,9 @@
 //
 // Two columns at most: a strip of tabs at the left and the list. The arrows
 // and the d-pad move by side_panel_move, not by ImGui's nearest item: UP /
-// DOWN stay in their column, LEFT goes to the neighbour and then to the open
-// tab, RIGHT to the list (Andrés, 2026-12-02).
+// DOWN stay in their column; LEFT and RIGHT go to the neighbour on the same
+// row first, in either column, then LEFT to the open tab and RIGHT to the list
+// (Andrés, 2026-12-02).
 //
 //   SidePanel panel;                       // kept by the caller
 //   side_panel_open(&panel, now_ms);       // when it opens
