@@ -317,11 +317,9 @@ struct RetroUiWindow
                                        // that need to scroll do it in their own areas)
     bool        modal     = false;     // on a page (page mode): over the dark screen, the title's row with the X
                                        // at its right (see retro_ui_modal_buttons). Elsewhere: as any window
-    float       page_left = 0.0f;      // page mode: what it leaves free of the screen, window pixels
+    bool        full_screen = false;   // a page's modal on every platform (a widget)
+    float       page_left = 0.0f;      // a page: what it leaves free of the screen, window pixels
     float       page_top  = 0.0f;
-    float       min_width  = 0.0f;     // resizable: the smallest it gets (or the screen, when that's smaller)
-    float       min_height = 0.0f;
-    bool        whole_blocks = false;  // moved by whole retro pixels (the touch UI's drawing in it stays sharp)
 };
 
 // Draws the window's frame. True while its contents show; call
@@ -389,10 +387,8 @@ void retro_ui_end_finger_area();
 // The next finger area takes the keys' focus: where it was in it, else its first item.
 void retro_ui_focus_finger_area();
 void retro_ui_focus_finger_area_first();   // ... its first item
-// The last finger area has it, and on what starts a row (`start` window pixels
-// from the area's left, or less).
+// The last finger area has it.
 bool retro_ui_finger_area_focused();
-bool retro_ui_finger_area_row_start(float start);
 
 // The window being drawn has the keys, with nothing taken and no list open
 // over it, and this arrow went down; then the toolkit's own move is dropped.

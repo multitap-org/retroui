@@ -137,23 +137,6 @@ static void push_dark_title(uint32_t argb)
     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
 }
 
-// A window's smallest size, and its place on whole retro pixels.
-static void own_place(const RetroUiWindow* window, const char* title, float block)
-{
-    const ImGuiIO& io = ImGui::GetIO();
-    if (window->min_width > 0.0f && window->min_height > 0.0f)
-    {
-        ImVec2 smallest(window->min_width < io.DisplaySize.x ? window->min_width : io.DisplaySize.x,
-                        window->min_height < io.DisplaySize.y ? window->min_height : io.DisplaySize.y);
-        ImGui::SetNextWindowSizeConstraints(smallest, io.DisplaySize);
-    }
-    const ImGuiWindow* before = ImGui::FindWindowByName(title);
-    if (window->whole_blocks && before != nullptr && before->WasActive)
-    {
-        ImGui::SetNextWindowPos(ImVec2(std::floor(before->Pos.x / block) * block, std::floor(before->Pos.y / block) * block));
-    }
-}
-
 bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* closed)
 {
     if (closed != nullptr)
@@ -210,8 +193,8 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     }
     // Page mode: the whole screen, whatever size the window asked for; its
     // title bar as tall as piccoletto's header (PAGE_HEADER retro pixels).
-    bool page = retro_ui_page_mode();
-    bool modal = page && window->modal;
+    bool page = retro_ui_page_mode() || window->full_screen;
+    bool modal = page && (window->modal || window->full_screen);
     retro_ui_internal_modal_page(modal);
     if (modal)
     {
@@ -234,10 +217,6 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         header_padding = header_padding > 0.0f ? header_padding : 0.0f;
         // (ImGui sizes the title bar from FramePadding when the window begins.)
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, header_padding));
-    }
-    else
-    {
-        own_place(window, title, block);
     }
     if (window->focus)
     {
@@ -490,7 +469,6 @@ static bool    g_finger_takes_focus = false;
 static bool    g_finger_first = false;      // ... its first item
 static ImGuiID g_finger_asked = 0;          // asked to take it this frame, 0: its first item
 static bool    g_finger_focused = false;    // the last one, when it ended
-static float   g_finger_focus_x = 0.0f;     // ... its focused item, from its left
 
 void retro_ui_focus_finger_area()
 {
@@ -506,11 +484,6 @@ void retro_ui_focus_finger_area_first()
 bool retro_ui_finger_area_focused()
 {
     return g_finger_focused;
-}
-
-bool retro_ui_finger_area_row_start(float start)
-{
-    return g_finger_focused && g_finger_focus_x <= start;
 }
 
 static ImGuiKey arrow_key(RetroUiMove arrow)
@@ -586,7 +559,6 @@ void retro_ui_end_finger_area()
         g_finger_asked = 0;
     }
     g_finger_focused = ImGui::GetCurrentContext()->NavWindow == area && ImGui::GetCurrentContext()->NavId != 0;
-    g_finger_focus_x = area->NavRectRel[ImGuiNavLayer_Main].Min.x;
     if (io.MouseSource == ImGuiMouseSource_TouchScreen)
     {
         ImVec2 at = ImGui::GetWindowPos();
