@@ -7,9 +7,12 @@
 #include <cstdarg>
 #include <string>
 
+#include <cstdio>
+
 #include "imgui.h"
 #include "imgui_internal.h"   // what the keys took
 
+#include "pixel_font_imgui.h"
 #include "retro_ui.h"
 #include "retro_ui_internal.h"
 
@@ -385,4 +388,57 @@ void retro_ui_item_help(const char* name, const char* help)
 bool retro_ui_item_focused()
 {
     return ImGui::IsItemFocused();
+}
+
+// One hold at a time.
+static ImGuiID g_hold_item = 0;
+static double  g_hold_since = 0.0;
+static bool    g_hold_done = false;   // done: nothing more until it's let go
+
+float retro_ui_item_hold(float seconds, bool* done)
+{
+    *done = false;
+    const ImGuiIO& io = ImGui::GetIO();
+    ImGuiID item = ImGui::GetItemID();
+    bool pointer = ImGui::IsItemActive() && io.MouseDown[0] && ImGui::IsItemHovered();
+    bool key_down = ImGui::IsKeyDown(ImGuiKey_Space) || ImGui::IsKeyDown(ImGuiKey_Enter) || ImGui::IsKeyDown(ImGuiKey_KeypadEnter);
+    bool key_pressed = ImGui::IsKeyPressed(ImGuiKey_Space, false) || ImGui::IsKeyPressed(ImGuiKey_Enter, false) ||
+                       ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false);
+    bool focused = ImGui::IsItemFocused();
+    bool held = pointer || (focused && key_down);
+    if (g_hold_item != item)
+    {
+        // It starts with a press on it, not with a key held since before.
+        if (!(pointer && ImGui::IsItemActivated()) && !(focused && key_pressed))
+        {
+            return 0.0f;
+        }
+        g_hold_item = item;
+        g_hold_since = ImGui::GetTime();
+        g_hold_done = false;
+    }
+    if (!held)
+    {
+        g_hold_item = 0;
+        return 0.0f;
+    }
+    if (g_hold_done)
+    {
+        return 0.0f;
+    }
+    float progress = static_cast<float>(ImGui::GetTime() - g_hold_since) / seconds;
+    if (progress >= 1.0f)
+    {
+        g_hold_done = true;
+        *done = true;
+        return 0.0f;
+    }
+    return progress > 0.01f ? progress : 0.01f;
+}
+
+void retro_ui_hold_label(const char* label, float progress, char* out, size_t out_size)
+{
+    char ring[4] = {};
+    pixel_font_imgui_spinner(progress, ring);
+    std::snprintf(out, out_size, "%s %s", label, ring);
 }

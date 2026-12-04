@@ -32,6 +32,10 @@ static ImVec2   g_list_size;
 static int32_t  g_pressed = -1;
 static ImVec2   g_button_min;         // the last button's
 static ImVec2   g_button_max;
+static bool     g_long = false;       // ... a SETTINGS page: its rows in a scroll area, a long list
+static uint32_t g_long_current = 25;
+static bool     g_row_focused = false;
+static float    g_list_scroll = 0.0f;
 static bool     g_buttons = false;    // the buttons' modal, else the choice's window
 
 static void frame()
@@ -59,6 +63,36 @@ static void frame()
             g_button_min = ImGui::GetItemRectMin();
             g_button_max = ImGui::GetItemRectMax();
             g_pressed = pressed >= 0 ? pressed : g_pressed;
+        }
+        else if (g_long)
+        {
+            if (retro_ui_begin_scroll_area("page", 0.0f, 0.0f))
+            {
+                retro_ui_button("FIRST");
+                RetroUiRow row = {};
+                row.id = "number";
+                row.label = "NUMBER";
+                retro_ui_row_begin(&row);
+                if (retro_ui_begin_choice("value", "NOW"))
+                {
+                    g_list = true;
+                    g_list_scroll = ImGui::GetScrollY();
+                    for (uint32_t i = 0; i < 30; i++)
+                    {
+                        char name[16];
+                        std::snprintf(name, sizeof(name), "ROW %u", static_cast<unsigned>(i));
+                        if (retro_ui_choice_item(i, name, i == g_long_current))
+                        {
+                            g_long_current = i;
+                        }
+                    }
+                    retro_ui_end_choice();
+                }
+                retro_ui_row_end(&row);
+                g_row_focused = retro_ui_row_focused() && !g_list;
+                retro_ui_button("BEHIND");
+            }
+            retro_ui_end_scroll_area();
         }
         else
         {
@@ -138,6 +172,26 @@ int main()
     check(g_list, "again");
     press(ImGuiKey_Escape);
     check(!g_list && g_current == 1, "Escape closes it, nothing changes");
+
+    // A SETTINGS page: the same list, long, from a row of its scroll area.
+    g_long = true;
+    settle();
+    for (int i = 0; i < 4 && !g_row_focused; i++)
+    {
+        press(ImGuiKey_DownArrow);
+    }
+    press(ImGuiKey_Space);
+    check(g_list && g_list_scroll > 0.0f, "a settings page's list opens on the checked row, far down");
+    press(ImGuiKey_DownArrow);
+    press(ImGuiKey_DownArrow);
+    press(ImGuiKey_Space);
+    check(!g_list && g_long_current == 27, "the arrows move in it");
+    check(g_row_focused, "and it goes back to its row");
+    press(ImGuiKey_Space);
+    press(ImGuiKey_UpArrow);
+    press(ImGuiKey_Escape);
+    check(!g_list && g_long_current == 27 && g_row_focused, "Escape too");
+    g_long = false;
 
     g_buttons = true;
     settle();

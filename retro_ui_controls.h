@@ -95,6 +95,8 @@ bool retro_ui_number_field_unit(const char* id, int32_t* value, int32_t step, co
 // - and + buttons included: a field sized for what it holds (retro_ui_next_width).
 float retro_ui_number_field_width(const char* widest);
 bool retro_ui_slider(const char* id, float* value, float min, float max, const char* format);
+// ... by steps from `min`: the keys move it one step each. `text`: its value, written.
+bool retro_ui_slider_steps(const char* id, float* value, float min, float max, float step, const char* text);
 // The same for whole numbers (`format` e.g. "%d%%").
 bool retro_ui_slider_int(const char* id, int32_t* value, int32_t min, int32_t max, const char* format);
 
@@ -317,7 +319,10 @@ struct RetroUiWindow
                                        // that need to scroll do it in their own areas)
     bool        modal     = false;     // on a page (page mode): over the dark screen, the title's row with the X
                                        // at its right (see retro_ui_modal_buttons). Elsewhere: as any window
-    bool        full_screen = false;   // the whole screen on every platform, as a page's modal (a widget)
+    bool        no_help_bar = false;   // its rows have no help: no bar, and the keys show no tooltip in its place
+    bool        full_screen = false;   // a page's modal on every platform (a widget)
+    float       page_left = 0.0f;      // a page: what it leaves free of the screen, window pixels
+    float       page_top  = 0.0f;
 };
 
 // Draws the window's frame. True while its contents show; call
@@ -329,9 +334,8 @@ void retro_ui_window_end();
 // The window being drawn opened this frame (or reopened after being closed).
 bool retro_ui_window_appearing();
 
-// Items drawn in the title's row (full screen windows).
-void retro_ui_begin_title_items();
-void retro_ui_end_title_items();
+// The window being drawn's place on the screen, window pixels.
+void retro_ui_window_rect(float* x, float* y, float* width, float* height);
 
 // The window being drawn, or a part of it, has the keyboard focus: keys it
 // reacts to on its own (retro_ui_key_pressed) are meant for it.
@@ -385,10 +389,9 @@ bool retro_ui_begin_finger_area(const char* id, float width, float height);
 void retro_ui_end_finger_area();
 // The next finger area takes the keys' focus: where it was in it, else its first item.
 void retro_ui_focus_finger_area();
-// The last finger area has it, and on what starts a row (`start` window pixels
-// from the area's left, or less).
+void retro_ui_focus_finger_area_first();   // ... its first item
+// The last finger area has it.
 bool retro_ui_finger_area_focused();
-bool retro_ui_finger_area_row_start(float start);
 
 // The window being drawn has the keys, with nothing taken and no list open
 // over it, and this arrow went down; then the toolkit's own move is dropped.
@@ -555,6 +558,12 @@ bool retro_ui_item_clicked();
 void retro_ui_item_help(const char* name, const char* help);
 // The keys' focus is on the last item.
 bool retro_ui_item_focused();
+// The last item (a button) held `seconds` with a gamepad, the keyboard, the mouse
+// or a finger: how much of it is done (0..1), *done once when it's all. Let go
+// before, or moved off it: from the start.
+float retro_ui_item_hold(float seconds, bool* done);
+// `label` with the hold's ring after it.
+void retro_ui_hold_label(const char* label, float progress, char* out, size_t out_size);
 // The last item is held down (a button).
 bool retro_ui_item_held();
 // The keys took a value: a slider or a field follows them until let go of.

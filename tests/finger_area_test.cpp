@@ -38,11 +38,12 @@ static void frame()
     ImGui::GetIO().DeltaTime = 0.016f;
     ImGui::NewFrame();
     retro_ui_set_help_bar(true);
+    retro_ui_set_page_mode(true);
     retro_ui_push_theme(ImGui::GetFont(), 1);
     RetroUiWindow window = {};
     window.id = "full";
     window.title = "FULL";
-    window.full_screen = true;
+    window.modal = true;
     window.scrolls = false;
     bool closed = false;
     g_focused = -1;

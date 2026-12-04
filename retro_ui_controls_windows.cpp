@@ -55,8 +55,18 @@ static bool focus_waiting()
     return g_focus_asked;
 }
 
+constexpr int32_t WINDOW_DEPTH_MAX = 8;   // windows drawn inside each other
+static int32_t g_window_depth = 0;
+
+// The popups open when the window began, one entry per window being drawn.
+static int32_t g_popups_before[WINDOW_DEPTH_MAX] = {};
+
 static void window_focus_begin()
 {
+    if (g_window_depth < WINDOW_DEPTH_MAX)
+    {
+        g_popups_before[g_window_depth] = static_cast<int32_t>(ImGui::GetCurrentContext()->OpenPopupStack.Size);
+    }
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     g_focus_asked = false;
     bool lost = g_focus_lost_window == window->ID;
@@ -76,6 +86,12 @@ static void window_focus_end()
     const ImGuiContext* context = ImGui::GetCurrentContext();
     const ImGuiWindow* window = ImGui::GetCurrentWindow();
     bool pending = context->NavInitRequest || context->NavMoveSubmitted;
+    // A list that closed meanwhile gave the focus back to its row, drawn before
+    // that: it isn't lost.
+    if (g_window_depth >= 0 && g_window_depth < WINDOW_DEPTH_MAX)
+    {
+        pending = pending || static_cast<int32_t>(context->OpenPopupStack.Size) < g_popups_before[g_window_depth];
+    }
     if (context->NavCursorVisible && focus_wanted() && !pending && context->NavWindow != nullptr && context->NavWindow->RootWindow == window &&
         !context->NavIdIsAlive)
     {
@@ -101,9 +117,7 @@ static void tab_focus(const char* imgui_label)
 // --- Windows ----------------------------------------------------------------
 
 // retro_ui_window_end needs to know whether retro_ui_begin_window ran.
-constexpr int32_t WINDOW_DEPTH_MAX = 8;
 static bool g_window_visible[WINDOW_DEPTH_MAX] = {};
-static int32_t g_window_depth = 0;
 
 // Page mode's header height in retro pixels (piccoletto's title bar: a 24
 // pixel icon square).
@@ -114,9 +128,9 @@ constexpr float MODAL_PADDING = 8.0f;   // a page modal's, inside its edges
 // screen, its title invisible (the header draws it).
 constexpr int DARK_TITLE_COLORS = 4;
 
-static void push_dark_title()
+static void push_dark_title(uint32_t argb)
 {
-    ImVec4 dark = retro_ui_color_vec4(retro_ui_internal_modal_dark());
+    ImVec4 dark = retro_ui_color_vec4(argb);
     ImGui::PushStyleColor(ImGuiCol_TitleBg, dark);
     ImGui::PushStyleColor(ImGuiCol_TitleBgActive, dark);
     ImGui::PushStyleColor(ImGuiCol_TitleBgCollapsed, dark);
@@ -184,15 +198,19 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     retro_ui_internal_modal_page(modal);
     if (modal)
     {
-        ImGui::PushStyleColor(ImGuiCol_WindowBg, retro_ui_color_vec4(retro_ui_internal_modal_dark()));
-        push_dark_title();
+        // (Beside what it leaves free, nothing shows through it.)
+        bool beside = window->page_left > 0.0f || window->page_top > 0.0f;
+        uint32_t dark = retro_ui_internal_modal_dark() | (beside ? 0xFF000000u : 0u);
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, retro_ui_color_vec4(dark));
+        push_dark_title(dark);
         ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(MODAL_PADDING * block, MODAL_PADDING * block));
     }
     float header_padding = 0.0f;
     if (page)
     {
-        ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x, io.DisplaySize.y - retro_ui_bottom_reserved()), ImGuiCond_Always);
+        ImGui::SetNextWindowPos(ImVec2(window->page_left, window->page_top), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x - window->page_left,
+                                        io.DisplaySize.y - retro_ui_bottom_reserved() - window->page_top), ImGuiCond_Always);
         flags &= ~ImGuiWindowFlags_AlwaysAutoResize;
         flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize;
         header_padding = std::floor((PAGE_HEADER * static_cast<float>(scale) - ImGui::GetFontSize()) * 0.5f);
@@ -229,7 +247,7 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     }
     retro_ui_internal_modal_page(false);
     retro_ui_internal_set_label(nullptr);
-    retro_ui_internal_help_begin(title, block, visible);
+    retro_ui_internal_help_begin(title, block, visible, window->no_help_bar);
     if (g_window_depth < WINDOW_DEPTH_MAX)
     {
         g_window_visible[g_window_depth] = visible;
@@ -255,15 +273,12 @@ bool retro_ui_window_appearing()
     return ImGui::IsWindowAppearing();
 }
 
-void retro_ui_begin_title_items()
+void retro_ui_window_rect(float* x, float* y, float* width, float* height)
 {
-    ImRect title = ImGui::GetCurrentWindow()->TitleBarRect();
-    ImGui::PushClipRect(title.Min, title.Max, false);
-}
-
-void retro_ui_end_title_items()
-{
-    ImGui::PopClipRect();
+    *x = ImGui::GetWindowPos().x;
+    *y = ImGui::GetWindowPos().y;
+    *width = ImGui::GetWindowSize().x;
+    *height = ImGui::GetWindowSize().y;
 }
 
 bool retro_ui_window_focused()
@@ -451,23 +466,24 @@ bool retro_ui_internal_finger_waits()
 }
 
 static bool    g_finger_takes_focus = false;
+static bool    g_finger_first = false;      // ... its first item
 static ImGuiID g_finger_asked = 0;          // asked to take it this frame, 0: its first item
 static bool    g_finger_focused = false;    // the last one, when it ended
-static float   g_finger_focus_x = 0.0f;     // ... its focused item, from its left
 
 void retro_ui_focus_finger_area()
 {
     g_finger_takes_focus = true;
 }
 
+void retro_ui_focus_finger_area_first()
+{
+    g_finger_takes_focus = true;
+    g_finger_first = true;
+}
+
 bool retro_ui_finger_area_focused()
 {
     return g_finger_focused;
-}
-
-bool retro_ui_finger_area_row_start(float start)
-{
-    return g_finger_focused && g_finger_focus_x <= start;
 }
 
 static ImGuiKey arrow_key(RetroUiMove arrow)
@@ -484,7 +500,8 @@ static ImGuiKey arrow_key(RetroUiMove arrow)
 
 bool retro_ui_take_arrow(RetroUiMove arrow)
 {
-    if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows) || ImGui::IsAnyItemActive() ||
+    // (A list or a question over it counts as it, unless told not to: the keys are that one's.)
+    if (!ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows | ImGuiFocusedFlags_NoPopupHierarchy) || ImGui::IsAnyItemActive() ||
         !ImGui::IsKeyPressed(arrow_key(arrow)))
     {
         return false;
@@ -500,7 +517,8 @@ static void take_area_focus()
 {
     g_finger_takes_focus = false;
     ImGuiWindow* area = ImGui::GetCurrentWindow();
-    ImGuiID last = area->NavLastIds[ImGuiNavLayer_Main];
+    ImGuiID last = g_finger_first ? 0 : area->NavLastIds[ImGuiNavLayer_Main];
+    g_finger_first = false;
     g_finger_asked = last;
     if (last == 0)
     {
@@ -541,7 +559,6 @@ void retro_ui_end_finger_area()
         g_finger_asked = 0;
     }
     g_finger_focused = ImGui::GetCurrentContext()->NavWindow == area && ImGui::GetCurrentContext()->NavId != 0;
-    g_finger_focus_x = area->NavRectRel[ImGuiNavLayer_Main].Min.x;
     if (io.MouseSource == ImGuiMouseSource_TouchScreen)
     {
         ImVec2 at = ImGui::GetWindowPos();
@@ -620,7 +637,7 @@ bool retro_ui_internal_begin_page_popup(const char* title, bool closable, bool* 
     float padding = std::floor((PAGE_HEADER * block - ImGui::GetFontSize()) * 0.5f);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, padding > 0.0f ? padding : 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(MODAL_PADDING * block, MODAL_PADDING * block));
-    push_dark_title();
+    push_dark_title(retro_ui_internal_modal_dark());
     ImGui::PushStyleColor(ImGuiCol_PopupBg, retro_ui_color_vec4(retro_ui_internal_modal_dark()));
     ImGui::PushStyleColor(ImGuiCol_ModalWindowDimBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     bool shown = ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove |
