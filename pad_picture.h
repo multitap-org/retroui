@@ -46,3 +46,20 @@ void pad_picture_draw_on_dark_set(const InputLayout* layout, PadView view, const
 // background), slightly see-through but its lit part solid: the binding
 // tables keep their width.
 void pad_picture_draw_floating(const InputLayout* layout, InputMapControl lit, bool minus, float unit);
+
+// A mouse drawn the same way (the remapper for a core's mouse, e.g. Snes9x's
+// SNES Mouse): a blocky body, two buttons on top split by a line, a cable that
+// goes up and turns right. More kinds (a lightgun) will get their own call.
+// Lit (the palette's lit) and done (lit_done) per part; lit wins.
+struct PadPictureMouseLit
+{
+    bool left_lit = false;
+    bool right_lit = false;
+    bool move_lit = false;
+    bool left_done = false;
+    bool right_done = false;
+    bool move_done = false;
+};
+// On a page's dark screen like pad_picture_draw_on_dark_set: at the cursor, in
+// the same 100 x 46 unit box as the pad (so it takes the pad's place), centered in `width` pixels.
+void pad_picture_draw_mouse_on_dark(const PadPictureMouseLit* lit, float unit, float width);

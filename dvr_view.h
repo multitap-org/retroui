@@ -67,9 +67,25 @@ enum class DvrViewAction : uint8_t
     jump_forward,     // R: 5 s on; the phone's +5 S / ▶▶ (SNAPSHOTS: the newest)
 };
 
+// Which RetroPad face button a key is: the chip takes that button's color in
+// the palette (face_a / b / x / y). Any other key is none.
+enum class DvrViewFace : uint8_t
+{
+    none,
+    a,   // east
+    b,   // south
+    x,   // north
+    y,   // west
+};
+
+// The palette's color for a face button (the button's plain face for none).
+uint32_t dvr_view_face_color(DvrViewFace face);
+
 struct DvrViewHint
 {
     const char*   key    = "";   // the button's name (gamepad); unused for touch
+    DvrViewFace   face   = DvrViewFace::none;   // the key's face button, if it is one
+    const char*   note   = "";   // after the key's chip, dim: "(HOLD)" ("" = none)
     const char*   label  = "";
     bool          lit    = false;   // on (PAUSE while it plays)
     bool          hold   = false;   // held, not pressed: DvrViewInput::held, `fill` shown
@@ -88,6 +104,7 @@ struct DvrViewText
     const char* readout   = "";   // where the cursor is: "-0:27.8"
     const char* fork_tag  = "";   // where the other timeline leaves: "PREVIOUS ▲"
     const char* resume_key = "";  // the header button's key: "HOLD A" ("" = none, touch)
+    DvrViewFace resume_face = DvrViewFace::none;   // its face button, if it is one
     const char* resume    = "";   // "RESUME GAME"
     const char* legend = "";   // the label over the phone's actions: "LEGEND"
 };

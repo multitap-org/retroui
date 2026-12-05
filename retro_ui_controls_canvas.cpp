@@ -11,6 +11,7 @@
 #include "pixel_font_imgui.h"
 #include "port_indicators.h"
 #include "retro_ui.h"
+#include "retro_ui_internal.h"
 
 // The last canvas' top left corner, in screen pixels.
 static float g_canvas_x = 0.0f;
@@ -59,7 +60,7 @@ void retro_ui_canvas_image_smooth(uint64_t texture, float x, float y, float widt
     const ImGuiPlatformIO& platform_io = ImGui::GetPlatformIO();
     draw_list->AddCallback(platform_io.DrawCallback_SetSamplerLinear, nullptr);
     retro_ui_canvas_image(texture, x, y, width, height, u_max, v_max, argb);
-    draw_list->AddCallback(platform_io.DrawCallback_SetSamplerNearest, nullptr);
+    retro_ui_internal_text_sampler(draw_list);
 }
 
 void retro_ui_canvas_text(float x, float y, const char* text, uint32_t argb)

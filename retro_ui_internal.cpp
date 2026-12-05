@@ -27,14 +27,22 @@ void retro_ui_internal_push_pixel_font(ImFont* pixel_font, float block)
     {
         imgui_scale = 1.0f;
     }
-    ImGui::PushFont(pixel_font, PIXEL_FONT_IMGUI_UNIT * block / imgui_scale);
+    ImGui::PushFont(retro_ui_internal_font(pixel_font), PIXEL_FONT_IMGUI_UNIT * block / imgui_scale);
 }
 
-// Text from the pixel font must be sampled with nearest filtering to stay sharp.
+// Text from the pixel font must be sampled with nearest filtering to stay sharp;
+// the HD font's outlines need linear filtering to be anti-aliased.
 // The callbacks switch the sampler for the rest of this window's draw list.
+void retro_ui_internal_text_sampler(ImDrawList* draw_list)
+{
+    const ImGuiPlatformIO& platform_io = ImGui::GetPlatformIO();
+    draw_list->AddCallback(retro_ui_hd_font_active() ? platform_io.DrawCallback_SetSamplerLinear : platform_io.DrawCallback_SetSamplerNearest,
+                           nullptr);
+}
+
 void retro_ui_internal_use_nearest_sampler()
 {
-    ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest, nullptr);
+    retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
 }
 
 void retro_ui_internal_use_linear_sampler()

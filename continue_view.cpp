@@ -13,6 +13,7 @@
 
 #include "pixel_font_imgui.h"
 #include "retro_ui.h"
+#include "retro_ui_internal.h"   // the HD font and the sampler text needs
 #include "retro_ui_controls.h"
 
 // The panel, in retro pixels (Andrés, 2026-11-28: "fill the screen", mockup
@@ -356,7 +357,7 @@ static void draw_picture(ImDrawList* draw_list, const ImGuiPlatformIO* platform_
     draw_list->AddCallback(platform_io->DrawCallback_SetSamplerLinear, nullptr);
     draw_list->AddImage(static_cast<ImTextureID>(texture), ImVec2(x, y), ImVec2(x + picture_width, y + picture_height),
                         ImVec2(0.0f, 0.0f), ImVec2(u_max, v_max));
-    draw_list->AddCallback(platform_io->DrawCallback_SetSamplerNearest, nullptr);
+    retro_ui_internal_text_sampler(draw_list);
 }
 
 // A click area over a rectangle (the window's own widgets draw nothing).
@@ -597,7 +598,7 @@ ContinueViewAction continue_view_draw_panel(ImFont* pixel_font, int32_t scale, c
     ImGui::BringWindowToDisplayBack(ImGui::GetCurrentWindow());
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     const ImGuiPlatformIO& platform_io = ImGui::GetPlatformIO();
-    draw_list->AddCallback(platform_io.DrawCallback_SetSamplerNearest, nullptr);   // the pixel font stays sharp
+    retro_ui_internal_text_sampler(draw_list);   // the pixel font stays sharp
 
     // The picture in its box at the card's top left.
     float card_x = g.x + pad;

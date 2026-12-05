@@ -229,7 +229,9 @@ static bool shadow_fits(const ImDrawList* list, const ImDrawCmd* command, int co
 
 void retro_ui_text_shadows(ImDrawData* draw_data, int32_t scale)
 {
-    if (!retro_ui_palette()->shadows || draw_data == nullptr)
+    // Off with the HD font: its outlines are anti-aliased, a copy a retro
+    // pixel away would be a smeared double.
+    if (!retro_ui_palette()->shadows || retro_ui_hd_font_active() || draw_data == nullptr)
     {
         return;
     }

@@ -87,10 +87,10 @@ static const char* const COLOR_KEYS[] = {
 };
 constexpr uint32_t COLOR_COUNT = static_cast<uint32_t>(sizeof(COLOR_KEYS) / sizeof(COLOR_KEYS[0]));
 
-static const char* const FLAG_KEYS[] = {"ui_menu_boxes", "ui_shadows", "ui_theme_cursor"};
+static const char* const FLAG_KEYS[] = {"ui_menu_boxes", "ui_shadows", "ui_theme_cursor", "ui_hd_font"};
 constexpr uint32_t FLAG_COUNT = static_cast<uint32_t>(sizeof(FLAG_KEYS) / sizeof(FLAG_KEYS[0]));
 
-static const char* const LEVEL_KEYS[] = {"ui_background_transparency", "ui_pad_fill", "ui_pad_border", "ui_pad_labels", "ui_pad_background"};
+static const char* const LEVEL_KEYS[] = {"ui_background_transparency", "ui_pad_fill", "ui_pad_border", "ui_pad_labels", "ui_pad_background", "ui_corner_radius"};
 constexpr uint32_t LEVEL_COUNT = static_cast<uint32_t>(sizeof(LEVEL_KEYS) / sizeof(LEVEL_KEYS[0]));
 constexpr uint32_t LEVEL_MAX = 100;
 
@@ -300,8 +300,10 @@ bool* retro_ui_palette_flag(RetroUiPalette* palette, uint32_t index)
         return &palette->menu_boxes;
     case 1:
         return &palette->shadows;
-    default:
+    case 2:
         return &palette->theme_cursor;
+    default:
+        return &palette->hd_font;
     }
 }
 
@@ -333,8 +335,10 @@ uint32_t* retro_ui_palette_level(RetroUiPalette* palette, uint32_t index)
         return &palette->pad_border_opacity;
     case 3:
         return &palette->pad_labels;
-    default:
+    case 4:
         return &palette->pad_background_opacity;
+    default:
+        return &palette->corner_radius;
     }
 }
 

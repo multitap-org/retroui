@@ -116,7 +116,8 @@ static bool loader_load_glyph(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked
     return true;
 }
 
-ImFont* pixel_font_imgui_add()
+// The loader and the config both ways of adding the font share.
+static void pixel_font_config(ImFontConfig* config, bool merge)
 {
     static ImFontLoader loader;
     loader.Name = "piccolo pixel font";
@@ -125,11 +126,17 @@ ImFont* pixel_font_imgui_add()
     loader.FontBakedInit = loader_baked_init;
     loader.FontBakedLoadGlyph = loader_load_glyph;
 
+    config->FontLoader = &loader;
+    config->SizePixels = PIXEL_FONT_IMGUI_UNIT;
+    config->PixelSnapH = true;
+    config->MergeMode = merge;
+    std::snprintf(config->Name, sizeof(config->Name), "%s", "piccolo pixel font");
+}
+
+ImFont* pixel_font_imgui_add()
+{
     ImFontConfig config;
-    config.FontLoader = &loader;
-    config.SizePixels = PIXEL_FONT_IMGUI_UNIT;
-    config.PixelSnapH = true;
-    std::snprintf(config.Name, sizeof(config.Name), "%s", "piccolo pixel font");
+    pixel_font_config(&config, false);
 
     ImFont* font = ImGui::GetIO().Fonts->AddFont(&config);
     if (font == nullptr)
@@ -137,6 +144,13 @@ ImFont* pixel_font_imgui_add()
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Could not add the pixel font to ImGui");
     }
     return font;
+}
+
+bool pixel_font_imgui_merge_into_last()
+{
+    ImFontConfig config;
+    pixel_font_config(&config, true);
+    return ImGui::GetIO().Fonts->AddFont(&config) != nullptr;
 }
 
 void pixel_font_imgui_spinner(float progress, char out[4])

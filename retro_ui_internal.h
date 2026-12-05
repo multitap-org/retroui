@@ -18,7 +18,12 @@ constexpr int RETRO_UI_INTERNAL_THEME_COLOR_COUNT = 34;
 
 // retro_ui_internal.cpp: The pixel font and the sampler
 void retro_ui_internal_push_pixel_font(ImFont* pixel_font, float block);
-void retro_ui_internal_use_nearest_sampler();
+ImFont* retro_ui_internal_font(ImFont* pixel_font);   // the HD font while the palette asks for it, else `pixel_font`
+// The sampler text needs: nearest for the pixel font, linear for the HD font.
+// Every place that begins a draw list for text (or goes back to text after a
+// picture) calls one of these, never the nearest callback itself.
+void retro_ui_internal_text_sampler(ImDrawList* draw_list);
+void retro_ui_internal_use_nearest_sampler();   // = retro_ui_internal_text_sampler on the window's draw list
 void retro_ui_internal_use_linear_sampler();
 
 // retro_ui_internal.cpp: Bevel and shadow

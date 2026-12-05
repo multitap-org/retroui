@@ -35,6 +35,7 @@ multitap_set_project_flags(retroui_core)
 
 add_library(retroui STATIC
     pixel_font_imgui.cpp
+    hd_font_imgui.cpp
     retro_ui_internal.cpp
     retro_ui_palette.cpp
     retro_ui_color.cpp
@@ -131,6 +132,16 @@ if(MULTITAP_BUILD_TESTS)
     target_link_libraries(retroui_hud_view_test PRIVATE retroui)
     multitap_set_project_flags(retroui_hud_view_test)
     add_test(NAME retroui_hud_view COMMAND retroui_hud_view_test)
+
+    # The HD font keeps the pixel font's grid (widths, line, case, symbols). The font ships with
+    # piccolo (fonts/ at its root), not with every frontend that uses retroui.
+    if(EXISTS "${CMAKE_SOURCE_DIR}/fonts/MPLUS1Code.ttf")
+        add_executable(retroui_hd_font_test tests/hd_font_test.cpp)
+        target_link_libraries(retroui_hd_font_test PRIVATE retroui)
+        multitap_set_project_flags(retroui_hd_font_test)
+        add_test(NAME retroui_hd_font COMMAND retroui_hd_font_test "${CMAKE_SOURCE_DIR}/fonts")
+        set_tests_properties(retroui_hd_font PROPERTIES PASS_REGULAR_EXPRESSION "hd font: all checks passed")
+    endif()
 
     # The tappable HUD chip: its time and fade, then tapped / not tapped / gone after its time.
     add_executable(retroui_hud_chip_test tests/hud_chip_test.cpp)

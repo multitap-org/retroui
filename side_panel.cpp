@@ -445,12 +445,11 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
     }
     else if (lip && !pressed)
     {
-        touch_ui_rect(ui, x, y, width, height, face);
-        touch_ui_rect(ui, x, y + face_height, width, ITEM_LIP, ITEM_LIP_SHADE);
+        touch_ui_lipped_face(ui, x, y, width, height, ITEM_LIP, face, ITEM_LIP_SHADE);
     }
     else
     {
-        touch_ui_rect(ui, x, face_top, width, face_height, face);
+        touch_ui_face(ui, x, face_top, width, face_height, face);
     }
 
     bool under = item->value != nullptr && !item->value_beside && !item->slider;

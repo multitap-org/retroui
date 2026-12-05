@@ -63,6 +63,7 @@ struct RetroUiPalette
     uint32_t field_text;       // text in fields and combo boxes
     bool     theme_cursor;     // draw our own mouse cursor (the system's is hidden)
     uint32_t cursor;           // its color...
+    bool     hd_font;          // the anti-aliased M PLUS 1 Code font instead of the 5x5 pixel font (same 6x8 grid)
     uint32_t button_bottom;    // ...and bottom of buttons (a vertical gradient; the same = flat)
     uint32_t cursor_edge;      // ...and its top / right edge (the same = flat)
     // The full-screen widgets' pads and pickers (Andrés, 2026-12-05): a lit
@@ -130,6 +131,9 @@ struct RetroUiPalette
     uint32_t pad_border_opacity;
     uint32_t pad_labels;
     uint32_t pad_background_opacity;
+    // Rounded corners on buttons, cards, chips and focus outlines, in retro
+    // pixels (0 = square). Backdrops, bars and title bars stay square.
+    uint32_t corner_radius;
 };
 
 enum class RetroUiTheme
@@ -178,6 +182,13 @@ void retro_ui_pop_palette();
 
 // The palette everything is drawn with now.
 const RetroUiPalette* retro_ui_palette();
+
+// The HD font (hd_font_imgui.h), set once by the frontend after it loads it.
+// While the palette's hd_font is on and a font is set, every place that
+// pushes the pixel font gets this one instead, sampled linear (anti-aliased).
+// nullptr (the file is missing): the pixel font stays, whatever the palette says.
+void retro_ui_set_hd_font(RetroUiFont* font);
+bool retro_ui_hd_font_active();
 
 // --- retro_ui_color.cpp: colors and the ease-out curve ----------------------
 
@@ -315,6 +326,15 @@ float retro_ui_menu_bar_height(int32_t scale);
 void  retro_ui_begin_layer(const char* id, RetroUiFont* pixel_font, int32_t scale, bool front);
 void  retro_ui_end_layer();
 void  retro_ui_layer_rect(float x, float y, float width, float height, uint32_t argb);
+// The same for what is a button, a card or a chip: corners rounded by the
+// palette's corner_radius (square when it is 0). The lipped one is a face
+// with a darker band `lip` pixels tall at the bottom. The outline is drawn
+// inside the rectangle, `thickness` pixels thick. Backdrops, bars and title
+// bars use retro_ui_layer_rect and stay square.
+void  retro_ui_layer_face(float x, float y, float width, float height, uint32_t argb);
+void  retro_ui_layer_lipped_face(float x, float y, float width, float height, float lip, uint32_t face, uint32_t lip_color);
+void  retro_ui_layer_outline(float x, float y, float width, float height, float thickness, uint32_t argb);
+bool  retro_ui_rounded();   // the palette's corner_radius is above 0
 void  retro_ui_layer_text(float x, float y, const char* text, uint32_t argb);
 float retro_ui_layer_text_width(const char* text);
 // A texture (the GUI's handle, e.g. VideoTexture::ui_texture) stretched over the

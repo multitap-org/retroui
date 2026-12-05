@@ -168,7 +168,7 @@ static void draw_tile_picture(const RetroUiTile* tile, const char* label)
         draw_list->AddImage(static_cast<ImTextureID>(tile->texture), ImVec2(x, y),
                             ImVec2(x + tile->image_width, y + tile->image_height), ImVec2(0.0f, 0.0f),
                             ImVec2(tile->u_max, tile->v_max));
-        draw_list->AddCallback(platform_io.DrawCallback_SetSamplerNearest, nullptr);
+        retro_ui_internal_text_sampler(draw_list);
     }
     else if (tile->empty != nullptr)
     {

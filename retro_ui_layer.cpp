@@ -3,8 +3,11 @@
 
 #include "retro_ui.h"
 
+#include <cmath>
+
 #include "imgui.h"
 #include "imgui_internal.h"   // ImGuiWindow, the window list
+#include "pixel_font_imgui.h"
 #include "retro_ui_internal.h"
 
 void retro_ui_begin_layer(const char* id, ImFont* pixel_font, int32_t scale, bool front)
@@ -43,6 +46,55 @@ void retro_ui_end_layer()
 void retro_ui_layer_rect(float x, float y, float width, float height, uint32_t argb)
 {
     ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(x, y), ImVec2(x + width, y + height), retro_ui_color_imgui(argb));
+}
+
+bool retro_ui_rounded()
+{
+    return retro_ui_palette()->corner_radius > 0u;
+}
+
+// The corner radius in window pixels. The layer's font is 8 x block pixels,
+// so the block is read back from it (callers don't pass the scale).
+static float corner_pixels()
+{
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT + 0.5f);
+    return static_cast<float>(retro_ui_palette()->corner_radius) * block;
+}
+
+void retro_ui_layer_face(float x, float y, float width, float height, uint32_t argb)
+{
+    ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(x, y), ImVec2(x + width, y + height), retro_ui_color_imgui(argb), corner_pixels());
+}
+
+void retro_ui_layer_lipped_face(float x, float y, float width, float height, float lip, uint32_t face, uint32_t lip_color)
+{
+    if (corner_pixels() > 0.0f)
+    {
+        // One rounded shape in the lip's color, with the face over all but its bottom band.
+        retro_ui_layer_face(x, y, width, height, lip_color);
+        retro_ui_layer_face(x, y, width, height - lip, face);
+        return;
+    }
+    retro_ui_layer_rect(x, y, width, height - lip, face);
+    retro_ui_layer_rect(x, y + height - lip, width, lip, lip_color);
+}
+
+void retro_ui_layer_outline(float x, float y, float width, float height, float thickness, uint32_t argb)
+{
+    float radius = corner_pixels();
+    if (radius > 0.0f)
+    {
+        // The stroke is centered on the path: inset by half of it so it stays inside the rectangle.
+        float half = thickness * 0.5f;
+        float inner = radius - half;
+        ImGui::GetWindowDrawList()->AddRect(ImVec2(x + half, y + half), ImVec2(x + width - half, y + height - half),
+                                            retro_ui_color_imgui(argb), inner > 0.0f ? inner : 0.0f, 0, thickness);
+        return;
+    }
+    retro_ui_layer_rect(x, y, width, thickness, argb);
+    retro_ui_layer_rect(x, y + height - thickness, width, thickness, argb);
+    retro_ui_layer_rect(x, y, thickness, height, argb);
+    retro_ui_layer_rect(x + width - thickness, y, thickness, height, argb);
 }
 
 void retro_ui_layer_text(float x, float y, const char* text, uint32_t argb)

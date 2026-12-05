@@ -9,7 +9,8 @@
 #include "imgui_internal.h"   // the focus without starting to type
 
 #include "pixel_font_imgui.h"
-#include "retro_ui.h"   // retro_ui_help_text_smaller
+#include "retro_ui.h"
+#include "retro_ui_internal.h"   // the HD font and the sampler text needs   // retro_ui_help_text_smaller
 #include "touch_columns.h"
 
 // Retro pixels across the short side of the screen (a phone's 390 dp at 2 dp
@@ -95,7 +96,7 @@ void touch_ui_begin_screen(const TouchUi* ui, const char* id)
                              ImGuiWindowFlags_NoBringToFrontOnFocus | ImGuiWindowFlags_NoMove;
     ImGui::Begin(id, nullptr, flags);
     // The pixel font must be sampled with nearest filtering to stay sharp.
-    ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest, nullptr);
+    retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
 }
 
 void touch_ui_begin_overlay(const TouchUi* ui, const char* id)
@@ -117,7 +118,7 @@ void touch_ui_begin_overlay_covered(const TouchUi* ui, const char* id)
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove |
                              ImGuiWindowFlags_NoBackground;
     ImGui::Begin(id, nullptr, flags);
-    ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest, nullptr);
+    retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
 }
 
 void touch_ui_end_screen()
@@ -140,7 +141,7 @@ float touch_ui_height(const TouchUi* ui)
 
 float touch_ui_text_width(const TouchUi* ui, const char* text, TouchText size)
 {
-    ImVec2 measured = ui->font->CalcTextSizeA(font_size(ui, size), FLT_MAX, 0.0f, text);
+    ImVec2 measured = retro_ui_internal_font(ui->font)->CalcTextSizeA(font_size(ui, size), FLT_MAX, 0.0f, text);
     return measured.x / static_cast<float>(ui->scale);
 }
 
@@ -158,7 +159,7 @@ float touch_ui_imgui_font_size(const TouchUi* ui, TouchText size)
 
 float touch_ui_text(const TouchUi* ui, float x, float y, const char* text, uint32_t argb, TouchText size)
 {
-    ImGui::GetWindowDrawList()->AddText(ui->font, font_size(ui, size), ImVec2(px(ui, x), px(ui, y)), retro_ui_color_imgui(argb), text);
+    ImGui::GetWindowDrawList()->AddText(retro_ui_internal_font(ui->font), font_size(ui, size), ImVec2(px(ui, x), px(ui, y)), retro_ui_color_imgui(argb), text);
     return touch_ui_text_width(ui, text, size);
 }
 
@@ -207,16 +208,44 @@ void touch_ui_rect(const TouchUi* ui, float x, float y, float width, float heigh
                                               retro_ui_color_imgui(argb));
 }
 
+// The theme's corner radius in window pixels (0: square).
+static float corner_px(const TouchUi* ui)
+{
+    return static_cast<float>(ui->palette.corner_radius * static_cast<uint32_t>(ui->scale));
+}
+
+static void outline_square(const TouchUi* ui, float x, float y, float width, float height, float thickness, uint32_t argb);
+
+void touch_ui_face(const TouchUi* ui, float x, float y, float width, float height, uint32_t argb)
+{
+    ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(px(ui, x), px(ui, y)), ImVec2(px(ui, x + width), px(ui, y + height)),
+                                              retro_ui_color_imgui(argb), corner_px(ui));
+}
+
+void touch_ui_lipped_face(const TouchUi* ui, float x, float y, float width, float height, float lip, uint32_t face,
+                          uint32_t lip_color)
+{
+    if (corner_px(ui) > 0.0f)
+    {
+        // One rounded shape in the lip's color, with the face over all but its bottom band.
+        touch_ui_face(ui, x, y, width, height, lip_color);
+        touch_ui_face(ui, x, y, width, height - lip, face);
+        return;
+    }
+    touch_ui_rect(ui, x, y, width, height, face);
+    touch_ui_rect(ui, x, y + height - lip, width, lip, lip_color);
+}
+
 float touch_ui_text_wrapped_height(const TouchUi* ui, float width, const char* text, TouchText size)
 {
-    ImVec2 measured = ui->font->CalcTextSizeA(font_size(ui, size), FLT_MAX, px(ui, width), text);
+    ImVec2 measured = retro_ui_internal_font(ui->font)->CalcTextSizeA(font_size(ui, size), FLT_MAX, px(ui, width), text);
     return std::ceil(measured.y / static_cast<float>(ui->scale));
 }
 
 float touch_ui_text_wrapped(const TouchUi* ui, float x, float y, float width, const char* text, uint32_t argb,
                             TouchText size)
 {
-    ImGui::GetWindowDrawList()->AddText(ui->font, font_size(ui, size), ImVec2(px(ui, x), px(ui, y)),
+    ImGui::GetWindowDrawList()->AddText(retro_ui_internal_font(ui->font), font_size(ui, size), ImVec2(px(ui, x), px(ui, y)),
                                         retro_ui_color_imgui(argb), text, nullptr, px(ui, width));
     return touch_ui_text_wrapped_height(ui, width, text, size);
 }
@@ -238,7 +267,7 @@ void touch_ui_image_smooth(const TouchUi* ui, uint64_t texture, float x, float y
     draw_list->AddCallback(platform_io.DrawCallback_SetSamplerLinear, nullptr);
     draw_list->AddImage(ImTextureRef(static_cast<ImTextureID>(texture)), ImVec2(px(ui, x), px(ui, y)),
                         ImVec2(px(ui, x + width), px(ui, y + height)), ImVec2(0.0f, 0.0f), ImVec2(u_max, v_max));
-    draw_list->AddCallback(platform_io.DrawCallback_SetSamplerNearest, nullptr);
+    retro_ui_internal_text_sampler(draw_list);
 }
 
 // Where text of `size` goes to look centered in a box `height` tall: the
@@ -317,10 +346,7 @@ bool touch_ui_button(const TouchUi* ui, const char* id, float x, float y, float 
     {
         // An outline one retro pixel thick.
         uint32_t edge = pressed ? palette->highlight : palette->panel_light;
-        touch_ui_rect(ui, x, y, width, 1.0f, edge);
-        touch_ui_rect(ui, x, y + height - 1.0f, width, 1.0f, edge);
-        touch_ui_rect(ui, x, y, 1.0f, height, edge);
-        touch_ui_rect(ui, x + width - 1.0f, y, 1.0f, height, edge);
+        touch_ui_outline(ui, x, y, width, height, 1.0f, edge);
     }
     else if (style == TouchButton::plain)
     {
@@ -328,12 +354,11 @@ bool touch_ui_button(const TouchUi* ui, const char* id, float x, float y, float 
     }
     else if (lip && !pressed)
     {
-        touch_ui_rect(ui, x, y, width, height, face);
-        touch_ui_rect(ui, x, y + face_height, width, BUTTON_LIP, LIP_SHADE);
+        touch_ui_lipped_face(ui, x, y, width, height, BUTTON_LIP, face, LIP_SHADE);
     }
     else
     {
-        touch_ui_rect(ui, x, face_top, width, face_height, face);
+        touch_ui_face(ui, x, face_top, width, face_height, face);
     }
 
     if (label != nullptr && label[0] != '\0')
@@ -371,7 +396,7 @@ void touch_ui_field(const TouchUi* ui, const char* id, float x, float y, float w
     // ImGui's own field over the whole row, its text on the second line: the
     // frame's padding puts it there.
     float text_y = top + line + FIELD_LINE_GAP - y;
-    ImGui::PushFont(ui->font, touch_ui_imgui_font_size(ui, TouchText::normal));
+    ImGui::PushFont(retro_ui_internal_font(ui->font), touch_ui_imgui_font_size(ui, TouchText::normal));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(px(ui, FIELD_PADDING), std::floor(px(ui, height - text_y - line) * 0.5f)));
     ImGui::PushStyleColor(ImGuiCol_FrameBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(palette->field_text));
@@ -483,19 +508,37 @@ bool touch_ui_slider(const TouchUi* ui, const char* id, float* value, const char
     }
     touch_ui_rect(ui, x, y, width, height, palette->field_face);
     touch_ui_rect(ui, x, y, std::floor(width * *value), height, held ? palette->highlight : palette->control);   // (a control, r2a077)
-    touch_ui_outline(ui, x, y, width, height, 1.0f, palette->button_light);
+    outline_square(ui, x, y, width, height, 1.0f, palette->button_light);
     float text_width = touch_ui_text_width(ui, text, TouchText::normal);
     touch_ui_text(ui, std::floor(x + (width - text_width) * 0.5f), touch_ui_centered_text_y(ui, y, height, TouchText::normal), text,
                   palette->field_text, TouchText::normal);
     return changed;
 }
 
-void touch_ui_outline(const TouchUi* ui, float x, float y, float width, float height, float thickness, uint32_t argb)
+// The outline as four rectangles, whatever the corner radius (a slider's
+// track is square).
+static void outline_square(const TouchUi* ui, float x, float y, float width, float height, float thickness, uint32_t argb)
 {
     touch_ui_rect(ui, x, y, width, thickness, argb);
     touch_ui_rect(ui, x, y + height - thickness, width, thickness, argb);
     touch_ui_rect(ui, x, y, thickness, height, argb);
     touch_ui_rect(ui, x + width - thickness, y, thickness, height, argb);
+}
+
+void touch_ui_outline(const TouchUi* ui, float x, float y, float width, float height, float thickness, uint32_t argb)
+{
+    float radius = corner_px(ui);
+    if (radius > 0.0f)
+    {
+        // The stroke is centered on the path: inset by half of it so it stays inside the rectangle.
+        float half = thickness * 0.5f;
+        float inner = radius - px(ui, half);
+        ImGui::GetWindowDrawList()->AddRect(ImVec2(px(ui, x + half), px(ui, y + half)),
+                                            ImVec2(px(ui, x + width - half), px(ui, y + height - half)),
+                                            retro_ui_color_imgui(argb), inner > 0.0f ? inner : 0.0f, 0, px(ui, thickness));
+        return;
+    }
+    outline_square(ui, x, y, width, height, thickness, argb);
 }
 
 // --- Card -------------------------------------------------------------------

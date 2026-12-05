@@ -268,11 +268,12 @@ static void draw_chip(const PortsView* view, const PortsViewChip* chip, const Po
     uint32_t color = chip->gone ? palette->text_disabled : (picked ? palette->text_highlight : palette->button_text);
     float height = view->chip_height * block;
     float lip = CHIP_LIP * block;
-    retro_ui_layer_rect(x, y, width, height - lip, face);
-    retro_ui_layer_rect(x, y + height - lip, width, lip, retro_ui_color_darker(face));
+    retro_ui_layer_lipped_face(x, y, width, height, lip, face, retro_ui_color_darker(face));
     if (chip->yours && !chip->gone)
     {
-        retro_ui_layer_rect(x, y, YOURS_BAR * block, height, palette->text_highlight);
+        // With rounded corners the bar stops short of them.
+        float inset = retro_ui_rounded() ? static_cast<float>(palette->corner_radius) * block : 0.0f;
+        retro_ui_layer_rect(x, y + inset, YOURS_BAR * block, height - 2.0f * inset, palette->text_highlight);
     }
     float text_y = y + std::floor((view->chip_height - CHIP_LIP - LINE) * 0.5f) * block;
     float right = x + width - CHIP_PADDING * block;
@@ -343,7 +344,7 @@ static void draw_tab(const PortsView* view, uint32_t port, const PortsViewText* 
     float y = screen_height - view->height[port] * block;
     float width = TAB_WIDTH * block;
     // The whole card; what hasn't risen yet is below the window's edge.
-    retro_ui_layer_rect(x, y, width, card_height(view, column) * block,
+    retro_ui_layer_face(x, y, width, card_height(view, column) * block,
                         retro_ui_color_set_alpha(palette->panel_face, lit ? LIT_ALPHA : CARD_ALPHA));
 
     // First line: the LEDs, P1, a link's ping.
@@ -524,15 +525,11 @@ static void draw_rows(PortsView* view, const PortsViewText* text, float x, float
         const PortsViewColumn* column = board_column(view, r, &port);
         float card = row_card_height(view, column) * block;
         bool target = has_pick && port != picked_port;
-        retro_ui_layer_rect(x, row_y, width, card, retro_ui_color_set_alpha(palette->panel_face, CARD_ALPHA));
+        retro_ui_layer_face(x, row_y, width, card, retro_ui_color_set_alpha(palette->panel_face, CARD_ALPHA));
         if (has_pick && port == picked_port)
         {
             // The picked chip's own port: the theme's edge (the others say MOVE HERE).
-            uint32_t edge = palette->edge;
-            retro_ui_layer_rect(x, row_y, width, block, edge);
-            retro_ui_layer_rect(x, row_y + card - block, width, block, edge);
-            retro_ui_layer_rect(x, row_y, block, card, edge);
-            retro_ui_layer_rect(x + width - block, row_y, block, card, edge);
+            retro_ui_layer_outline(x, row_y, width, card, block, palette->edge);
         }
         float line_x = x + CARD_PADDING * block;
         float line_y = row_y + CARD_PADDING * block;
@@ -665,8 +662,7 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
         float remap_x = done_x - gap - done_width;
         bool can_remap = view->has_pick;
         uint32_t face = can_remap ? palette->button_face : retro_ui_color_set_alpha(palette->button_face, 0x80000000u);
-        retro_ui_layer_rect(remap_x, header_y, done_width, header_height - CHIP_LIP * block, face);
-        retro_ui_layer_rect(remap_x, header_y + header_height - CHIP_LIP * block, done_width, CHIP_LIP * block, palette->button_dark);
+        retro_ui_layer_lipped_face(remap_x, header_y, done_width, header_height, CHIP_LIP * block, face, palette->button_dark);
         retro_ui_layer_text(remap_x + std::floor((done_width - retro_ui_layer_text_width(text->remap)) * 0.5f),
                             header_y + text_offset - block, text->remap, can_remap ? palette->text_highlight : palette->text_disabled);
         if (can_remap && retro_ui_internal_clicked_in(remap_x, header_y, done_width, header_height))
@@ -674,16 +670,23 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
             input->remap = true;
             input->key = view->picked;
         }
-        retro_ui_layer_rect(done_x, header_y, done_width, header_height - CHIP_LIP * block, palette->highlight);
-        retro_ui_layer_rect(done_x, header_y + header_height - CHIP_LIP * block, done_width, CHIP_LIP * block, retro_ui_color_darker(palette->highlight));
+        retro_ui_layer_lipped_face(done_x, header_y, done_width, header_height, CHIP_LIP * block, palette->highlight,
+                                   retro_ui_color_darker(palette->highlight));
         if (view->done_focus)
         {
             // Reached with UP / DOWN: an outline in the text color (A takes it).
             uint32_t edge = palette->text_highlight;
-            retro_ui_layer_rect(done_x - block, header_y - block, done_width + 2.0f * block, block, edge);
-            retro_ui_layer_rect(done_x - block, header_y + header_height, done_width + 2.0f * block, block, edge);
-            retro_ui_layer_rect(done_x - block, header_y, block, header_height, edge);
-            retro_ui_layer_rect(done_x + done_width, header_y, block, header_height, edge);
+            if (retro_ui_rounded())
+            {
+                retro_ui_layer_outline(done_x - block, header_y - block, done_width + 2.0f * block, header_height + 2.0f * block, block, edge);
+            }
+            else
+            {
+                retro_ui_layer_rect(done_x - block, header_y - block, done_width + 2.0f * block, block, edge);
+                retro_ui_layer_rect(done_x - block, header_y + header_height, done_width + 2.0f * block, block, edge);
+                retro_ui_layer_rect(done_x - block, header_y, block, header_height, edge);
+                retro_ui_layer_rect(done_x + done_width, header_y, block, header_height, edge);
+            }
         }
         retro_ui_layer_text(done_x + std::floor((done_width - retro_ui_layer_text_width(text->done)) * 0.5f),
                             header_y + text_offset - block, text->done, palette->text_highlight);
@@ -752,16 +755,12 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
         {
             continue;
         }
-        retro_ui_layer_rect(x, content_y, column_width, card, retro_ui_color_set_alpha(palette->panel_face, CARD_ALPHA));
+        retro_ui_layer_face(x, content_y, column_width, card, retro_ui_color_set_alpha(palette->panel_face, CARD_ALPHA));
         if (has_pick && port == picked_port)
         {
             // The picked chip's own port, in the theme's edge (Andrés: the active one, not the targets; the
             // other columns still take the tap that moves it there, r2a047).
-            uint32_t edge = palette->edge;
-            retro_ui_layer_rect(x, content_y, column_width, block, edge);
-            retro_ui_layer_rect(x, content_y + card - block, column_width, block, edge);
-            retro_ui_layer_rect(x, content_y, block, card, edge);
-            retro_ui_layer_rect(x + column_width - block, content_y, block, card, edge);
+            retro_ui_layer_outline(x, content_y, column_width, card, block, palette->edge);
         }
         retro_ui_layer_clip(x, content_y, column_width, card);   // (a narrow column cuts its own text, never the next one's)
         float line_x = x + CARD_PADDING * block;

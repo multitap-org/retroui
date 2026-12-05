@@ -22,6 +22,10 @@ void retro_ui_push_theme(ImFont* pixel_font, int32_t scale)
     float block = static_cast<float>(scale);
     retro_ui_internal_push_pixel_font(pixel_font, block);
     retro_ui_internal_push_theme_colors();
+    // Rounded buttons, fields and grabs when the theme asks (corner_radius, in
+    // retro pixels). Windows, popups and scroll areas stay square: their
+    // bevels, title bars and shadows are drawn by hand as rectangles.
+    float rounding = static_cast<float>(retro_ui_palette()->corner_radius) * block;
     // Same metrics as the menu bar, in retro pixels.
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(4.0f * block, 4.0f * block));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(3.0f * block, 2.0f * block));
@@ -29,10 +33,10 @@ void retro_ui_push_theme(ImFont* pixel_font, int32_t scale)
     ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImVec2(3.0f * block, 2.0f * block));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 0.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, rounding);
     ImGui::PushStyleVar(ImGuiStyleVar_PopupRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarRounding, 0.0f);
-    ImGui::PushStyleVar(ImGuiStyleVar_GrabRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_GrabRounding, rounding);
     // A 5-pixel scroll bar and a 4-pixel gap before it (the menu bar's
     // spacing), so it doesn't touch the buttons at the end of the rows.
     ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarSize, (RETRO_UI_SCROLLBAR_WIDTH + RETRO_UI_SCROLLBAR_GAP) * block);

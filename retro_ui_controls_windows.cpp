@@ -421,7 +421,7 @@ static bool begin_scroll_area(const char* id, float width, float height, uint32_
     if (visible)
     {
         // A child has its own draw list: the pixel font needs nearest sampling here too.
-        ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest, nullptr);
+        retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
     }
     if (g_scroll_area_depth < SCROLL_AREA_DEPTH_MAX)
     {
@@ -591,7 +591,7 @@ bool retro_ui_internal_begin_page_popup(const char* title, bool closable, bool* 
     {
         return false;
     }
-    ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest, nullptr);
+    retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
     if (closable)
     {
         *closed = retro_ui_internal_modal_header();

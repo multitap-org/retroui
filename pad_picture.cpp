@@ -291,3 +291,42 @@ void pad_picture_draw_on_dark_set(const InputLayout* layout, PadView view, const
     g_on_dark = false;
     ImGui::Dummy(ImVec2(width, 46.0f * unit));
 }
+
+// A filled rectangle in the 100 x 46 box.
+static void mouse_rect(ImDrawList* draw_list, ImVec2 origin, float unit, float x0, float y0, float x1, float y1, ImU32 color)
+{
+    draw_list->AddRectFilled(ImVec2(origin.x + x0 * unit, origin.y + y0 * unit), ImVec2(origin.x + x1 * unit, origin.y + y1 * unit), color);
+}
+
+static ImU32 mouse_color(bool lit, bool done, ImU32 light, ImU32 done_color, ImU32 idle)
+{
+    return lit ? light : (done ? done_color : idle);
+}
+
+void pad_picture_draw_mouse_on_dark(const PadPictureMouseLit* lit, float unit, float width)
+{
+    ImVec2 origin = ImGui::GetCursorScreenPos();
+    origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    ImU32 body = retro_ui_color_imgui(retro_ui_palette()->button_face);
+    ImU32 part = ImGui::GetColorU32(ImGuiCol_FrameBg);
+    ImU32 light = retro_ui_color_imgui(retro_ui_palette()->lit);
+    ImU32 done = retro_ui_color_imgui(retro_ui_palette()->lit_done);
+
+    // The cable, in the body's color (on the dark the part color can't be seen):
+    // up from the body's top middle, then to the right.
+    mouse_rect(draw_list, origin, unit, 49.0f, 1.0f, 51.0f, 6.0f, body);
+    mouse_rect(draw_list, origin, unit, 49.0f, 1.0f, 70.0f, 3.0f, body);
+    // The body, 36 x 40.
+    mouse_rect(draw_list, origin, unit, 32.0f, 5.0f, 68.0f, 45.0f, body);
+    // The buttons, with the body's color showing between them as the split.
+    mouse_rect(draw_list, origin, unit, 32.0f, 5.0f, 49.0f, 22.0f,
+               mouse_color(lit->left_lit, lit->left_done, light, done, part));
+    mouse_rect(draw_list, origin, unit, 51.0f, 5.0f, 68.0f, 22.0f,
+               mouse_color(lit->right_lit, lit->right_done, light, done, part));
+    // Movement: a cross on the lower body.
+    ImU32 move = mouse_color(lit->move_lit, lit->move_done, light, done, part);
+    mouse_rect(draw_list, origin, unit, 43.0f, 32.0f, 57.0f, 34.0f, move);
+    mouse_rect(draw_list, origin, unit, 49.0f, 26.0f, 51.0f, 40.0f, move);
+    ImGui::Dummy(ImVec2(width, 46.0f * unit));
+}

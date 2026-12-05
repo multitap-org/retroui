@@ -26,7 +26,10 @@ constexpr float STUB       = 10.0f;   // another timeline's stub above the track
 constexpr float TRACK      = 8.0f;
 constexpr float SIDE       = 168.0f;  // sideways: the column with the words and the LEGEND
 constexpr float LEGEND     = 13.0f;   // its label and the rule under it
-constexpr float MOVE       = 11.0f;   // a line that moves, with its key
+constexpr float MOVE       = 13.0f;   // a line that moves, with its key
+constexpr float KEY_CHIP   = 11.0f;   // a key's chip (the button guide's)
+constexpr float KEY_LIP    = 1.0f;    // its darker bottom row
+constexpr float KEY_PAD    = 3.0f;    // the chip's side padding
 constexpr float MOVES      = 48.0f;   // the room of the moves, by keys or by touch
 constexpr float STEPS      = 22.0f;   // by touch: the line of arrows and steps
 constexpr float SWITCH     = 20.0f;   // by touch: SWITCH TO PREVIOUS
@@ -253,16 +256,31 @@ static void draw_strip(const TouchUi* ui, const DvrView* view, const DvrViewText
     }
 }
 
-// A key and what it does, on one line.
-static void draw_line(const TouchUi* ui, const DvrViewHint* hint, float x, float y, bool lit)
+// A key and what it does, on one line of `height` starting at `top`. The key
+// is a chip like the button guide's: a face button in its color, any other
+// key in the buttons' plain face; then its note (HOLD), dim, then the words.
+static void draw_line(const TouchUi* ui, const DvrViewHint* hint, float x, float top, float height, bool lit)
 {
     const RetroUiPalette* palette = &ui->palette;
+    float text_y = touch_ui_centered_text_y(ui, top, height, TouchText::normal);
     if (hint->key[0] != '\0')
     {
-        uint32_t key_color = lit ? palette->text_highlight : retro_ui_color_between(palette->highlight, palette->text);
-        x += touch_ui_text(ui, x, y, hint->key, key_color, TouchText::normal) + KEY_GAP;
+        bool face_button = hint->face != DvrViewFace::none;
+        uint32_t color = dvr_view_face_color(hint->face);
+        uint32_t label = face_button ? retro_ui_color_on(color) : palette->button_text;
+        float width = touch_ui_text_width(ui, hint->key, TouchText::normal) + 2.0f * KEY_PAD;
+        float chip_y = std::floor(top + (height - KEY_CHIP) * 0.5f);
+        touch_ui_rect(ui, x, chip_y, width, KEY_CHIP, color);
+        touch_ui_rect(ui, x, chip_y + KEY_CHIP - KEY_LIP, width, KEY_LIP, retro_ui_color_darker(color));
+        touch_ui_text(ui, x + KEY_PAD, text_y, hint->key, label, TouchText::normal);
+        x += width + KEY_GAP;
+        if (hint->note[0] != '\0')
+        {
+            x += touch_ui_text(ui, x, text_y, hint->note, lit ? palette->text_highlight : palette->text_disabled,
+                               TouchText::normal) + KEY_GAP;
+        }
     }
-    touch_ui_text(ui, x, y, hint->label, lit ? palette->text_highlight : palette->text, TouchText::normal);
+    touch_ui_text(ui, x, text_y, hint->label, lit ? palette->text_highlight : palette->text, TouchText::normal);
 }
 
 static void draw_rule(const TouchUi* ui, float x, float y, float width)
@@ -333,7 +351,7 @@ static void draw_legend(const TouchUi* ui, const DvrView* view, const DvrViewTex
     {
         for (uint32_t i = 0; i < view->legend_move_count; i++)
         {
-            draw_line(ui, &view->legend_moves[i], x, y + 2.0f + MOVE * static_cast<float>(i), false);
+            draw_line(ui, &view->legend_moves[i], x, y + 2.0f + MOVE * static_cast<float>(i), MOVE, false);
         }
     }
     static const char* const IDS[DVR_VIEW_HOLDS] = {"##dvr_hold_watch", "##dvr_hold_fork", "##dvr_hold_resume"};
@@ -359,7 +377,7 @@ static void draw_legend(const TouchUi* ui, const DvrView* view, const DvrViewTex
         {
             touch_ui_rect(ui, x, line_y, std::floor(width * fill), HOLD, palette->highlight);
         }
-        draw_line(ui, hint, x + INSET, touch_ui_centered_text_y(ui, line_y, HOLD, TouchText::normal), fill > 0.0f);
+        draw_line(ui, hint, x + INSET, line_y, HOLD, fill > 0.0f);
     }
 }
 

@@ -40,6 +40,16 @@ constexpr uint32_t BUMP_STEPS = 5;
 constexpr uint32_t BUMP_WHITE = 0xFFFFFFFFu;
 constexpr float    BUMP_PUSH[BUMP_STEPS] = {3.0f, 2.0f, -1.0f, 0.0f, 0.0f};
 
+uint32_t dvr_view_face_color(DvrViewFace face)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    return face == DvrViewFace::a   ? palette->face_a
+           : face == DvrViewFace::b ? palette->face_b
+           : face == DvrViewFace::x ? palette->face_x
+           : face == DvrViewFace::y ? palette->face_y
+                                    : palette->button_face;
+}
+
 // A chip: its face, its bottom rows darker, `fill` (0..1) of it lit from the
 // left, the text centred in what's above the lip. Returns its width (window
 // pixels).
@@ -130,7 +140,9 @@ static float draw_resume(const DvrView* view, const DvrViewText* text, float rig
     retro_ui_layer_rect(x, y + CHIP * block - lip, width, lip, retro_ui_color_darker(face));
     if (has_key)
     {
-        draw_chip_filled(x, y, CHIP * block, CHIP_PAD, text->resume_key, palette->button_face, palette->text_highlight, block,
+        uint32_t key_face = dvr_view_face_color(text->resume_face);
+        draw_chip_filled(x, y, CHIP * block, CHIP_PAD, text->resume_key, key_face,
+                         text->resume_face == DvrViewFace::none ? palette->text_highlight : retro_ui_color_on(key_face), block,
                          view->resume_fill);
     }
     else if (view->resume_fill > 0.0f)
@@ -384,7 +396,10 @@ static void draw_hint(const DvrView* view, const DvrViewHint* hint, float x, flo
     }
     else
     {
-        float chip = draw_chip_filled(x, y, height, CHIP_PAD, hint->key, face, palette->text_highlight, block, hint->fill);
+        // A face button's chip in its color, its key readable on it (unless lit).
+        uint32_t key_face = hint->lit || hint->face == DvrViewFace::none ? face : dvr_view_face_color(hint->face);
+        uint32_t key_text = hint->lit || hint->face == DvrViewFace::none ? palette->text_highlight : retro_ui_color_on(key_face);
+        float chip = draw_chip_filled(x, y, height, CHIP_PAD, hint->key, key_face, key_text, block, hint->fill);
         retro_ui_layer_text(x + chip + 4.0f * block, y + block, hint->label, hint->lit ? palette->text_highlight : palette->text);
         width = chip + 4.0f * block + text_width(hint->label);
     }

@@ -49,6 +49,27 @@ static int parts_in(const PadPictureLit* set, InputMapControl single, ImU32 colo
     return count / 4;
 }
 
+// Rectangles drawn in `color` by the mouse.
+static int mouse_parts_in(const PadPictureMouseLit* mouse, ImU32 color)
+{
+    ImGui::GetIO().DeltaTime = 0.016f;
+    ImGui::NewFrame();
+    ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
+    ImGui::SetNextWindowSize(ImVec2(400.0f, 300.0f));
+    ImGui::Begin("mouse", nullptr, ImGuiWindowFlags_NoDecoration);
+    ImDrawList* list = ImGui::GetWindowDrawList();
+    int before = list->VtxBuffer.Size;
+    pad_picture_draw_mouse_on_dark(mouse, 2.0f, 200.0f);
+    int count = 0;
+    for (int v = before; v < list->VtxBuffer.Size; v++)
+    {
+        count += list->VtxBuffer[v].col == color ? 1 : 0;
+    }
+    ImGui::End();
+    ImGui::Render();
+    return count / 4;
+}
+
 int main()
 {
     ImGui::CreateContext();
@@ -74,6 +95,18 @@ int main()
 
     check(parts_in(nullptr, InputMapControl::east, lit) == 1, "the single-lit call: one");
     check(parts_in(nullptr, InputMapControl::count, lit) == 0, "none lit: none");
+
+    // The mouse: a lit left button is one lit rectangle and nothing else; done: lit_done.
+    PadPictureMouseLit mouse;
+    mouse.left_lit = true;
+    check(mouse_parts_in(&mouse, lit) == 1, "mouse: left lit: one lit");
+    check(mouse_parts_in(&mouse, done) == 0, "mouse: left lit: nothing done");
+    mouse.right_done = true;
+    mouse.move_done = true;
+    check(mouse_parts_in(&mouse, lit) == 1, "mouse: still one lit");
+    check(mouse_parts_in(&mouse, done) == 3, "mouse: right button and the cross (two rectangles) done");
+    PadPictureMouseLit idle;
+    check(mouse_parts_in(&idle, lit) == 0 && mouse_parts_in(&idle, done) == 0, "mouse: idle: nothing lit or done");
 
     ImGui::DestroyContext();
     if (g_failures == 0)

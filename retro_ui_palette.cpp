@@ -50,6 +50,7 @@ static const RetroUiPalette THEMES[] = {
         .field_text = 0xFFE0E6F0u,
         .theme_cursor = false,
         .cursor = 0xFF8CB4F0u,
+        .hd_font = false,
         .button_bottom = 0xFF4A6898u,
         .cursor_edge = 0xFF8CB4F0u,
         .lit = 0xFFFFDC50U, .lit_done = 0xFF8CB4F0U,
@@ -67,6 +68,7 @@ static const RetroUiPalette THEMES[] = {
         .pad_border = 0xFF8CB4F0U,
         .background_transparency = 40u,
         .pad_fill = 20u, .pad_border_opacity = 50u, .pad_labels = 70u, .pad_background_opacity = 100u,
+        .corner_radius = 0u,
     },
     // ATOMIC PURPLE: the GameCube controller in indigo (Andrés, 2026-11-27):
     // indigo windows, the C-stick's yellow on headings and checks; on the pad
@@ -105,6 +107,7 @@ static const RetroUiPalette THEMES[] = {
         .field_text = 0xFFE6E3F2u,
         .theme_cursor = false,
         .cursor = 0xFFB4A8F0u,
+        .hd_font = false,
         .button_bottom = 0xFF5E50A0u,
         .cursor_edge = 0xFFB4A8F0u,
         .lit = 0xFFF5C518U, .lit_done = 0xFF8F80D0U,
@@ -122,6 +125,7 @@ static const RetroUiPalette THEMES[] = {
         .pad_border = 0xFF262046U,
         .background_transparency = 40u,
         .pad_fill = 80u, .pad_border_opacity = 80u, .pad_labels = 80u, .pad_background_opacity = 100u,
+        .corner_radius = 0u,
     },
     // ZSNES: purple background, a deep blue gradient bar with grey boxes
     // behind the menu titles, grey menus with a magenta highlight, blue
@@ -159,6 +163,7 @@ static const RetroUiPalette THEMES[] = {
         .field_text = 0xFF00E000u,
         .theme_cursor = true,
         .cursor = 0xFFF56F37u,
+        .hd_font = false,
         .button_bottom = 0xFF383C5Fu,
         .cursor_edge = 0xFFF64D25u,
         .lit = 0xFFFFDC50U, .lit_done = 0xFF9C9C68U,
@@ -176,6 +181,7 @@ static const RetroUiPalette THEMES[] = {
         .pad_border = 0xFFA29EC8U,
         .background_transparency = 40u,
         .pad_fill = 20u, .pad_border_opacity = 50u, .pad_labels = 70u, .pad_background_opacity = 100u,
+        .corner_radius = 0u,
     },
     // BLACK: flat and dark, never a shadow; the menus are the bar's color.
     {
@@ -211,6 +217,7 @@ static const RetroUiPalette THEMES[] = {
         .field_text = 0xFFE6E9EFu,
         .theme_cursor = false,
         .cursor = 0xFFB4BAC6u,
+        .hd_font = false,
         .button_bottom = 0xFF2E3440u,
         .cursor_edge = 0xFFB4BAC6u,
         .lit = 0xFFFFDC50U, .lit_done = 0xFF8A93A6U,
@@ -228,6 +235,7 @@ static const RetroUiPalette THEMES[] = {
         .pad_border = 0xFFB4BAC6U,
         .background_transparency = 40u,
         .pad_fill = 20u, .pad_border_opacity = 50u, .pad_labels = 70u, .pad_background_opacity = 100u,
+        .corner_radius = 0u,
     },
     // The console themes take their colors from the hardware (Andrés, 2026-11-26),
     // the plastic and the buttons, not the consoles' video palettes. Flat: no
@@ -267,6 +275,7 @@ static const RetroUiPalette THEMES[] = {
         .field_text = 0xFFF4F4F6U,
         .theme_cursor = false,
         .cursor = 0xFFF4F4F6U,
+        .hd_font = false,
         .button_bottom = 0xFF6A6876U,
         .cursor_edge = 0xFFB5121BU,
         .lit = 0xFFE86A62U, .lit_done = 0xFFBDBDC1U,
@@ -284,6 +293,7 @@ static const RetroUiPalette THEMES[] = {
         .pad_border = 0xFF1A1A1CU,
         .background_transparency = 40u,
         .pad_fill = 80u, .pad_border_opacity = 80u, .pad_labels = 80u, .pad_background_opacity = 100u,
+        .corner_radius = 0u,
     },
     // 8-BIT RED: the Famicom: its deep red, the controllers' gold plate, the
     // console's cream for text.
@@ -320,6 +330,7 @@ static const RetroUiPalette THEMES[] = {
         .field_text = 0xFFE9E3D3U,
         .theme_cursor = false,
         .cursor = 0xFFE9E3D3U,
+        .hd_font = false,
         .button_bottom = 0xFF9A2A34U,
         .cursor_edge = 0xFFC9A55AU,
         .lit = 0xFFC9A55AU, .lit_done = 0xFFD47A82U,
@@ -337,6 +348,7 @@ static const RetroUiPalette THEMES[] = {
         .pad_border = 0xFFC9A55AU,
         .background_transparency = 40u,
         .pad_fill = 80u, .pad_border_opacity = 80u, .pad_labels = 80u, .pad_background_opacity = 100u,
+        .corner_radius = 0u,
     },
     // 16-BIT GRAY A: the American 16-bit console: lavender greys, purple A and
     // B, lilac X and Y.
@@ -373,6 +385,7 @@ static const RetroUiPalette THEMES[] = {
         .field_text = 0xFFF0F0F4U,
         .theme_cursor = false,
         .cursor = 0xFFF0F0F4U,
+        .hd_font = false,
         .button_bottom = 0xFF858393U,
         .cursor_edge = 0xFF4F3F87U,
         .lit = 0xFFA49FCBU, .lit_done = 0xFF6D6B7AU,
@@ -390,6 +403,7 @@ static const RetroUiPalette THEMES[] = {
         .pad_border = 0xFF3E3D45U,
         .background_transparency = 40u,
         .pad_fill = 80u, .pad_border_opacity = 80u, .pad_labels = 80u, .pad_background_opacity = 100u,
+        .corner_radius = 0u,
     },
     // 16-BIT GRAY B: the Japanese / European 16-bit console (Andrés, r2a077):
     // its own pure greys, the yellow button as the accent, the four face
@@ -427,6 +441,7 @@ static const RetroUiPalette THEMES[] = {
         .field_text = 0xFFF2F2F2U,
         .theme_cursor = false,
         .cursor = 0xFFF2F2F2U,
+        .hd_font = false,
         .button_bottom = 0xFF848484U,
         .cursor_edge = 0xFFF5C400U,
         .lit = 0xFFF5C400U, .lit_done = 0xFFC8C8C8U,
@@ -444,6 +459,7 @@ static const RetroUiPalette THEMES[] = {
         .pad_border = 0xFF383838U,
         .background_transparency = 40u,
         .pad_fill = 80u, .pad_border_opacity = 80u, .pad_labels = 80u, .pad_background_opacity = 100u,
+        .corner_radius = 0u,
     },
     // XENON WHITE: the white console of the ring of green light (Andrés, 2026-12-05): white and silver,
     // its green; the four face buttons in their colors.
@@ -480,6 +496,7 @@ static const RetroUiPalette THEMES[] = {
         .field_text = 0xFF23262BU,
         .theme_cursor = false,
         .cursor = 0xFF3E8E1EU,
+        .hd_font = false,
         .button_bottom = 0xFFB9BDC4U,
         .cursor_edge = 0xFF2F6F14U,
         .lit = 0xFF2F8A12U, .lit_done = 0xFF8AB86AU,
@@ -497,6 +514,7 @@ static const RetroUiPalette THEMES[] = {
         .pad_border = 0xFF5E646EU,
         .background_transparency = 40u,
         .pad_fill = 80u, .pad_border_opacity = 80u, .pad_labels = 80u, .pad_background_opacity = 100u,
+        .corner_radius = 0u,
     },
     // ACID BLACK: the black console with the green core (Andrés, 2026-12-05): black, its acid green; the
     // four face buttons in their colors.
@@ -533,6 +551,7 @@ static const RetroUiPalette THEMES[] = {
         .field_text = 0xFFE8F0E4U,
         .theme_cursor = false,
         .cursor = 0xFF7DDB4AU,
+        .hd_font = false,
         .button_bottom = 0xFF343A34U,
         .cursor_edge = 0xFF2F7A12U,
         .lit = 0xFF9BE04AU, .lit_done = 0xFF5E8A48U,
@@ -550,6 +569,7 @@ static const RetroUiPalette THEMES[] = {
         .pad_border = 0xFF7DDB4AU,
         .background_transparency = 40u,
         .pad_fill = 80u, .pad_border_opacity = 80u, .pad_labels = 80u, .pad_background_opacity = 100u,
+        .corner_radius = 0u,
     },
     // DOLPHIN WHITE: the white console of the motion remote (Andrés, 2026-12-05): white (never pure white:
     // EEEEEE / DDDDDD) with its celeste accents; few colors.
@@ -586,6 +606,7 @@ static const RetroUiPalette THEMES[] = {
         .field_text = 0xFF222222U,
         .theme_cursor = false,
         .cursor = 0xFF34BEEDU,
+        .hd_font = true,
         .button_bottom = 0xFFC4C4C4U,
         .cursor_edge = 0xFF1A7FAEU,
         .lit = 0xFF1F9AD6U, .lit_done = 0xFF8FC8E4U,
@@ -603,6 +624,7 @@ static const RetroUiPalette THEMES[] = {
         .pad_border = 0xFF5A5A5AU,
         .background_transparency = 40u,
         .pad_fill = 80u, .pad_border_opacity = 80u, .pad_labels = 80u, .pad_background_opacity = 100u,
+        .corner_radius = 2u,
     },
     // DOLPHIN BLACK: the same console in black (Andrés, 2026-12-05): black with its celeste accents; few
     // colors.
@@ -639,6 +661,7 @@ static const RetroUiPalette THEMES[] = {
         .field_text = 0xFFE8E8E8U,
         .theme_cursor = false,
         .cursor = 0xFF34BEEDU,
+        .hd_font = true,
         .button_bottom = 0xFF383838U,
         .cursor_edge = 0xFF1A7FAEU,
         .lit = 0xFF34BEEDU, .lit_done = 0xFF4E7080U,
@@ -656,6 +679,7 @@ static const RetroUiPalette THEMES[] = {
         .pad_border = 0xFF34BEEDU,
         .background_transparency = 40u,
         .pad_fill = 80u, .pad_border_opacity = 80u, .pad_labels = 80u, .pad_background_opacity = 100u,
+        .corner_radius = 2u,
     },
     // 32-BIT GRAY (a placeholder name, Andrés gave none): the gray 32-bit console (Andrés, 2026-12-05):
     // greys like the 16-bit ones, the four shape buttons in their pastel tones, the green of the triangle
@@ -693,6 +717,7 @@ static const RetroUiPalette THEMES[] = {
         .field_text = 0xFFF2F2F2U,
         .theme_cursor = false,
         .cursor = 0xFFF2F2F2U,
+        .hd_font = false,
         .button_bottom = 0xFF868686U,
         .cursor_edge = 0xFF2E7A50U,
         .lit = 0xFF7FC9A0U, .lit_done = 0xFFCACACAU,
@@ -710,6 +735,7 @@ static const RetroUiPalette THEMES[] = {
         .pad_border = 0xFF3A3A3AU,
         .background_transparency = 40u,
         .pad_fill = 80u, .pad_border_opacity = 80u, .pad_labels = 80u, .pad_background_opacity = 100u,
+        .corner_radius = 0u,
     },
     // MONOLITH BLACK (a placeholder name, Andrés gave none): the black controller of the HD console
     // (Andrés, 2026-12-05): glossy black, black face buttons with their pastel symbols, the green of the
@@ -747,6 +773,7 @@ static const RetroUiPalette THEMES[] = {
         .field_text = 0xFFE8E8E8U,
         .theme_cursor = false,
         .cursor = 0xFF7FC9A0U,
+        .hd_font = false,
         .button_bottom = 0xFF2E2E2EU,
         .cursor_edge = 0xFF2E7A50U,
         .lit = 0xFF7FC9A0U, .lit_done = 0xFF4E6E5EU,
@@ -764,6 +791,7 @@ static const RetroUiPalette THEMES[] = {
         .pad_border = 0xFF3A3A3AU,
         .background_transparency = 40u,
         .pad_fill = 80u, .pad_border_opacity = 80u, .pad_labels = 80u, .pad_background_opacity = 100u,
+        .corner_radius = 0u,
     },
 };
 
@@ -916,6 +944,9 @@ void retro_ui_set_palette(const RetroUiPalette* palette)
     // theme): the theme's edge, square (Andrés, r2a066 / r2a070: it was
     // ImGui's own light blue, rounded; rounding maybe one day in an HD theme).
     ImGui::GetStyle().Colors[ImGuiCol_NavCursor] = retro_ui_color_vec4(g_palette.edge);
+    // Rounded corners need the UI scale, which isn't known here: they are
+    // pushed with the rest of the theme (retro_ui_push_theme), and the shared
+    // drawing helpers (touch_ui_face, ...) read corner_radius themselves.
     ImGui::GetStyle().FrameRounding = 0.0f;
     ImGui::GetStyle().WindowRounding = 0.0f;
     ImGui::GetStyle().ChildRounding = 0.0f;
@@ -926,6 +957,23 @@ void retro_ui_set_palette(const RetroUiPalette* palette)
 const RetroUiPalette* retro_ui_palette()
 {
     return &g_palette;
+}
+
+static ImFont* g_hd_font = nullptr;
+
+void retro_ui_set_hd_font(RetroUiFont* font)
+{
+    g_hd_font = font;
+}
+
+bool retro_ui_hd_font_active()
+{
+    return g_palette.hd_font && g_hd_font != nullptr;
+}
+
+ImFont* retro_ui_internal_font(ImFont* pixel_font)
+{
+    return retro_ui_hd_font_active() ? g_hd_font : pixel_font;
 }
 
 void retro_ui_push_palette(const RetroUiPalette* palette)

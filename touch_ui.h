@@ -123,6 +123,15 @@ void touch_ui_focus_next_quiet();
 // A filled rectangle.
 void touch_ui_rect(const TouchUi* ui, float x, float y, float width, float height, uint32_t argb);
 
+// A filled rectangle with the theme's rounded corners (corner_radius; square
+// when 0): for what is a button, a card or a chip. Backdrops, bars and title
+// bars use touch_ui_rect and stay square.
+void touch_ui_face(const TouchUi* ui, float x, float y, float width, float height, uint32_t argb);
+
+// The same with a darker band `lip` retro pixels tall at the bottom (a raised button).
+void touch_ui_lipped_face(const TouchUi* ui, float x, float y, float width, float height, float lip, uint32_t face,
+                          uint32_t lip_color);
+
 // A texture (the toolkit's id, e.g. VideoTexture::ui_texture) stretched over
 // the rectangle, [0, u_max] x [0, v_max] of it, sampled bilinear: with a
 // texture already scaled up by a whole number with nearest, sharp bilinear.
@@ -255,7 +264,7 @@ void touch_card_layout(const TouchCard* card, float screen_width, float screen_h
                        TouchCardMeasure measure, const void* user, TouchCardLayout* layout);
 
 // A rectangle's edge, `thickness` retro pixels inside it (a picked row, a
-// group in EDIT LAYOUT).
+// group in EDIT LAYOUT); rounded like touch_ui_face with the theme's radius.
 void touch_ui_outline(const TouchUi* ui, float x, float y, float width, float height, float thickness, uint32_t argb);
 
 // Only what's inside (x, y, width, height) is drawn and takes taps until the

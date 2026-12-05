@@ -75,6 +75,11 @@ void pixel_font_draw_text(uint32_t* pixels, int32_t width, int32_t height, int32
 // Width and height in pixels `text` takes at `scale` (longest line, all lines).
 void pixel_font_measure(const char* text, int32_t scale, int32_t* width, int32_t* height);
 
+// The capital a letter is drawn as (a..z, à..þ, ÿ, œ, š, ž); any other code
+// point comes back unchanged. The HD font (hd_font_imgui.h) uses it too, so
+// both fonts show the same case.
+uint32_t pixel_font_to_capital(uint32_t codepoint);
+
 // Every code point that has its own glyph, in table order (previews, tests).
 uint32_t pixel_font_glyph_count();
 uint32_t pixel_font_glyph_codepoint(uint32_t index);

@@ -375,7 +375,7 @@ bool pixel_font_init()
 }
 
 // Lowercase draws as uppercase: the font is capitals only.
-static uint32_t to_capital(uint32_t codepoint)
+uint32_t pixel_font_to_capital(uint32_t codepoint)
 {
     if (codepoint >= 'a' && codepoint <= 'z')
     {
@@ -402,7 +402,7 @@ static uint32_t to_capital(uint32_t codepoint)
 
 bool pixel_font_glyph_rows(uint32_t codepoint, uint8_t rows[PIXEL_FONT_CELL_HEIGHT])
 {
-    int32_t index = g_ready ? find_glyph(to_capital(codepoint)) : -1;
+    int32_t index = g_ready ? find_glyph(pixel_font_to_capital(codepoint)) : -1;
     const uint8_t* source = index >= 0 ? g_glyphs[index].rows : g_missing;
     std::memcpy(rows, source, PIXEL_FONT_CELL_HEIGHT);
     return index >= 0;

@@ -110,7 +110,7 @@ TouchRowTap touch_ui_row(const TouchUi* ui, const char* id, float x, float y, fl
     float text_right = x + width - TOUCH_ROW_PADDING * 0.5f;
     if (!row->enabled)
     {
-        touch_ui_rect(ui, x, y, width, height, palette->panel_face);
+        touch_ui_face(ui, x, y, width, height, palette->panel_face);
     }
     else
     {
@@ -124,7 +124,7 @@ TouchRowTap touch_ui_row(const TouchUi* ui, const char* id, float x, float y, fl
             float second_x = row->second != nullptr ? button_x - ROW_INSET - second_width : button_x;
             row_width = second_x - ROW_INSET - x;
             text_right = x + row_width - TOUCH_ROW_PADDING * 0.5f;
-            touch_ui_rect(ui, x, y, width, height, palette->panel_face);   // under the buttons
+            touch_ui_face(ui, x, y, width, height, palette->panel_face);   // under the buttons
             if (row->second != nullptr && touch_ui_button(ui, "##second", second_x, y + ROW_INSET, second_width, height - 2.0f * ROW_INSET,
                                                           row->second, TouchButton::normal, TouchText::normal))
             {
@@ -163,7 +163,7 @@ TouchRowTap touch_ui_row(const TouchUi* ui, const char* id, float x, float y, fl
         float box = ROW_CHECKBOX;
         float box_x = x + width - TOUCH_ROW_PADDING - box;
         float box_y = y + std::floor((height - box) * 0.5f);
-        touch_ui_rect(ui, box_x, box_y, box, box, palette->field_face);
+        touch_ui_face(ui, box_x, box_y, box, box, palette->field_face);
         if (row->checked)
         {
             float check = touch_ui_text_width(ui, PIXEL_FONT_UTF8_CHECK, TouchText::normal);

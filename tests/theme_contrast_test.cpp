@@ -80,6 +80,14 @@ int main()
         check_reads(name, p->button_idle_text, p->button_idle, 3.0f, "a button's label at rest");
         check_reads(name, p->text_highlight, p->highlight, 3.0f, "text on the highlight");
         check_reads(name, p->edge, p->bar_face, 3.0f, "the focus edge on a widget");
+        // The HD look (rounded corners, the M PLUS 1 Code font) is the two DOLPHIN themes' alone.
+        bool dolphin = i == static_cast<int32_t>(RetroUiTheme::dolphin_white) || i == static_cast<int32_t>(RetroUiTheme::dolphin_black);
+        if (dolphin != (p->corner_radius > 0u) || dolphin != p->hd_font)
+        {
+            std::printf("FAILED: %s: corner_radius %u, hd_font %d: only the DOLPHIN themes have the HD look\n", name,
+                        static_cast<unsigned>(p->corner_radius), p->hd_font ? 1 : 0);
+            g_failures++;
+        }
     }
     if (g_failures == 0)
     {
