@@ -44,7 +44,7 @@ constexpr float    HUD_VIEW_MARGIN = 6.0f;         // from the area's sides
 constexpr float    HUD_VIEW_GAP = 3.0f;            // between cards, between icons
 constexpr float    HUD_VIEW_ICON = 13.0f;          // an icon chip's height (and width without a label)
 constexpr uint32_t HUD_VIEW_MAX_STEPS = 20;        // a card's row of steps
-constexpr uint32_t HUD_VIEW_MAX_STEP_LABELS = 6;   // steps that may hold a label
+constexpr uint32_t HUD_VIEW_MAX_STEP_LABELS = 8;   // steps that may hold a label (piccolo's ZOOM: eight)
 
 enum class HudIcon
 {
