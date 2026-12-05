@@ -284,6 +284,17 @@ void  retro_ui_layer_image(uint64_t texture, float x, float y, float width, floa
 void  retro_ui_layer_clip(float x, float y, float width, float height);
 void  retro_ui_layer_unclip();
 
+// The button guide and what's drawn over it (Andrés, 2026-12-05). The guide is
+// a front layer drawn last, so it covers every window: full widgets (the
+// remapper, a page) stay under it and leave it room at the bottom
+// (retro_ui_bottom_reserved). Temporary popups go over it: every open ImGui
+// popup (a choice's list, a combo, a confirmation, a page's modal) and the
+// layers marked with retro_ui_layer_is_popup (the ports' board).
+// retro_ui_layer_is_popup: inside a layer (between begin and end), this frame.
+// retro_ui_raise_popups: once a frame, after the guide's layer.
+void  retro_ui_layer_is_popup();
+void  retro_ui_raise_popups();
+
 // --- retro_ui_window.cpp: the theme around windows and a window's frame -----
 
 // The retro look for any window and widget between push and pop: palette,

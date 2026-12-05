@@ -614,6 +614,7 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     view->board_rise = view->board_rise > 0.995f ? 1.0f : view->board_rise;
     float sheet_top = std::floor(screen_height - sheet_height * view->board_rise);
     retro_ui_begin_layer("##ports_board", pixel_font, scale, true);
+    retro_ui_layer_is_popup();   // over the button guide
     retro_ui_layer_rect(0.0f, sheet_top, screen_width, sheet_height, retro_ui_color_set_alpha(palette->panel_dark, SHEET_ALPHA));
     retro_ui_layer_rect(0.0f, sheet_top, screen_width, block, palette->panel_light);   // its top edge
 
