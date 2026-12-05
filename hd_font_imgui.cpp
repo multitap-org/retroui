@@ -15,8 +15,8 @@
 // Rounding, in font pixels (one lit pixel is 1.0 wide). A convex corner (both
 // neighbours beside it are off) is cut by a quarter circle of this radius;
 // a concave one (both neighbours lit) is filled by a smaller fillet.
-constexpr float HD_FONT_CONVEX_RADIUS = 0.45f;
-constexpr float HD_FONT_CONCAVE_RADIUS = 0.25f;
+constexpr float HD_FONT_CONVEX_RADIUS = 0.5f;    // a full half pixel: stroke ends and corners clearly round (0.45 was invisible, Andrés)
+constexpr float HD_FONT_CONCAVE_RADIUS = 0.5f;   // ...and inner corners and diagonal steps joined into smooth strokes
 
 // Coverage is sampled on a grid of this many points per side in each output pixel.
 constexpr int32_t HD_FONT_SAMPLES = 4;
