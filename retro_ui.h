@@ -85,6 +85,9 @@ struct RetroUiPalette
     uint32_t face_b;
     uint32_t face_x;
     uint32_t face_y;
+    // Non-button controls (scroll bars' grips, check marks, sliders; r2a077):
+    // a lighter color of the same palette (16-BIT GRAY A: the faint purple).
+    uint32_t control;
     // The touch gamepad (pad_layout), every part kind with its own colors:
     // face, face while held (*_held) and label (*_text). pad_background is the
     // empty space around the picture while the pad shows; pad_border outlines

@@ -83,6 +83,7 @@ static const char* const COLOR_KEYS[] = {
     "ui_color_face_b",
     "ui_color_face_x",
     "ui_color_face_y",
+    "ui_color_control",
 };
 constexpr uint32_t COLOR_COUNT = static_cast<uint32_t>(sizeof(COLOR_KEYS) / sizeof(COLOR_KEYS[0]));
 
@@ -268,6 +269,8 @@ uint32_t* retro_ui_palette_color(RetroUiPalette* palette, uint32_t index)
         return &palette->face_x;
     case 65:
         return &palette->face_y;
+    case 66:
+        return &palette->control;
     default:
         return &palette->text;
     }

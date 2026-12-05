@@ -168,7 +168,7 @@ TouchRowTap touch_ui_row(const TouchUi* ui, const char* id, float x, float y, fl
         {
             float check = touch_ui_text_width(ui, PIXEL_FONT_UTF8_CHECK, TouchText::normal);
             touch_ui_text(ui, box_x + std::floor((box - check) * 0.5f), touch_ui_centered_text_y(ui, box_y, box, TouchText::normal),
-                          PIXEL_FONT_UTF8_CHECK, palette->check, TouchText::normal);
+                          PIXEL_FONT_UTF8_CHECK, palette->control, TouchText::normal);   // (a control, r2a077)
         }
         text_right = box_x - TOUCH_ROW_PADDING * 0.5f;
     }

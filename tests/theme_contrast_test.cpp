@@ -69,6 +69,7 @@ int main()
         check_apart(name, p->highlight, p->panel_face, "the highlight and a window");
         check_apart(name, p->lit, p->button_face, "a lit part and a pad's body");
         check_apart(name, p->lit_done, p->button_face, "a mapped part and a pad's body");
+        check_apart(name, p->control, p->field_face, "a control (a check mark, a slider) and its field");
         check_reads(name, p->text, p->panel_face, 4.5f, "text on a window");
         check_reads(name, p->text, p->field_face, 4.5f, "text on a field");
         check_reads(name, p->field_text, p->field_face, 4.5f, "a field's text");

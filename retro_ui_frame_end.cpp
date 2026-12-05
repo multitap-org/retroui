@@ -105,18 +105,8 @@ static void draw_scrollbar(ImGuiWindow* window, float block)
     // The grip.
     ImVec2 min(track.Min.x, grip_y);
     ImVec2 max(track.Max.x, grip_y + grip);
-    ImU32 top = retro_ui_color_imgui(held ? retro_ui_palette()->button_bottom : retro_ui_palette()->button_face);
-    ImU32 bottom = retro_ui_color_imgui(held ? retro_ui_palette()->button_face : retro_ui_palette()->button_bottom);
-    draw_list->AddRectFilledMultiColor(min, max, top, top, bottom, bottom);
-    if (!held)
-    {
-        ImU32 grip_light = retro_ui_color_imgui(retro_ui_palette()->button_light);
-        ImU32 grip_dark = retro_ui_color_imgui(retro_ui_palette()->button_dark);
-        draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), grip_light);
-        draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), grip_light);
-        draw_list->AddRectFilled(ImVec2(min.x, max.y - block), max, grip_dark);
-        draw_list->AddRectFilled(ImVec2(max.x - block, min.y), max, grip_dark);
-    }
+    // A control, not a button: the palette's lighter control color, flat (r2a077); held, the highlight.
+    draw_list->AddRectFilled(min, max, retro_ui_color_imgui(held ? retro_ui_palette()->highlight : retro_ui_palette()->control));
     draw_list->PopTexture();
     draw_list->PopClipRect();
 }
