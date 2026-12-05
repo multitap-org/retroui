@@ -65,6 +65,11 @@ struct RetroUiPalette
     uint32_t cursor;           // its color...
     uint32_t button_bottom;    // ...and bottom of buttons (a vertical gradient; the same = flat)
     uint32_t cursor_edge;      // ...and its top / right edge (the same = flat)
+    // The full-screen widgets' pads and pickers (Andrés, 2026-12-05): a lit
+    // part (the button asked, just pressed, picked) and one already mapped,
+    // less intense. Never a fixed yellow.
+    uint32_t lit;
+    uint32_t lit_done;
     // The touch gamepad (pad_layout), every part kind with its own colors:
     // face, face while held (*_held) and label (*_text). pad_background is the
     // empty space around the picture while the pad shows; pad_border outlines

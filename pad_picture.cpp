@@ -1,7 +1,7 @@
 #include "pad_picture.h"
 
 #include "imgui.h"
-#include "retro_ui.h"   // the palette's highlight (the done set)
+#include "retro_ui.h"   // the palette's lit and lit_done
 
 // Not PadPart: pad_layout.h already has a different struct of that name (one definition rule).
 struct PadPicturePart
@@ -127,8 +127,9 @@ static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* la
 {
     ImU32 body = ImGui::GetColorU32(ImGuiCol_Button, alpha);
     ImU32 part = ImGui::GetColorU32(ImGuiCol_FrameBg, alpha);
-    ImU32 light = IM_COL32(255, 220, 80, 255);   // the same yellow in every theme (and in Test libretro)
-    ImU32 done = retro_ui_color_imgui(retro_ui_palette()->highlight);
+    // The theme's LIT and MAPPED colors (Andrés, 2026-12-05: never a fixed yellow).
+    ImU32 light = retro_ui_color_imgui(retro_ui_palette()->lit);
+    ImU32 done = retro_ui_color_imgui(retro_ui_palette()->lit_done);
     const bool* lit = set->lit;
 
     if (view == PadView::back)

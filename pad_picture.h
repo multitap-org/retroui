@@ -29,8 +29,8 @@ void pad_picture_draw_view_left(const InputLayout* layout, PadView view, InputMa
 void pad_picture_draw_on_dark(const InputLayout* layout, PadView view, InputMapControl lit, bool minus, float unit, float width);
 
 // Several parts lit at once (the remapper widget: a row bound to X + RB, a
-// combo's buttons), and a second set drawn in the highlight color: the steps
-// already answered while the current one is yellow. A control in both: lit.
+// combo's buttons), and a second set drawn less intense: the steps already
+// answered. Colors: the palette's lit and lit_done. A control in both: lit.
 struct PadPictureLit
 {
     bool lit[INPUT_MAP_CONTROL_COUNT] = {};

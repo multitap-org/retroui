@@ -1,5 +1,5 @@
 // pad_picture with a set, with ImGui and no window or GPU: every lit part is
-// yellow, the done ones are the highlight, a control in both is lit, and the
+// the palette's lit, the done ones its lit_done, a control in both is lit, and the
 // single-lit call still lights one.
 
 #include <cstdint>
@@ -20,7 +20,6 @@ static void check(bool ok, const char* what)
     }
 }
 
-static const ImU32 YELLOW = IM_COL32(255, 220, 80, 255);
 
 // The parts (rectangles: 4 vertices each) drawn in `color` by `set` (nullptr: the single-lit call).
 static int parts_in(const PadPictureLit* set, InputMapControl single, ImU32 color)
@@ -58,22 +57,23 @@ int main()
     io.DisplaySize = ImVec2(400.0f, 300.0f);
     io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
     io.Fonts->AddFontDefault();
-    ImU32 highlight = retro_ui_color_imgui(retro_ui_palette()->highlight);
+    ImU32 lit = retro_ui_color_imgui(retro_ui_palette()->lit);
+    ImU32 done = retro_ui_color_imgui(retro_ui_palette()->lit_done);
 
     PadPictureLit set;
     pad_picture_lit_add(&set, InputMapControl::south, false);
     pad_picture_lit_add(&set, InputMapControl::right_shoulder, false);
-    check(parts_in(&set, InputMapControl::count, YELLOW) == 2, "two lit parts: two yellow");
-    check(parts_in(&set, InputMapControl::count, highlight) == 0, "nothing done");
+    check(parts_in(&set, InputMapControl::count, lit) == 2, "two lit parts: two lit");
+    check(parts_in(&set, InputMapControl::count, done) == 0, "nothing done");
 
     pad_picture_done_add(&set, InputMapControl::north);
     pad_picture_done_add(&set, InputMapControl::west);
     pad_picture_done_add(&set, InputMapControl::south);   // also lit: stays yellow
-    check(parts_in(&set, InputMapControl::count, YELLOW) == 2, "the lit ones stay yellow");
-    check(parts_in(&set, InputMapControl::count, highlight) == 2, "two done: the highlight");
+    check(parts_in(&set, InputMapControl::count, lit) == 2, "the lit ones stay lit");
+    check(parts_in(&set, InputMapControl::count, done) == 2, "two done: lit_done");
 
-    check(parts_in(nullptr, InputMapControl::east, YELLOW) == 1, "the single-lit call: one");
-    check(parts_in(nullptr, InputMapControl::count, YELLOW) == 0, "none lit: none");
+    check(parts_in(nullptr, InputMapControl::east, lit) == 1, "the single-lit call: one");
+    check(parts_in(nullptr, InputMapControl::count, lit) == 0, "none lit: none");
 
     ImGui::DestroyContext();
     if (g_failures == 0)
