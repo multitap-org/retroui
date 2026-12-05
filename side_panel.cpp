@@ -312,7 +312,9 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
     // The game stays in view beside it (no dimming); a tap there closes it.
     bool held = false;
     bool outside = touch_ui_area(ui, "##side_outside", 0.0f, 0.0f, frame->x, screen_height, &held, TouchNav::taps_only);
-    touch_ui_rect(ui, frame->x, 0.0f, frame->width, screen_height, ui->palette.background);
+    // Its body: every widget's own backdrop (the title bar's color at 80 %,
+    // r2a073), not BACKGROUND: dark, so its white text reads (r2a068 / r2a069).
+    touch_ui_rect(ui, frame->x, 0.0f, frame->width, screen_height, retro_ui_widget_backdrop());
     touch_ui_rect(ui, frame->x, 0.0f, 1.0f, screen_height, ui->palette.panel_light);
     return outside;
 }

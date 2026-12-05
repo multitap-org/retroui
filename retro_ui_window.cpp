@@ -10,7 +10,7 @@
 #include "imgui_internal.h"   // ImGuiWindow, the window list
 
 #include "pixel_font_imgui.h"
-#include "retro_ui_controls.h"   // RETRO_UI_MODAL_DARK_ALPHA
+#include "retro_ui_controls.h"
 #include "retro_ui_internal.h"
 
 // --- The theme around windows -----------------------------------------------
@@ -60,7 +60,7 @@ void retro_ui_internal_modal_page(bool modal)
 
 uint32_t retro_ui_internal_modal_dark()
 {
-    return (retro_ui_palette()->panel_dark & 0x00FFFFFFu) | RETRO_UI_MODAL_DARK_ALPHA;
+    return retro_ui_widget_backdrop();   // every widget's and popup's own backdrop (r2a073)
 }
 
 // A page modal's title row: a background of its own on a phone, the only one on

@@ -125,7 +125,7 @@ static bool any_of(const PadPictureLit* set, InputMapControl control)
 static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* layout, PadView view, const PadPictureLit* set,
                      float unit, float alpha)
 {
-    ImU32 body = ImGui::GetColorU32(ImGuiCol_Button, alpha);
+    ImU32 body = retro_ui_color_imgui(retro_ui_color_with_alpha(retro_ui_palette()->button_face, alpha));   // (not a button: no idle face)
     ImU32 part = ImGui::GetColorU32(ImGuiCol_FrameBg, alpha);
     // The theme's LIT and MAPPED colors (Andrés, 2026-12-05: never a fixed yellow).
     ImU32 light = retro_ui_color_imgui(retro_ui_palette()->lit);

@@ -70,6 +70,21 @@ struct RetroUiPalette
     // less intense. Never a fixed yellow.
     uint32_t lit;
     uint32_t lit_done;
+    // The general border (Andrés, r2a066 / r2a067 / r2a070): the focus
+    // outline and PORT MANAGER's targets, near-white on a dark theme.
+    uint32_t edge;
+    // An unselected button's face and label (r2a071's experiment: the
+    // theme's second button color; only buttons, r2a076). The selected one
+    // keeps the highlight.
+    uint32_t button_idle;
+    uint32_t button_idle_text;
+    // The RetroPad's face buttons A (east), B (south), X (north), Y (west)
+    // wherever a button glyph is drawn (the button guide; r2a074). The
+    // label on one is retro_ui_color_on's.
+    uint32_t face_a;
+    uint32_t face_b;
+    uint32_t face_x;
+    uint32_t face_y;
     // The touch gamepad (pad_layout), every part kind with its own colors:
     // face, face while held (*_held) and label (*_text). pad_background is the
     // empty space around the picture while the pad shows; pad_border outlines
@@ -124,6 +139,12 @@ enum class RetroUiTheme
     red8,
     gray16a,
     gray16b,
+    xenon_white,
+    acid_black,
+    dolphin_white,
+    dolphin_black,
+    gray32,
+    monolith_black,
     count,
 };
 
@@ -169,6 +190,12 @@ uint32_t retro_ui_color_set_alpha(uint32_t argb, uint32_t alpha);
 uint32_t retro_ui_color_darker(uint32_t argb);
 // Halfway between two colors, opaque.
 uint32_t retro_ui_color_between(uint32_t a, uint32_t b);
+// A label on `face` (a button glyph's, r2a074; white on dark, dark on light,
+// r2a069): the palette's text_highlight or panel_dark, whichever reads better.
+uint32_t retro_ui_color_on(uint32_t face);
+// Every widget's own backdrop over the game (Andrés, r2a073): the theme's
+// title-bar color (bar_face) at 80 %.
+uint32_t retro_ui_widget_backdrop();
 
 // An animation's progress, eased out (fast, then settling: a cubic): 0 at
 // `started_ms`, 1 once `duration_ms` passed (and 1 when now_ms is before

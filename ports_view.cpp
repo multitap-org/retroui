@@ -31,7 +31,6 @@ constexpr float BOARD_MARGIN = 8.0f;
 constexpr float BOARD_HEADER = 15.0f;
 constexpr float BOARD_HINT   = 11.0f;
 constexpr float BOARD_GAP    = 4.0f;
-constexpr float COLUMN_MIN   = 90.0f;   // narrower than this, the columns scroll instead (4 fit a phone)
 constexpr float DONE_WIDTH   = 40.0f;
 constexpr float ARROW_WIDTH  = 12.0f;
 constexpr float BOARD_SHEET     = 0.4f;   // the share of the screen the board takes from the bottom...
@@ -42,7 +41,6 @@ constexpr uint32_t ROW_CHIPS    = 2;      // rows (upright): chips side by side 
 // dims the game behind the board itself (piccolo's BACKDROP), not this.
 constexpr uint32_t CARD_ALPHA = 0xB0000000u;
 constexpr uint32_t LIT_ALPHA  = 0xD8000000u;   // the tab of a port that changed
-constexpr uint32_t SHEET_ALPHA = 0x80000000u;  // the board's sheet, behind its cards
 
 // Timing.
 constexpr uint64_t POP_MS     = 3000;   // the tabs stay up this long after a change
@@ -529,8 +527,8 @@ static void draw_rows(PortsView* view, const PortsViewText* text, float x, float
         retro_ui_layer_rect(x, row_y, width, card, retro_ui_color_set_alpha(palette->panel_face, CARD_ALPHA));
         if (target)
         {
-            // MOVE HERE's row: an edge in the highlight.
-            uint32_t edge = palette->highlight;
+            // MOVE HERE's row: the theme's edge (r2a067).
+            uint32_t edge = palette->edge;
             retro_ui_layer_rect(x, row_y, width, block, edge);
             retro_ui_layer_rect(x, row_y + card - block, width, block, edge);
             retro_ui_layer_rect(x, row_y, block, card, edge);
@@ -552,7 +550,7 @@ static void draw_rows(PortsView* view, const PortsViewText* text, float x, float
         }
         if (target)
         {
-            retro_ui_layer_text(right - retro_ui_layer_text_width(text->move_here), line_y, text->move_here, palette->highlight);
+            retro_ui_layer_text(right - retro_ui_layer_text_width(text->move_here), line_y, text->move_here, palette->edge);
         }
         else if (port >= 0)
         {
@@ -636,7 +634,7 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     float sheet_top = std::floor(screen_height - sheet_height * view->board_rise);
     retro_ui_begin_layer("##ports_board", pixel_font, scale, true);
     retro_ui_layer_is_popup();   // over the button guide
-    retro_ui_layer_rect(0.0f, sheet_top, screen_width, sheet_height, retro_ui_color_set_alpha(palette->panel_dark, SHEET_ALPHA));
+    retro_ui_layer_rect(0.0f, sheet_top, screen_width, sheet_height, retro_ui_widget_backdrop());   // every widget's (r2a073)
 
     // The title bar with DONE, and the hint under it (piccoletto's).
     float margin = BOARD_MARGIN * block;
@@ -715,8 +713,7 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     }
     uint32_t columns = board_columns(view);
     float column_width = (inner_width - static_cast<float>(columns - 1) * gap) / static_cast<float>(columns);
-    float minimum = COLUMN_MIN * block;
-    column_width = column_width < minimum ? minimum : std::floor(column_width);
+    column_width = std::floor(column_width);   // every column fits: no sideways scroll (Andrés, r2a067)
     float total = static_cast<float>(columns) * column_width + static_cast<float>(columns - 1) * gap;
     float max_scroll = total > inner_width ? total - inner_width : 0.0f;
     int32_t picked_port = 0;
@@ -758,13 +755,14 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
         retro_ui_layer_rect(x, content_y, column_width, card, retro_ui_color_set_alpha(palette->panel_face, CARD_ALPHA));
         if (has_pick && port != picked_port)
         {
-            // Where the picked chip can go (the whole column takes the tap, r2a047): an edge in the highlight.
-            uint32_t edge = palette->highlight;
+            // Where the picked chip can go (the whole column takes the tap, r2a047): the theme's edge (r2a067).
+            uint32_t edge = palette->edge;
             retro_ui_layer_rect(x, content_y, column_width, block, edge);
             retro_ui_layer_rect(x, content_y + card - block, column_width, block, edge);
             retro_ui_layer_rect(x, content_y, block, card, edge);
             retro_ui_layer_rect(x + column_width - block, content_y, block, card, edge);
         }
+        retro_ui_layer_clip(x, content_y, column_width, card);   // (a narrow column cuts its own text, never the next one's)
         float line_x = x + CARD_PADDING * block;
         float line_y = content_y + CARD_PADDING * block;
         if (port < 0)
@@ -801,6 +799,7 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
             }
             chip_y += (view->chip_height + GAP) * block;
         }
+        retro_ui_layer_unclip();
         if (!chip_clicked && has_pick && port != picked_port && click_in_view &&
             retro_ui_internal_clicked_in(x, content_y, column_width, content_height))
         {

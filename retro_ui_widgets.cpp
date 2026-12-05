@@ -45,9 +45,23 @@ static void draw_button_face(ImVec2 min, ImVec2 max, bool pressed)
         ImGui::GetWindowDrawList()->AddRectFilled(min, max, retro_ui_color_imgui(retro_ui_palette()->highlight));
         return;
     }
+    const RetroUiPalette* palette = retro_ui_palette();
+    if (!pressed && palette->button_idle != palette->button_face)
+    {
+        // At rest, the theme's second button color (r2a071), flat.
+        ImGui::GetWindowDrawList()->AddRectFilled(min, max, retro_ui_color_imgui(palette->button_idle));
+        return;
+    }
     ImU32 top = retro_ui_color_imgui(pressed ? retro_ui_palette()->button_bottom : retro_ui_palette()->button_face);
     ImU32 bottom = retro_ui_color_imgui(pressed ? retro_ui_palette()->button_face : retro_ui_palette()->button_bottom);
     ImGui::GetWindowDrawList()->AddRectFilledMultiColor(min, max, top, top, bottom, bottom);
+}
+
+// A button's label: on the idle face its own color, else the button's.
+static uint32_t button_label(bool pressed)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    return !pressed && palette->button_idle != palette->button_face ? palette->button_idle_text : palette->button_text;
 }
 
 // One retro pixel, from the font size (the pixel font is 8 units per line... of
@@ -99,7 +113,7 @@ bool retro_ui_button_sized(const char* label, float width, float height)
     bool disabled = g_dim_label || (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
     draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(disabled         ? retro_ui_palette()->text_disabled
                                                               : g_primary_face ? retro_ui_palette()->text_highlight
-                                                                               : retro_ui_palette()->button_text), label, end);
+                                                                               : button_label(held)), label, end);
     return pressed;
 }
 
@@ -169,7 +183,7 @@ bool retro_ui_arrow_button(const char* id, RetroUiArrow direction, float width, 
         draw_raised(min, max, block);
     }
     bool disabled = (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
-    ImU32 color = retro_ui_color_imgui(disabled ? retro_ui_palette()->text_disabled : retro_ui_palette()->button_text);
+    ImU32 color = retro_ui_color_imgui(disabled ? retro_ui_palette()->text_disabled : button_label(held));
     float x0 = static_cast<float>(static_cast<int32_t>(min.x + (max.x - min.x - 9.0f * block) * 0.5f));
     float y0 = static_cast<float>(static_cast<int32_t>(min.y + (max.y - min.y - 9.0f * block) * 0.5f)) +
                (held ? block : 0.0f);

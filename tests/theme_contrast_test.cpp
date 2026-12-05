@@ -1,7 +1,11 @@
 // The built-in themes: no element's face is the color of what it sits on
 // (Andrés, 2026-11-26: in BLUE a button was the screen's color, only its
-// label showed). Each pair below is an element and its surface.
+// label showed). Each pair below is an element and its surface. And text
+// reads on what it sits on (Andrés, r2a069: white on dark, dark on light):
+// a WCAG contrast of 4.5 for text, 3 for secondary text, labels on buttons,
+// the focus edge on a widget.
 
+#include <cmath>
 #include <cstdint>
 #include <cstdio>
 
@@ -18,9 +22,37 @@ static void check_apart(const char* theme, uint32_t element, uint32_t surface, c
     }
 }
 
+static float luminance(uint32_t argb)
+{
+    float channels[3] = {static_cast<float>((argb >> 16) & 0xFFu) / 255.0f, static_cast<float>((argb >> 8) & 0xFFu) / 255.0f,
+                         static_cast<float>(argb & 0xFFu) / 255.0f};
+    for (int i = 0; i < 3; i++)
+    {
+        float c = channels[i];
+        channels[i] = c <= 0.03928f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f);
+    }
+    return 0.2126f * channels[0] + 0.7152f * channels[1] + 0.0722f * channels[2];
+}
+
+static void check_reads(const char* theme, uint32_t text, uint32_t surface, float least, const char* what)
+{
+    float a = luminance(text);
+    float b = luminance(surface);
+    float ratio = a > b ? (a + 0.05f) / (b + 0.05f) : (b + 0.05f) / (a + 0.05f);
+    if (ratio < least)
+    {
+        std::printf("FAILED: %s: %s: %06X on %06X is %.2f, less than %.1f\n", theme, what, text & 0x00FFFFFFu,
+                    surface & 0x00FFFFFFu, static_cast<double>(ratio), static_cast<double>(least));
+        g_failures++;
+    }
+}
+
 int main()
 {
-    const char* names[] = {"BLUE", "ATOMIC PURPLE", "ZSNES", "BLACK", "8-BIT GRAY", "8-BIT RED", "16-BIT GRAY A", "16-BIT GRAY B"};
+    const char* names[] = {"BLUE",        "ATOMIC PURPLE", "ZSNES",         "BLACK",         "8-BIT GRAY",
+                           "8-BIT RED",   "16-BIT GRAY A", "16-BIT GRAY B", "XENON WHITE",   "ACID BLACK",
+                           "DOLPHIN WHITE", "DOLPHIN BLACK", "32-BIT GRAY", "MONOLITH BLACK"};
+    static_assert(sizeof(names) / sizeof(names[0]) == static_cast<size_t>(RetroUiTheme::count), "a name for every theme");
     for (int32_t i = 0; i < static_cast<int32_t>(RetroUiTheme::count); i++)
     {
         const RetroUiPalette* p = retro_ui_theme_palette(static_cast<RetroUiTheme>(i));
@@ -35,6 +67,18 @@ int main()
         check_apart(name, p->highlight, p->button_face, "the highlight and a button");
         check_apart(name, p->highlight, p->field_face, "the highlight and a field");
         check_apart(name, p->highlight, p->panel_face, "the highlight and a window");
+        check_apart(name, p->lit, p->button_face, "a lit part and a pad's body");
+        check_apart(name, p->lit_done, p->button_face, "a mapped part and a pad's body");
+        check_reads(name, p->text, p->panel_face, 4.5f, "text on a window");
+        check_reads(name, p->text, p->field_face, 4.5f, "text on a field");
+        check_reads(name, p->field_text, p->field_face, 4.5f, "a field's text");
+        check_reads(name, p->text, p->bar_face, 4.5f, "text on a widget's backdrop (the title bar's color)");
+        check_reads(name, p->text_disabled, p->panel_face, 3.0f, "secondary text on a window");
+        check_reads(name, p->section, p->panel_face, 3.0f, "a section title on a window");
+        check_reads(name, p->button_text, p->button_face, 3.0f, "a button's label");
+        check_reads(name, p->button_idle_text, p->button_idle, 3.0f, "a button's label at rest");
+        check_reads(name, p->text_highlight, p->highlight, 3.0f, "text on the highlight");
+        check_reads(name, p->edge, p->bar_face, 3.0f, "the focus edge on a widget");
     }
     if (g_failures == 0)
     {

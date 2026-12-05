@@ -17,7 +17,7 @@ constexpr float COVER_PADDING       = 5.0f;
 constexpr float COVER_GAP           = 2.0f;
 constexpr float COVER_SIDE_MIN      = 190.0f;  // a band this wide has its buttons at its right
 constexpr float COVER_BUTTON_WIDTH  = 76.0f;
-constexpr uint32_t COVER_BAND       = 0xDC101828u;   // the palette's dark, mostly opaque
+constexpr uint32_t COVER_BAND_ALPHA = 0xF2000000u;   // the cover's band: the theme's title-bar color, nearly opaque (r2a066)
 
 static double card_aspect(const ContinueViewCard* card)
 {
@@ -227,7 +227,7 @@ ContinueViewButton continue_view_draw_cover(const TouchUi* ui, const ContinueVie
     band += 2.0f * COVER_PADDING;
     band = band < picture_height ? band : picture_height;
     float band_y = y + picture_height - band;
-    touch_ui_rect(ui, x, band_y, picture_width, band, COVER_BAND);
+    touch_ui_rect(ui, x, band_y, picture_width, band, retro_ui_color_set_alpha(ui->palette.bar_face, COVER_BAND_ALPHA));
 
     float text_x = x + COVER_PADDING;
     cover_words(ui, card, text_x, band_y + COVER_PADDING, words_width, true);

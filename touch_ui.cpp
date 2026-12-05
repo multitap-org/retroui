@@ -276,8 +276,9 @@ bool touch_ui_button(const TouchUi* ui, const char* id, float x, float y, float 
     bool pressed = ImGui::IsItemActive();
     const RetroUiPalette* palette = &ui->palette;
 
-    uint32_t face = palette->button_face;
-    uint32_t text = palette->button_text;
+    // At rest, the theme's second button color (r2a071; only buttons, r2a076).
+    uint32_t face = pressed ? palette->button_face : palette->button_idle;
+    uint32_t text = pressed ? palette->button_text : palette->button_idle_text;
     bool lip = true;
     if (style == TouchButton::primary)
     {

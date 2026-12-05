@@ -9,7 +9,8 @@
 #include "settings.h"
 #include "settings_file.h"
 
-static const char* const THEME_KEYS[] = {"blue", "purple", "zsnes", "black", "gray8", "red8", "gray16a", "gray16b"};
+static const char* const THEME_KEYS[] = {"blue", "purple", "zsnes", "black", "gray8", "red8", "gray16a", "gray16b", "xenon_white", "acid_black",
+                                           "dolphin_white", "dolphin_black", "gray32", "monolith_black"};
 constexpr uint32_t THEME_KEY_COUNT = static_cast<uint32_t>(sizeof(THEME_KEYS) / sizeof(THEME_KEYS[0]));
 static_assert(THEME_KEY_COUNT == static_cast<uint32_t>(RetroUiTheme::count), "a key for every theme");
 
@@ -75,6 +76,13 @@ static const char* const COLOR_KEYS[] = {
     "ui_color_pad_border",
     "ui_color_lit",
     "ui_color_lit_done",
+    "ui_color_edge",
+    "ui_color_button_idle",
+    "ui_color_button_idle_text",
+    "ui_color_face_a",
+    "ui_color_face_b",
+    "ui_color_face_x",
+    "ui_color_face_y",
 };
 constexpr uint32_t COLOR_COUNT = static_cast<uint32_t>(sizeof(COLOR_KEYS) / sizeof(COLOR_KEYS[0]));
 
@@ -246,6 +254,20 @@ uint32_t* retro_ui_palette_color(RetroUiPalette* palette, uint32_t index)
         return &palette->lit;
     case 58:
         return &palette->lit_done;
+    case 59:
+        return &palette->edge;
+    case 60:
+        return &palette->button_idle;
+    case 61:
+        return &palette->button_idle_text;
+    case 62:
+        return &palette->face_a;
+    case 63:
+        return &palette->face_b;
+    case 64:
+        return &palette->face_x;
+    case 65:
+        return &palette->face_y;
     default:
         return &palette->text;
     }

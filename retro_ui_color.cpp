@@ -3,6 +3,8 @@
 
 #include "retro_ui.h"
 
+#include <cmath>
+
 #include "imgui.h"
 
 ImVec4 retro_ui_color_vec4(uint32_t argb)
@@ -58,4 +60,35 @@ float retro_ui_ease_out(uint64_t now_ms, uint64_t started_ms, uint64_t duration_
     }
     float t = static_cast<float>(now_ms - started_ms) / static_cast<float>(duration_ms);
     return 1.0f - (1.0f - t) * (1.0f - t) * (1.0f - t);
+}
+
+// Relative luminance (sRGB, as WCAG's), 0..1.
+static float luminance(uint32_t argb)
+{
+    float channels[3] = {static_cast<float>((argb >> 16) & 0xFFu) / 255.0f, static_cast<float>((argb >> 8) & 0xFFu) / 255.0f,
+                         static_cast<float>(argb & 0xFFu) / 255.0f};
+    for (uint32_t i = 0; i < 3; i++)
+    {
+        float c = channels[i];
+        channels[i] = c <= 0.03928f ? c / 12.92f : std::pow((c + 0.055f) / 1.055f, 2.4f);
+    }
+    return 0.2126f * channels[0] + 0.7152f * channels[1] + 0.0722f * channels[2];
+}
+
+static float contrast(uint32_t a, uint32_t b)
+{
+    float la = luminance(a);
+    float lb = luminance(b);
+    return la > lb ? (la + 0.05f) / (lb + 0.05f) : (lb + 0.05f) / (la + 0.05f);
+}
+
+uint32_t retro_ui_color_on(uint32_t face)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    return contrast(palette->text_highlight, face) >= contrast(palette->panel_dark, face) ? palette->text_highlight : palette->panel_dark;
+}
+
+uint32_t retro_ui_widget_backdrop()
+{
+    return (retro_ui_palette()->bar_face & 0x00FFFFFFu) | 0xCC000000u;
 }

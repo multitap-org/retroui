@@ -478,7 +478,7 @@ static void draw_shelf(ImDrawList* draw_list, const ImGuiPlatformIO* platform_io
         bool lit = card->active && hovered;
         if (focused)
         {
-            draw_frame(draw_list, tile_x, tile_y, tile_width, tile_height, block, 0xFFFFFFFFu);
+            draw_frame(draw_list, tile_x, tile_y, tile_width, tile_height, block, palette->edge);
         }
         else if (lit)
         {
@@ -526,7 +526,7 @@ static void draw_list_column(ImDrawList* draw_list, const ImGuiPlatformIO* platf
                                  retro_ui_color_imgui(palette->panel_face));
         if (focused)
         {
-            draw_frame(draw_list, x, row_y, width, g->row_height, block, 0xFFFFFFFFu);
+            draw_frame(draw_list, x, row_y, width, g->row_height, block, palette->edge);
         }
         else if (lit)
         {
