@@ -146,13 +146,6 @@ ImFont* pixel_font_imgui_add()
     return font;
 }
 
-bool pixel_font_imgui_merge_into_last()
-{
-    ImFontConfig config;
-    pixel_font_config(&config, true);
-    return ImGui::GetIO().Fonts->AddFont(&config) != nullptr;
-}
-
 void pixel_font_imgui_spinner(float progress, char out[4])
 {
     out[0] = '\0';

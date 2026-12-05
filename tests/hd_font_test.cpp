@@ -1,15 +1,17 @@
-// The HD font keeps the pixel font's grid: in a headless ImGui (no window, no
-// renderer) a text measures the same in both fonts at every size, lowercase
-// draws as its capital, the symbols the pixel font has still draw, and the
-// capitals stand about 6 retro pixels tall. argv[1]: the fonts/ folder.
+// The HD font is the pixel font drawn rounded: in a headless ImGui (no window,
+// no renderer) a text measures the same in both fonts at every size, lowercase
+// draws as its capital, the glyph boxes are the pixel font's, a letter's
+// convex corners have intermediate alpha from block 2 up (its strokes stay
+// opaque), and at block 1 the bitmap is the pixel font's own.
 
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
-#include <string>
+#include <cstring>
 
 #include "imgui.h"
+#include "imgui_internal.h"   // the atlas rectangles, to read a glyph's bitmap back
 
 #include "hd_font_imgui.h"
 #include "pixel_font.h"
@@ -55,6 +57,36 @@ static void textures_done()
     }
 }
 
+// The alpha bitmap ImGui packed for `glyph` in the atlas, copied out (width x height bytes).
+static bool glyph_alpha(ImFont* font, float size, uint32_t codepoint, int32_t* width, int32_t* height, unsigned char* out,
+                        int32_t out_size)
+{
+    ImFontBaked* baked = font->GetFontBaked(size);
+    ImFontGlyph* glyph = baked->FindGlyph(static_cast<ImWchar>(codepoint));
+    if (glyph == nullptr || !glyph->Visible)
+    {
+        return false;
+    }
+    ImTextureRect* rect = ImFontAtlasPackGetRect(ImGui::GetIO().Fonts, glyph->PackId);
+    ImTextureData* texture = ImGui::GetIO().Fonts->TexData;
+    *width = rect->w;
+    *height = rect->h;
+    if (*width * *height > out_size || (texture->Format != ImTextureFormat_Alpha8 && texture->Format != ImTextureFormat_RGBA32))
+    {
+        return false;
+    }
+    for (int32_t y = 0; y < *height; y++)
+    {
+        for (int32_t x = 0; x < *width; x++)
+        {
+            // Alpha8 atlases are one byte per pixel; RGBA32 ones keep the coverage in the last of four.
+            unsigned char* pixel = static_cast<unsigned char*>(texture->GetPixelsAt(rect->x + x, rect->y + y));
+            out[y * *width + x] = texture->Format == ImTextureFormat_Alpha8 ? pixel[0] : pixel[3];
+        }
+    }
+    return true;
+}
+
 static float width_of(ImFont* font, float size, const char* text)
 {
     return font->CalcTextSizeA(size, FLT_MAX, 0.0f, text).x;
@@ -77,15 +109,8 @@ static void check_same_size(ImFont* hd, ImFont* pixel, int32_t block, const char
     check(std::fabs(hd_height - size) < 0.001f, "a line is 8 retro pixels");
 }
 
-int main(int argc, char** argv)
+int main()
 {
-    if (argc < 2)
-    {
-        std::printf("usage: hd_font_test <fonts folder>\n");
-        return 2;
-    }
-    std::string path = std::string(argv[1]) + "/" + HD_FONT_FILE_NAME;
-
     ImGui::CreateContext();
     ImGuiIO& io = ImGui::GetIO();
     io.IniFilename = nullptr;
@@ -96,7 +121,7 @@ int main(int argc, char** argv)
     platform.DrawCallback_SetSamplerLinear = no_sampler;
     pixel_font_init();
     ImFont* pixel = pixel_font_imgui_add();
-    ImFont* hd = hd_font_imgui_add(path.c_str());
+    ImFont* hd = hd_font_imgui_add();
     check(pixel != nullptr, "the pixel font loads");
     check(hd != nullptr, "the HD font loads");
     if (pixel == nullptr || hd == nullptr)
@@ -121,31 +146,93 @@ int main(int argc, char** argv)
         }
     }
 
-    // Lowercase is its capital's glyph (same drawing, same place).
-    float size = PIXEL_FONT_IMGUI_UNIT * 3.0f;
-    ImFontBaked* baked = hd->GetFontBaked(size);
-    ImFontGlyph* lower = baked->FindGlyph('e');
-    ImFontGlyph* capital = baked->FindGlyph('E');
-    check(lower != nullptr && capital != nullptr && lower->Visible && capital->Visible, "e and E have glyphs");
-    if (lower != nullptr && capital != nullptr)
+    // Lowercase is its capital's glyph, and every glyph box is the pixel font's.
+    for (int32_t block = 1; block <= 4; block++)
     {
-        check(std::fabs(lower->X0 - capital->X0) < 0.001f && std::fabs(lower->X1 - capital->X1) < 0.001f &&
-                  std::fabs(lower->Y0 - capital->Y0) < 0.001f && std::fabs(lower->Y1 - capital->Y1) < 0.001f,
+        float size = PIXEL_FONT_IMGUI_UNIT * static_cast<float>(block);
+        ImFontBaked* baked = hd->GetFontBaked(size);
+        ImFontBaked* pixel_baked = pixel->GetFontBaked(size);
+        const uint32_t codepoints[] = {'E', 'e', 0x25B2, 0x2714, 0x2630, 0x21BB, PIXEL_FONT_LINK_BMP, 0xE003, 0xC1};
+        for (size_t i = 0; i < sizeof(codepoints) / sizeof(codepoints[0]); i++)
+        {
+            ImFontGlyph* glyph = baked->FindGlyph(static_cast<ImWchar>(codepoints[i]));
+            ImFontGlyph* pixel_glyph = pixel_baked->FindGlyph(static_cast<ImWchar>(codepoints[i]));
+            bool same_box = glyph != nullptr && pixel_glyph != nullptr && glyph->Visible == pixel_glyph->Visible &&
+                            std::fabs(glyph->X0 - pixel_glyph->X0) < 0.001f && std::fabs(glyph->X1 - pixel_glyph->X1) < 0.001f &&
+                            std::fabs(glyph->Y0 - pixel_glyph->Y0) < 0.001f && std::fabs(glyph->Y1 - pixel_glyph->Y1) < 0.001f &&
+                            std::fabs(glyph->AdvanceX - pixel_glyph->AdvanceX) < 0.001f;
+            check(same_box, "the glyph box and advance are the pixel font's");
+        }
+        ImFontGlyph* lower = baked->FindGlyph('e');
+        ImFontGlyph* capital = baked->FindGlyph('E');
+        check(lower != nullptr && capital != nullptr &&
+                  std::fabs(lower->X0 - capital->X0) < 0.001f && std::fabs(lower->Y1 - capital->Y1) < 0.001f,
               "lowercase draws as its capital");
-        // Capitals about 6 retro pixels tall, baseline on the pixel font's row.
-        float height = (capital->Y1 - capital->Y0) / 3.0f;
-        check(height > 5.0f && height < 7.5f, "capitals stand about 6 retro pixels tall");
-        check(capital->Y1 / 3.0f <= 8.0f && capital->Y0 >= 0.0f, "a capital sits inside the 8-pixel line");
-        float center = (capital->X0 + capital->X1) * 0.5f;
-        check(std::fabs(center - 9.0f) < 1.5f, "the glyph is centered in its 6-pixel cell");
+        unsigned char lower_alpha[40 * 4 * 4 * 8] = {};
+        unsigned char capital_alpha[40 * 4 * 4 * 8] = {};
+        int32_t width = 0;
+        int32_t height = 0;
+        int32_t other_width = 0;
+        int32_t other_height = 0;
+        bool got_lower = glyph_alpha(hd, size, 'e', &width, &height, lower_alpha, sizeof(lower_alpha));
+        bool got_capital = glyph_alpha(hd, size, 'E', &other_width, &other_height, capital_alpha, sizeof(capital_alpha));
+        check(got_lower && got_capital && width == other_width && height == other_height &&
+                  std::memcmp(lower_alpha, capital_alpha, static_cast<size_t>(width * height)) == 0,
+              "lowercase has its capital's bitmap");
     }
-    // The symbols come from the pixel font: the same box as its own.
-    ImFontBaked* pixel_baked = pixel->GetFontBaked(size);
-    ImFontGlyph* arrow = baked->FindGlyph(0x25B2);
-    ImFontGlyph* pixel_arrow = pixel_baked->FindGlyph(0x25B2);
-    check(arrow != nullptr && pixel_arrow != nullptr && std::fabs(arrow->X1 - pixel_arrow->X1) < 0.001f &&
-              std::fabs(arrow->Y1 - pixel_arrow->Y1) < 0.001f,
-          "the arrows are the pixel font's");
+
+    // The bitmaps: 'I' is a plain 5-wide slab with serifs, 'O' a ring; use "E": its stem is
+    // three wide in the middle. Look at the whole bitmap instead of guessing the shape.
+    for (int32_t block = 1; block <= 4; block++)
+    {
+        float size = PIXEL_FONT_IMGUI_UNIT * static_cast<float>(block);
+        unsigned char hd_alpha[PIXEL_FONT_GLYPH_WIDTH * 4 * PIXEL_FONT_CELL_HEIGHT * 4] = {};
+        unsigned char pixel_alpha[PIXEL_FONT_GLYPH_WIDTH * 4 * PIXEL_FONT_CELL_HEIGHT * 4] = {};
+        int32_t width = 0;
+        int32_t height = 0;
+        int32_t pixel_width = 0;
+        int32_t pixel_height = 0;
+        bool got_hd = glyph_alpha(hd, size, 'E', &width, &height, hd_alpha, sizeof(hd_alpha));
+        bool got_pixel = glyph_alpha(pixel, size, 'E', &pixel_width, &pixel_height, pixel_alpha, sizeof(pixel_alpha));
+        check(got_hd && got_pixel && width == pixel_width && height == pixel_height, "E has a bitmap in both fonts");
+        if (!got_hd || !got_pixel)
+        {
+            continue;
+        }
+        if (block == 1)
+        {
+            check(std::memcmp(hd_alpha, pixel_alpha, static_cast<size_t>(width * height)) == 0,
+                  "at block 1 the HD bitmap is the pixel font's");
+            continue;
+        }
+        // Where the pixel font is lit the HD font is opaque or (a corner) partly; where it is
+        // off the HD font is clear, apart from the fillets in inner corners.
+        int32_t partial = 0;
+        int32_t opaque_where_lit = 0;
+        int32_t lit = 0;
+        for (int32_t i = 0; i < width * height; i++)
+        {
+            if (hd_alpha[i] > 0 && hd_alpha[i] < 255)
+            {
+                partial++;
+            }
+            if (pixel_alpha[i] != 0)
+            {
+                lit++;
+                if (hd_alpha[i] == 255)
+                {
+                    opaque_where_lit++;
+                }
+            }
+        }
+        check(partial > 0, "the rounded corners have intermediate alpha");
+        check(opaque_where_lit * 10 > lit * 7, "most of the strokes are fully opaque");
+        // The glyph's top left pixel is a convex corner of the E: cut, not full.
+        int32_t top = 2 * block;   // the letter starts on row 2 of the cell
+        check(hd_alpha[top * width] < 255, "the top left corner of the E is rounded off");
+        // The middle of a stroke is solid: the top bar of the E, halfway along and down.
+        check(hd_alpha[(top + block / 2) * width + 2 * block] == 255, "the middle of a stroke is opaque");
+    }
 
     ImGui::DestroyContext();
     if (g_failures == 0)

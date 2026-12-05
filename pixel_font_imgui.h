@@ -31,12 +31,6 @@ constexpr const char* PIXEL_FONT_UTF8_LINK = "\xEE\x80\x8B";    // U+E00B
 // Adds the font to ImGui's atlas. Returns nullptr (and logs) on failure.
 ImFont* pixel_font_imgui_add();
 
-// Adds the pixel font as a merged source of the font added last: that font
-// takes the glyphs it has itself, and the pixel font's own (the symbols, the
-// spinner, the PS shapes, whatever the other font lacks) come from here. Used
-// by the HD font (hd_font_imgui.h). Returns false (and logs) on failure.
-bool pixel_font_imgui_merge_into_last();
-
 // The hold spinner's frame for `progress` (0 .. 1) as UTF-8 text, to draw
 // like any letter: "" at 0, the ring almost closed at 1.
 void pixel_font_imgui_spinner(float progress, char out[4]);

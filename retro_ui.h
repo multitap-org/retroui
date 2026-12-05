@@ -63,7 +63,7 @@ struct RetroUiPalette
     uint32_t field_text;       // text in fields and combo boxes
     bool     theme_cursor;     // draw our own mouse cursor (the system's is hidden)
     uint32_t cursor;           // its color...
-    bool     hd_font;          // the anti-aliased M PLUS 1 Code font instead of the 5x5 pixel font (same 6x8 grid)
+    bool     hd_font;          // the pixel font drawn rounded and smooth (hd_font_imgui.h) instead of the 5x5 pixel font (same 6x8 grid)
     uint32_t button_bottom;    // ...and bottom of buttons (a vertical gradient; the same = flat)
     uint32_t cursor_edge;      // ...and its top / right edge (the same = flat)
     // The full-screen widgets' pads and pickers (Andrés, 2026-12-05): a lit

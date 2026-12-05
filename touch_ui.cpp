@@ -363,7 +363,8 @@ bool touch_ui_button(const TouchUi* ui, const char* id, float x, float y, float 
 
     if (label != nullptr && label[0] != '\0')
     {
-        float text_width = touch_ui_text_width(ui, label, size);
+        // Centered on its ink: the measured width counts the last letter's gap (a font pixel).
+        float text_width = touch_ui_text_width(ui, label, size) - touch_ui_text_height(ui, size) / 8.0f;
         bool left = style == TouchButton::card || style == TouchButton::ghost;
         float text_x = left ? x + 10.0f
                                                                                  : std::floor(x + (width - text_width) * 0.5f);

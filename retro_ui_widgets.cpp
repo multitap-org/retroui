@@ -15,10 +15,31 @@
 
 // --- Raised edges and the pixel ---------------------------------------------
 
+static float retro_pixel();
+
+// The theme's corner radius in window pixels (0: square; the HD themes round).
+static float corner()
+{
+    return retro_ui_rounded() ? static_cast<float>(retro_ui_palette()->corner_radius) * retro_pixel() : 0.0f;
+}
+
+// A face filled in one color, rounded when the theme says so.
+static void fill_face(ImVec2 min, ImVec2 max, uint32_t argb)
+{
+    ImGui::GetWindowDrawList()->AddRectFilled(min, max, retro_ui_color_imgui(argb), corner());
+}
+
 // The raised edge of a button or check box: light top/left, dark bottom/right.
+// Rounded themes: a rounded edge in the dark color instead (a bevel's square
+// corners would show past the rounded face).
 static void draw_raised(ImVec2 min, ImVec2 max, float block)
 {
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    if (corner() > 0.0f)
+    {
+        draw_list->AddRect(min, max, retro_ui_color_imgui(retro_ui_palette()->button_dark), corner(), 0, block);
+        return;
+    }
     ImU32 light = retro_ui_color_imgui(retro_ui_palette()->button_light);
     ImU32 dark = retro_ui_color_imgui(retro_ui_palette()->button_dark);
     draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), light);
@@ -37,19 +58,25 @@ static void draw_button_face(ImVec2 min, ImVec2 max, bool pressed)
 {
     if (g_dim_label)
     {
-        ImGui::GetWindowDrawList()->AddRectFilled(min, max, retro_ui_color_imgui(retro_ui_palette()->field_face));
+        fill_face(min, max, retro_ui_palette()->field_face);
         return;
     }
     if (g_primary_face)
     {
-        ImGui::GetWindowDrawList()->AddRectFilled(min, max, retro_ui_color_imgui(retro_ui_palette()->highlight));
+        fill_face(min, max, retro_ui_palette()->highlight);
         return;
     }
     const RetroUiPalette* palette = retro_ui_palette();
     if (!pressed && palette->button_idle != palette->button_face)
     {
         // At rest, the theme's second button color (r2a071), flat.
-        ImGui::GetWindowDrawList()->AddRectFilled(min, max, retro_ui_color_imgui(palette->button_idle));
+        fill_face(min, max, palette->button_idle);
+        return;
+    }
+    if (corner() > 0.0f)
+    {
+        // Rounded: flat (ImGui's gradient fill has no rounded corners).
+        fill_face(min, max, pressed ? palette->button_bottom : palette->button_face);
         return;
     }
     ImU32 top = retro_ui_color_imgui(pressed ? retro_ui_palette()->button_bottom : retro_ui_palette()->button_face);
@@ -107,7 +134,8 @@ bool retro_ui_button_sized(const char* label, float width, float height)
     // The label, centered like ImGui's; down a pixel while pressed.
     const char* end = ImGui::FindRenderedTextEnd(label);
     ImVec2 text = ImGui::CalcTextSize(label, end);
-    float x = static_cast<float>(static_cast<int32_t>(min.x + (max.x - min.x - text.x) * 0.5f));
+    // (Centered on its ink: the measured width counts the last letter's 1-pixel gap.)
+    float x = static_cast<float>(static_cast<int32_t>(min.x + (max.x - min.x - (text.x - block)) * 0.5f));
     float y = static_cast<float>(static_cast<int32_t>(min.y + (max.y - min.y - text.y) * 0.5f)) + (held ? block : 0.0f);
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     bool disabled = g_dim_label || (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
@@ -256,7 +284,7 @@ static bool choice_buttons(const char* id, const char* const* labels, uint32_t c
         const char* end = ImGui::FindRenderedTextEnd(labels[i]);
         ImVec2 text = ImGui::CalcTextSize(labels[i], end);
         bool down = chosen || held;
-        float x = static_cast<float>(static_cast<int32_t>(min.x + (max.x - min.x - text.x) * 0.5f)) + (chosen ? block : 0.0f);
+        float x = static_cast<float>(static_cast<int32_t>(min.x + (max.x - min.x - (text.x - block)) * 0.5f)) + (chosen ? block : 0.0f);
         float y = static_cast<float>(static_cast<int32_t>(min.y + (max.y - min.y - text.y) * 0.5f)) + (down ? block : 0.0f);
         draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(chosen ? retro_ui_palette()->text_highlight : retro_ui_palette()->button_text), labels[i],
                            end);
