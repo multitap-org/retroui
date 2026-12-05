@@ -19,6 +19,10 @@ enum class PadView
 // A lit paddle shows the back; a lit L4 / R4, the extra shoulders.
 void pad_picture_draw_view(const InputLayout* layout, PadView view, InputMapControl lit, bool minus, float unit);
 
+// The same with its left edge at the cursor (lined up with the text above
+// and under it: piccolo's remapper wizard).
+void pad_picture_draw_view_left(const InputLayout* layout, PadView view, InputMapControl lit, bool minus, float unit);
+
 // On a page's dark screen, with no panel behind it: at the cursor, centered in
 // `width` window pixels. The shoulders and triggers, outside the body, take
 // its color (theirs can't be seen on the dark).
