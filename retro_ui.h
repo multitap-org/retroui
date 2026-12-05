@@ -207,6 +207,11 @@ uint32_t retro_ui_color_between(uint32_t a, uint32_t b);
 // A label on `face` (a button glyph's, r2a074; white on dark, dark on light,
 // r2a069): the palette's text_highlight or panel_dark, whichever reads better.
 uint32_t retro_ui_color_on(uint32_t face);
+// Text on `surface` (a card, a field, a header; r2a069): of the theme's
+// text_highlight, text and panel_dark, the first that reads (WCAG 4.5), else
+// the one that reads best. Dark themes keep their white; white themes go dark.
+uint32_t retro_ui_text_on(uint32_t surface);
+uint32_t retro_ui_text_on_palette(const RetroUiPalette* palette, uint32_t surface);
 // Every widget's own backdrop over the game (Andrés, r2a073): the theme's
 // title-bar color (bar_face) at 80 %.
 uint32_t retro_ui_widget_backdrop();

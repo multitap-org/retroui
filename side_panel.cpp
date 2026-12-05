@@ -481,7 +481,7 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
         float value_width = touch_ui_text_width(ui, item->value, TouchText::normal);
         float value_x = right - value_width > left ? right - value_width : left;
         touch_ui_push_clip(ui, left, y, right - left, height);
-        touch_ui_text(ui, value_x, text_y, item->value, item->enabled ? palette->text_highlight : text, TouchText::normal);
+        touch_ui_text(ui, value_x, text_y, item->value, item->enabled ? retro_ui_text_on(face) : text, TouchText::normal);
         touch_ui_pop_clip();
         right = left - ITEM_TEXT_INSET * 0.5f;
     }
@@ -491,7 +491,7 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
         float arrow = touch_ui_text_width(ui, PIXEL_FONT_UTF8_ARROW_DOWN, TouchText::normal);
         touch_ui_text(ui, right - arrow, value_y, PIXEL_FONT_UTF8_ARROW_DOWN, text, TouchText::normal);
         touch_ui_push_clip(ui, x, y, right - arrow - ITEM_TEXT_INSET * 0.5f - x, height);
-        touch_ui_text(ui, x + ITEM_TEXT_INSET, value_y, item->value, item->enabled ? palette->text_highlight : text,
+        touch_ui_text(ui, x + ITEM_TEXT_INSET, value_y, item->value, item->enabled ? retro_ui_text_on(face) : text,
                       TouchText::normal);
         touch_ui_pop_clip();
     }
@@ -502,7 +502,7 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
         text_y = touch_ui_centered_text_y(ui, face_top, label_height, TouchText::normal);
         float value_width = touch_ui_text_width(ui, item->value, TouchText::normal);
         right -= value_width;
-        touch_ui_text(ui, right, text_y, item->value, item->enabled ? palette->text_highlight : text, TouchText::normal);
+        touch_ui_text(ui, right, text_y, item->value, item->enabled ? retro_ui_text_on(face) : text, TouchText::normal);
         right -= ITEM_TEXT_INSET;
         if (height > SIDE_PANEL_SLIDER_ROW)
         {

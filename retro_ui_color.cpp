@@ -92,3 +92,23 @@ uint32_t retro_ui_widget_backdrop()
 {
     return (retro_ui_palette()->bar_face & 0x00FFFFFFu) | 0xCC000000u;
 }
+
+uint32_t retro_ui_text_on_palette(const RetroUiPalette* palette, uint32_t surface)
+{
+    const uint32_t choices[3] = {palette->text_highlight, palette->text, palette->panel_dark};
+    uint32_t best = choices[0];
+    for (uint32_t i = 0; i < 3; i++)
+    {
+        if (contrast(choices[i], surface) >= 4.5f)
+        {
+            return choices[i];
+        }
+        best = contrast(choices[i], surface) > contrast(best, surface) ? choices[i] : best;
+    }
+    return best;
+}
+
+uint32_t retro_ui_text_on(uint32_t surface)
+{
+    return retro_ui_text_on_palette(retro_ui_palette(), surface);
+}

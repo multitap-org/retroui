@@ -71,7 +71,7 @@ TouchSidebarTap touch_sidebar_header(const TouchUi* ui, float x, float width, co
     float title_room = x + width - TOUCH_HEADER_MARGIN - TOUCH_HEADER_ICON - title_x;
     touch_ui_push_clip(ui, title_x, header_y, title_room, TOUCH_HEADER_ICON);
     touch_ui_text(ui, title_x, touch_ui_centered_text_y(ui, header_y, TOUCH_HEADER_ICON, TouchText::normal), title,
-                  ui->palette.text_highlight, TouchText::normal);
+                  retro_ui_text_on(ui->palette.panel_face), TouchText::normal);
     touch_ui_pop_clip();
     // › where the screen header's last icon is, once the sidebar is in.
     float close_x = x + width - TOUCH_HEADER_MARGIN - TOUCH_HEADER_ICON;

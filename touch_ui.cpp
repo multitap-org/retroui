@@ -317,7 +317,7 @@ bool touch_ui_button(const TouchUi* ui, const char* id, float x, float y, float 
     else if (style == TouchButton::card)
     {
         face = pressed ? palette->highlight : palette->panel_face;
-        text = palette->text_highlight;
+        text = retro_ui_text_on(face);
         lip = false;
     }
     else if (style == TouchButton::field)
@@ -393,7 +393,7 @@ void touch_ui_field(const TouchUi* ui, const char* id, float x, float y, float w
     touch_ui_rect(ui, x, y, width, height, palette->field_face);
     float line = touch_ui_text_height(ui, TouchText::normal);
     float top = y + std::ceil((height - 2.0f * line - FIELD_LINE_GAP) * 0.5f);
-    touch_ui_text(ui, x + FIELD_PADDING, top, label, palette->text_highlight, TouchText::normal);
+    touch_ui_text(ui, x + FIELD_PADDING, top, label, retro_ui_text_on(palette->field_face), TouchText::normal);
     // ImGui's own field over the whole row, its text on the second line: the
     // frame's padding puts it there.
     float text_y = top + line + FIELD_LINE_GAP - y;
@@ -755,7 +755,7 @@ bool touch_card(const TouchUi* ui, const char* id, const TouchCard* card)
     for (int32_t i = 0; i < layout.title_line_count; i++)
     {
         float title_y = y + CARD_PADDING + static_cast<float>(i) * layout.line_height;
-        touch_ui_text(ui, x + CARD_PADDING, title_y, layout.title_lines[i], ui->palette.text_highlight,
+        touch_ui_text(ui, x + CARD_PADDING, title_y, layout.title_lines[i], retro_ui_text_on(ui->palette.panel_face),
                       layout.title_size);
     }
     uint32_t dim = (ui->palette.text & 0x00FFFFFFu) | CARD_TEXT_DIM;

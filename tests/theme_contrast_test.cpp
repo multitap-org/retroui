@@ -80,6 +80,11 @@ int main()
         check_reads(name, p->button_idle_text, p->button_idle, 3.0f, "a button's label at rest");
         check_reads(name, p->text_highlight, p->highlight, 3.0f, "text on the highlight");
         check_reads(name, p->edge, p->bar_face, 3.0f, "the focus edge on a widget");
+        // Bright text (titles, names) on any surface picks what reads (retro_ui_text_on).
+        check_reads(name, retro_ui_text_on_palette(p, p->background), p->background, 4.5f, "a title on the screen");
+        check_reads(name, retro_ui_text_on_palette(p, p->panel_face), p->panel_face, 4.5f, "a name on a card");
+        check_reads(name, retro_ui_text_on_palette(p, p->field_face), p->field_face, 4.5f, "a name on a field");
+        check_reads(name, retro_ui_text_on_palette(p, p->bar_face), p->bar_face, 4.5f, "a title on a bar");
         // The HD look (rounded corners, the rounded HD font) is the two DOLPHIN themes' alone.
         bool dolphin = i == static_cast<int32_t>(RetroUiTheme::dolphin_white) || i == static_cast<int32_t>(RetroUiTheme::dolphin_black);
         if (dolphin != (p->corner_radius > 0u) || dolphin != p->hd_font)

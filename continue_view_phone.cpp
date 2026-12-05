@@ -104,7 +104,7 @@ ContinueViewButton continue_view_draw_card(const TouchUi* ui, const ContinueView
     }
     top += picture_height + CARD_PADDING;
     float text_x = x + CARD_PADDING;
-    top += touch_ui_text_wrapped(ui, text_x, top, inner, card->game, palette->text_highlight, TouchText::normal) +
+    top += touch_ui_text_wrapped(ui, text_x, top, inner, card->game, retro_ui_text_on(palette->field_face), TouchText::normal) +
            CARD_GAP;
     touch_ui_text(ui, text_x, top, card->core, palette->text_disabled, TouchText::normal);
     top += line;
@@ -171,12 +171,12 @@ static float cover_words(const TouchUi* ui, const ContinueViewCard* card, float 
     name = name < name_max ? name : name_max;
     if (draw && one_line)
     {
-        touch_ui_text_fit(ui, x, y, width, card->game, palette->text_highlight, TouchText::normal);
+        touch_ui_text_fit(ui, x, y, width, card->game, retro_ui_text_on(palette->bar_face), TouchText::normal);
     }
     else if (draw)
     {
         touch_ui_push_clip(ui, x, y, width, name);
-        touch_ui_text_wrapped(ui, x, y, width, card->game, palette->text_highlight, TouchText::normal);
+        touch_ui_text_wrapped(ui, x, y, width, card->game, retro_ui_text_on(palette->bar_face), TouchText::normal);
         touch_ui_pop_clip();
     }
     float top = y + name;

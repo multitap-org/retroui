@@ -173,7 +173,7 @@ TouchRowTap touch_ui_row(const TouchUi* ui, const char* id, float x, float y, fl
         text_right = box_x - TOUCH_ROW_PADDING * 0.5f;
     }
 
-    uint32_t name_color = row->enabled ? palette->text_highlight : palette->text_disabled;
+    uint32_t name_color = row->enabled ? retro_ui_text_on(palette->panel_face) : palette->text_disabled;
     float text_x = x + TOUCH_ROW_PADDING;
     float room = text_right - text_x;
     touch_ui_push_clip(ui, x, y, text_right - x, height);
