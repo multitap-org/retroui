@@ -408,8 +408,10 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
                       bool pressed, bool picked)
 {
     const RetroUiPalette* palette = &ui->palette;
-    uint32_t face = item->face != 0 ? item->face : palette->button_face;
-    uint32_t text = item->enabled ? palette->button_text : palette->text_disabled;
+    // A button at rest: the theme's second button color (r2a071); pressed, its face.
+    bool idle = item->face == 0 && !pressed;
+    uint32_t face = item->face != 0 ? item->face : (pressed ? palette->button_face : palette->button_idle);
+    uint32_t text = !item->enabled ? palette->text_disabled : (idle ? palette->button_idle_text : palette->button_text);
     bool lip = true;
     if (item->style == TouchButton::primary)
     {
@@ -538,7 +540,7 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
     }
     if (picked)
     {
-        touch_ui_outline(ui, x, y, width, height, 2.0f, palette->highlight);
+        touch_ui_outline(ui, x, y, width, height, 2.0f, palette->edge);   // the focus: the theme's edge (r2a066 / r2a070)
     }
 }
 
