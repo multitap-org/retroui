@@ -248,10 +248,54 @@ int main()
         }
         check(lit >= 4, "the top row of the A has at least 4 lit half pixels");
         check(hd_glyph_count() > 60, "the table has the letters, digits and punctuation");
-        check(!hd_glyph_rows(0x2630, cell), "a glyph without a picture falls back");
+        check(!hd_glyph_rows(0x4E2D, cell), "a glyph neither font has falls back");
         check(hd_glyph_rows(0xC1, cell) && cell[0] != 0 && cell[HD_MARK_ROWS + 6] == 0x3FF,
               "an accented capital is the rounded A with the pixel font's mark above");
         check(hd_glyph_rows('a', cell) && cell[HD_MARK_ROWS + 6] == 0x3FF, "lowercase is its capital");
+    }
+    // Everything the pixel font can draw is hand-drawn in the HD font: no fallback left.
+    {
+        for (uint32_t i = 0; i < pixel_font_glyph_count(); i++)
+        {
+            uint32_t codepoint = pixel_font_glyph_codepoint(i);
+            if (!hd_glyph_drawn(codepoint))
+            {
+                std::printf("FAILED: U+%04X has no hand-drawn HD glyph\n", static_cast<unsigned>(codepoint));
+                g_failures++;
+            }
+        }
+        // Aliases (not in the pixel font's list), lowercase, and the spinner frames.
+        const uint32_t more[] = {0xA0, PIXEL_FONT_LINK_BMP, 0x2018, 0x201D, 0x2013, 0x131, 'a', 0xE9, 0xE6, 0xF8, 0xFF, 0x153};
+        for (size_t i = 0; i < sizeof(more) / sizeof(more[0]); i++)
+        {
+            check(hd_glyph_drawn(more[i]), "an alias or lowercase letter is hand-drawn");
+        }
+        for (uint32_t frame = 0; frame < PIXEL_FONT_SPINNER_FRAMES; frame++)
+        {
+            check(hd_glyph_drawn(PIXEL_FONT_SPINNER_FIRST + frame), "every spinner frame is hand-drawn");
+        }
+        check(!hd_glyph_drawn(0x4E2D), "an unknown character is not hand-drawn");
+        // The spinner fills: each frame has every half pixel of the one before, and one more sector.
+        uint16_t previous[HD_CELL_ROWS] = {};
+        int32_t previous_lit = 0;
+        for (uint32_t frame = 0; frame < PIXEL_FONT_SPINNER_FRAMES; frame++)
+        {
+            uint16_t current[HD_CELL_ROWS] = {};
+            hd_glyph_rows(PIXEL_FONT_SPINNER_FIRST + frame, current);
+            int32_t lit = 0;
+            bool superset = true;
+            for (int32_t y = 0; y < HD_CELL_ROWS; y++)
+            {
+                superset = superset && (current[y] & previous[y]) == previous[y];
+                for (int32_t x = 0; x < HD_GLYPH_COLUMNS; x++)
+                {
+                    lit += (current[y] >> x) & 1;
+                }
+                previous[y] = current[y];
+            }
+            check(superset && lit > previous_lit, "each spinner frame lights more of the ring than the one before");
+            previous_lit = lit;
+        }
     }
     for (int32_t block = 1; block <= 5; block++)
     {
