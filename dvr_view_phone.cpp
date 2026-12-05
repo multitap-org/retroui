@@ -268,7 +268,8 @@ static void draw_line(const TouchUi* ui, const DvrViewHint* hint, float x, float
         bool face_button = hint->face != DvrViewFace::none;
         uint32_t color = dvr_view_face_color(hint->face);
         uint32_t label = face_button ? retro_ui_color_on(color) : palette->button_text;
-        float width = touch_ui_text_width(ui, hint->key, TouchText::normal) + 2.0f * KEY_PAD;
+        // The key's ink (less the last letter's gap) and the padding: centred exactly.
+        float width = touch_ui_text_width(ui, hint->key, TouchText::normal) - 1.0f + 2.0f * KEY_PAD;
         float chip_y = std::floor(top + (height - KEY_CHIP) * 0.5f);
         touch_ui_rect(ui, x, chip_y, width, KEY_CHIP, color);
         touch_ui_rect(ui, x, chip_y + KEY_CHIP - KEY_LIP, width, KEY_LIP, retro_ui_color_darker(color));
