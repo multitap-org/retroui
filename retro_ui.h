@@ -212,6 +212,12 @@ bool retro_ui_page_mode();
 // the device, never what was used last. Off by default.
 void retro_ui_set_console(bool on);
 bool retro_ui_console();
+// The button guide's line, retro pixels tall (0: not shown; two lines on a
+// screen held upright when one doesn't fit). The guide sets it as it draws
+// (the frame after, others read it): full-screen widgets and PORT MANAGER's
+// board leave that room at the bottom.
+void  retro_ui_set_guide_height(float retro_pixels);
+float retro_ui_guide_height();
 // Window pixels kept free at the bottom of the screen for the button guide's
 // line: full screen windows and the touch UI (touch_ui_height) end above it.
 // 0 (the default): none. Set before the frame's first window.

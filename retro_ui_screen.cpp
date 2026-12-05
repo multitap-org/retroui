@@ -59,6 +59,18 @@ bool retro_ui_console()
     return g_console;
 }
 
+static float g_guide_height = 0.0f;
+
+void retro_ui_set_guide_height(float retro_pixels)
+{
+    g_guide_height = retro_pixels;
+}
+
+float retro_ui_guide_height()
+{
+    return g_guide_height;
+}
+
 static float g_bottom_reserved = 0.0f;
 
 void retro_ui_set_bottom_reserved(float pixels)

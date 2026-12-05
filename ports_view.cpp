@@ -177,8 +177,22 @@ void ports_view_pick_next(PortsView* view, int32_t direction)
             }
         }
     }
-    // DONE is a stop too, before the first chip (UP from the first one, DOWN
-    // from the last one, reach it).
+    // With touch, DONE is a stop too, before the first chip (UP from the
+    // first one, DOWN from the last one, reach it); else it wraps around.
+    if (!view->touch && !order.empty())
+    {
+        view->done_focus = false;
+        int32_t found = -1;
+        for (size_t i = 0; i < order.size(); i++)
+        {
+            found = view->has_pick && order[i] == view->picked ? static_cast<int32_t>(i) : found;
+        }
+        int32_t size = static_cast<int32_t>(order.size());
+        int32_t next = found < 0 ? 0 : (found + direction + size) % size;
+        view->picked = order[static_cast<size_t>(next)];
+        view->has_pick = true;
+        return;
+    }
     if (view->done_focus || order.empty())
     {
         view->done_focus = order.empty();
@@ -420,6 +434,10 @@ void ports_view_draw_tabs(PortsView* view, ImFont* pixel_font, int32_t scale, co
     float block = static_cast<float>(scale);
     float screen_height = ImGui::GetIO().DisplaySize.y;
     retro_ui_begin_layer("##ports_tabs", pixel_font, scale, front);
+    if (view->popped_ms != 0 && !peek)
+    {
+        retro_ui_layer_is_popup();   // a controller came or went: over the button guide while it shows (r2a041)
+    }
     // The ones that changed last, so they're on top where tabs overlap.
     for (uint32_t pass = 0; pass < 2; pass++)
     {
@@ -544,9 +562,9 @@ static void draw_rows(PortsView* view, const PortsViewText* text, float x, float
         float chip_width = std::floor((width - 2.0f * CARD_PADDING * block - gap * static_cast<float>(ROW_CHIPS - 1)) /
                                       static_cast<float>(ROW_CHIPS));
         bool chip_clicked = false;
-        if (column->chips.empty())
+        if (column->chips.empty() && port >= 0)
         {
-            retro_ui_layer_text(line_x, chip_y, text->nobody, palette->text_disabled);
+            retro_ui_layer_text(line_x, chip_y, text->nobody, palette->text_disabled);   // (OUT's own name says it)
         }
         for (size_t i = 0; i < column->chips.size(); i++)
         {
@@ -602,7 +620,10 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
         stacked += row_card_height(view, column) + (c > 0 ? BOARD_GAP : 0.0f);
     }
     float content_needed = view->rows ? stacked : tallest;
-    float needed = (2.0f * BOARD_MARGIN + BOARD_HEADER + BOARD_HINT + 2.0f * BOARD_GAP + content_needed) * block;
+    bool hint_row = text->help != nullptr && text->help[0] != '\0';   // (piccolo's is in the hint bar)
+    float hint_room = hint_row ? BOARD_HINT + BOARD_GAP : 0.0f;
+    float needed = (2.0f * BOARD_MARGIN + BOARD_HEADER + hint_room + BOARD_GAP + content_needed) * block;
+    screen_height -= view->bottom_room * block;   // the button guide's line stays under it, uncovered
     float sheet_height = needed < BOARD_SHEET * screen_height ? BOARD_SHEET * screen_height : needed;
     sheet_height = sheet_height > BOARD_SHEET_MAX * screen_height ? BOARD_SHEET_MAX * screen_height : sheet_height;
     float dt = view->board_last_ms == 0 || now_ms < view->board_last_ms
@@ -616,7 +637,6 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     retro_ui_begin_layer("##ports_board", pixel_font, scale, true);
     retro_ui_layer_is_popup();   // over the button guide
     retro_ui_layer_rect(0.0f, sheet_top, screen_width, sheet_height, retro_ui_color_set_alpha(palette->panel_dark, SHEET_ALPHA));
-    retro_ui_layer_rect(0.0f, sheet_top, screen_width, block, palette->panel_light);   // its top edge
 
     // The title bar with DONE, and the hint under it (piccoletto's).
     float margin = BOARD_MARGIN * block;
@@ -626,12 +646,13 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     float header_height = BOARD_HEADER * block;
     float done_width = DONE_WIDTH * block;
     float text_offset = std::floor((BOARD_HEADER - LINE) * 0.5f) * block;
-    retro_ui_layer_rect(margin, header_y, inner_width - done_width - gap, header_height, retro_ui_color_set_alpha(palette->panel_dark, CARD_ALPHA));
+    float bar_width = inner_width - (view->touch ? 2.0f * (done_width + gap) : 0.0f);
+    retro_ui_layer_rect(margin, header_y, bar_width, header_height, retro_ui_color_set_alpha(palette->panel_dark, CARD_ALPHA));
     retro_ui_layer_text(margin + 6.0f * block, header_y + text_offset, text->title, palette->text_highlight);
     // A hint at the bar's right (the help line under it is full already).
     if (text->header_hint != nullptr && text->header_hint[0] != '\0')
     {
-        float bar_right = margin + inner_width - done_width - gap;
+        float bar_right = margin + bar_width;
         float hint_width = retro_ui_layer_text_width(text->header_hint);
         float hint_x = bar_right - 6.0f * block - hint_width;
         if (hint_x > margin + 6.0f * block + retro_ui_layer_text_width(text->title) + 12.0f * block)
@@ -639,31 +660,51 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
             retro_ui_layer_text(hint_x, header_y + text_offset, text->header_hint, palette->text_disabled);
         }
     }
+    // Touch: REMAP (the picked chip) and DONE at the bar's right (r2a049).
     float done_x = margin + inner_width - done_width;
-    retro_ui_layer_rect(done_x, header_y, done_width, header_height - CHIP_LIP * block, palette->highlight);
-    retro_ui_layer_rect(done_x, header_y + header_height - CHIP_LIP * block, done_width, CHIP_LIP * block, retro_ui_color_darker(palette->highlight));
-    if (view->done_focus)
+    if (view->touch)
     {
-        // Reached with UP / DOWN: an outline in the text color (A takes it).
-        uint32_t edge = palette->text_highlight;
-        retro_ui_layer_rect(done_x - block, header_y - block, done_width + 2.0f * block, block, edge);
-        retro_ui_layer_rect(done_x - block, header_y + header_height, done_width + 2.0f * block, block, edge);
-        retro_ui_layer_rect(done_x - block, header_y, block, header_height, edge);
-        retro_ui_layer_rect(done_x + done_width, header_y, block, header_height, edge);
+        float remap_x = done_x - gap - done_width;
+        bool can_remap = view->has_pick;
+        uint32_t face = can_remap ? palette->button_face : retro_ui_color_set_alpha(palette->button_face, 0x80000000u);
+        retro_ui_layer_rect(remap_x, header_y, done_width, header_height - CHIP_LIP * block, face);
+        retro_ui_layer_rect(remap_x, header_y + header_height - CHIP_LIP * block, done_width, CHIP_LIP * block, palette->button_dark);
+        retro_ui_layer_text(remap_x + std::floor((done_width - retro_ui_layer_text_width(text->remap)) * 0.5f),
+                            header_y + text_offset - block, text->remap, can_remap ? palette->text_highlight : palette->text_disabled);
+        if (can_remap && retro_ui_internal_clicked_in(remap_x, header_y, done_width, header_height))
+        {
+            input->remap = true;
+            input->key = view->picked;
+        }
+        retro_ui_layer_rect(done_x, header_y, done_width, header_height - CHIP_LIP * block, palette->highlight);
+        retro_ui_layer_rect(done_x, header_y + header_height - CHIP_LIP * block, done_width, CHIP_LIP * block, retro_ui_color_darker(palette->highlight));
+        if (view->done_focus)
+        {
+            // Reached with UP / DOWN: an outline in the text color (A takes it).
+            uint32_t edge = palette->text_highlight;
+            retro_ui_layer_rect(done_x - block, header_y - block, done_width + 2.0f * block, block, edge);
+            retro_ui_layer_rect(done_x - block, header_y + header_height, done_width + 2.0f * block, block, edge);
+            retro_ui_layer_rect(done_x - block, header_y, block, header_height, edge);
+            retro_ui_layer_rect(done_x + done_width, header_y, block, header_height, edge);
+        }
+        retro_ui_layer_text(done_x + std::floor((done_width - retro_ui_layer_text_width(text->done)) * 0.5f),
+                            header_y + text_offset - block, text->done, palette->text_highlight);
+        input->done = retro_ui_internal_clicked_in(done_x, header_y, done_width, header_height);
     }
-    retro_ui_layer_text(done_x + std::floor((done_width - retro_ui_layer_text_width(text->done)) * 0.5f),
-                        header_y + text_offset - block, text->done, palette->text_highlight);
-    input->done = retro_ui_internal_clicked_in(done_x, header_y, done_width, header_height);
     float hint_y = header_y + header_height + gap;
-    float hint_height = BOARD_HINT * block;
-    retro_ui_layer_rect(margin, hint_y, inner_width, hint_height, retro_ui_color_set_alpha(palette->panel_dark, CARD_ALPHA));
-    retro_ui_layer_clip(margin, hint_y, inner_width, hint_height);
-    retro_ui_layer_text(margin + 6.0f * block, hint_y + std::floor((BOARD_HINT - LINE) * 0.5f) * block, text->help,
-                        palette->text_disabled);
-    retro_ui_layer_unclip();
+    float hint_height = hint_row ? BOARD_HINT * block : 0.0f;
+    if (hint_row)
+    {
+        retro_ui_layer_rect(margin, hint_y, inner_width, hint_height, retro_ui_color_set_alpha(palette->panel_dark, CARD_ALPHA));
+        retro_ui_layer_clip(margin, hint_y, inner_width, hint_height);
+        retro_ui_layer_text(margin + 6.0f * block, hint_y + std::floor((BOARD_HINT - LINE) * 0.5f) * block, text->help,
+                            palette->text_disabled);
+        retro_ui_layer_unclip();
+        hint_height += gap;
+    }
 
     // The columns side by side; scrolled when they don't fit.
-    float content_y = hint_y + hint_height + gap;
+    float content_y = hint_y + hint_height;
     float content_height = sheet_top + sheet_height - content_y - margin;   // (down to the sheet's bottom)
     content_height = content_height < 0.0f ? 0.0f : content_height;
     if (view->rows)
@@ -715,6 +756,15 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
             continue;
         }
         retro_ui_layer_rect(x, content_y, column_width, card, retro_ui_color_set_alpha(palette->panel_face, CARD_ALPHA));
+        if (has_pick && port != picked_port)
+        {
+            // Where the picked chip can go (the whole column takes the tap, r2a047): an edge in the highlight.
+            uint32_t edge = palette->highlight;
+            retro_ui_layer_rect(x, content_y, column_width, block, edge);
+            retro_ui_layer_rect(x, content_y + card - block, column_width, block, edge);
+            retro_ui_layer_rect(x, content_y, block, card, edge);
+            retro_ui_layer_rect(x + column_width - block, content_y, block, card, edge);
+        }
         float line_x = x + CARD_PADDING * block;
         float line_y = content_y + CARD_PADDING * block;
         if (port < 0)
@@ -732,9 +782,9 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
         float chip_y = line_y + (HEADER + GAP) * block;
         float chip_width = column_width - 2.0f * CARD_PADDING * block;
         bool chip_clicked = false;
-        if (column->chips.empty())
+        if (column->chips.empty() && port >= 0)
         {
-            retro_ui_layer_text(line_x, chip_y, text->nobody, palette->text_disabled);
+            retro_ui_layer_text(line_x, chip_y, text->nobody, palette->text_disabled);   // (OUT's own name says it)
         }
         for (size_t i = 0; i < column->chips.size(); i++)
         {

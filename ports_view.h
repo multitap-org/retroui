@@ -11,7 +11,7 @@
 //          Animated, behind every window; more than 4 overlap.
 //   BOARD  a sheet from the bottom, 40% of the screen, sliding up (the
 //          frontend dims the game behind it):
-//          a column per port (OUT first, when shown), scrolled sideways when
+//          a column per port (OUT first, when shown: DISCONNECTED), scrolled sideways when
 //          they don't fit; with `rows` (a phone held upright) a row per port
 //          instead, scrolled up and down. A click / tap picks a chip, a click on another
 //          column asks to move it there, DONE closes. The frontend does the
@@ -62,6 +62,7 @@ struct PortsViewText
     const char* help = "";
     const char* header_hint = "";   // the title bar's right, before DONE (piccolo: "START: REMAP (HOLD)"); only if it fits
     const char* move_here = "MOVE HERE";   // rows: on the ports a picked chip can go to
+    const char* remap = "REMAP";   // touch: the title bar's REMAP, for the picked chip
 };
 
 struct PortsView
@@ -76,6 +77,13 @@ struct PortsView
     // port, under each other, instead of columns side by side (Andrés,
     // 2026-11-26: five columns don't fit upright); two chips a line.
     bool            rows = false;
+    // Touch or the mouse was used last (Andrés, r2a049): REMAP (the picked
+    // chip) and DONE in the title bar; a pad or the keyboard has neither
+    // (its hint bar says its keys) and UP / DOWN stop at no DONE.
+    bool            touch = false;
+    // Retro pixels kept free under the board (the button guide's line,
+    // r2a038 / r2a041: they never overlap).
+    float           bottom_room = 0.0f;
 
     // The tabs (ports_view keeps these).
     uint64_t popped_ms = 0;                        // when they rose for a change (0 = not up)
@@ -117,14 +125,15 @@ void ports_view_draw_tabs(PortsView* view, RetroUiFont* pixel_font, int32_t scal
 // The column a chip is in (-1 = OUT), or false.
 bool ports_view_find(const PortsView* view, uint32_t key, int32_t* column);
 
-// UP / DOWN on a pad: the next chip in the board's order; DONE is a stop
-// before the first one (done_focus), so a pad can reach it.
+// UP / DOWN on a pad: the next chip in the board's order; with `touch`,
+// DONE is a stop before the first one (done_focus), so it can be reached.
 void ports_view_pick_next(PortsView* view, int32_t direction);
 
 // What a click / tap on the board asked for (drawn this frame).
 struct PortsViewBoardInput
 {
     bool     done = false;
+    bool     remap = false;    // touch: REMAP for `key` (the picked chip)
     bool     move = false;     // move `key` to `port` (-1 = OUT)
     uint32_t key = 0;
     int32_t  port = -1;
