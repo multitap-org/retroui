@@ -79,8 +79,24 @@ static HelpWindow* window_of(ImGuiID id)
     return window;
 }
 
+static bool g_help_smaller = true;
+
+void retro_ui_set_help_text_smaller(bool smaller)
+{
+    g_help_smaller = smaller;
+}
+
+bool retro_ui_help_text_smaller()
+{
+    return g_help_smaller;
+}
+
 static float small_block(float block)
 {
+    if (!g_help_smaller)
+    {
+        return block;   // UI HELP SIZE: NORMAL
+    }
     return block > 2.0f ? block - 1.0f : block;   // one size smaller, never under 2x (Andrés)
 }
 

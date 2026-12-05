@@ -9,6 +9,7 @@
 #include "imgui_internal.h"   // the focus without starting to type
 
 #include "pixel_font_imgui.h"
+#include "retro_ui.h"   // retro_ui_help_text_smaller
 #include "touch_columns.h"
 
 // Retro pixels across the short side of the screen (a phone's 390 dp at 2 dp
@@ -27,7 +28,7 @@ static float font_scale(const TouchUi* ui, TouchText size)
     {
         return static_cast<float>((ui->scale * 3) / 2);
     }
-    if (size == TouchText::smaller)
+    if (size == TouchText::smaller || (size == TouchText::help && retro_ui_help_text_smaller()))
     {
         return static_cast<float>(ui->scale > 2 ? ui->scale - 1 : ui->scale);   // whole blocks stay sharp
     }

@@ -226,9 +226,9 @@ void side_panel_page(SidePanel* panel)
 static float help_bar_height(const TouchUi* ui, float panel_width)
 {
     float text_width = panel_width - 2.0f * HELP_PAD - 1.0f;   // edge to edge, right of the border
-    float letter = touch_ui_text_width(ui, "0", TouchText::smaller);
+    float letter = touch_ui_text_width(ui, "0", TouchText::help);
     float lines = static_cast<float>(side_panel_help_lines(text_width, letter));
-    float text_height = lines * touch_ui_text_height(ui, TouchText::smaller);
+    float text_height = lines * touch_ui_text_height(ui, TouchText::help);
     return std::ceil(text_height) + 2.0f * HELP_PAD + 1.0f;   // and the line on its top
 }
 
@@ -807,9 +807,9 @@ void side_panel_help_bar(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fr
     std::snprintf(line, sizeof(line), "%s: %s", frame->help_name, text);
     uint32_t body = frame->help_why ? SIDE_PANEL_WHY : palette->text;
     uint32_t name = frame->help_why ? SIDE_PANEL_WHY : palette->highlight;
-    touch_ui_text_wrapped(ui, text_x, text_y, text_width, line, body, TouchText::smaller);
+    touch_ui_text_wrapped(ui, text_x, text_y, text_width, line, body, TouchText::help);
     char head[128];
     std::snprintf(head, sizeof(head), "%s:", frame->help_name);
-    touch_ui_text(ui, text_x, text_y, head, name, TouchText::smaller);
+    touch_ui_text(ui, text_x, text_y, head, name, TouchText::help);
     touch_ui_pop_clip();
 }

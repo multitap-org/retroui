@@ -376,6 +376,10 @@ bool retro_ui_combo_field(const char* label, const char* preview, float width); 
 // tooltip; the window is two lines taller. A greyed item can take the focus
 // then: its bar says why. Every frame, before the windows; off by default.
 void retro_ui_set_help_bar(bool on);
+// UI HELP SIZE: the help bars (this one, the side panel's, TouchText::help)
+// one text size smaller (true, the default) or at the normal size.
+void retro_ui_set_help_text_smaller(bool smaller);
+bool retro_ui_help_text_smaller();
 constexpr float RETRO_UI_TOOLTIP_CHARACTERS = 40.0f;
 void retro_ui_item_tooltip(const char* text);
 void retro_ui_named_item_tooltip(const char* name, const char* text);   // the help bar shows "NAME: text"

@@ -90,7 +90,8 @@ enum class TouchText
 {
     normal,
     big,
-    smaller,   // one whole step under normal, never below 2x (the help line): 3x -> 2x, 4x -> 3x; 2x and 1x stay
+    smaller,   // one whole step under normal, never below 2x: 3x -> 2x, 4x -> 3x; 2x and 1x stay
+    help,      // the help lines: smaller, or normal with UI HELP SIZE: NORMAL (retro_ui_set_help_text_smaller)
 };
 
 // Text with its top left at (x, y). Returns its width in retro pixels.
