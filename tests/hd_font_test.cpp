@@ -14,6 +14,7 @@
 #include "imgui_internal.h"   // the atlas rectangles, to read a glyph's bitmap back
 
 #include "hd_font_imgui.h"
+#include "hd_glyphs.h"
 #include "pixel_font.h"
 #include "pixel_font_imgui.h"
 
@@ -120,6 +121,7 @@ int main()
     platform.DrawCallback_SetSamplerNearest = no_sampler;
     platform.DrawCallback_SetSamplerLinear = no_sampler;
     pixel_font_init();
+    check(hd_glyphs_init(), "the HD glyph table validates");
     ImFont* pixel = pixel_font_imgui_add();
     ImFont* hd = hd_font_imgui_add();
     check(pixel != nullptr, "the pixel font loads");
@@ -232,6 +234,54 @@ int main()
         check(hd_alpha[top * width] < 255, "the top left corner of the E is rounded off");
         // The middle of a stroke is solid: the top bar of the E, halfway along and down.
         check(hd_alpha[(top + block / 2) * width + 2 * block] == 255, "the middle of a stroke is opaque");
+    }
+
+    // The hand-drawn glyphs: 'O' is round (ink at its top centre, none at its four corner half
+    // pixels), 'A' has no single-pixel peak, and block 1 is the pixel font's bitmap.
+    {
+        uint16_t cell[HD_CELL_ROWS] = {};
+        check(hd_glyph_rows('A', cell), "A is hand-drawn");
+        int32_t lit = 0;
+        for (int32_t x = 0; x < HD_GLYPH_COLUMNS; x++)
+        {
+            lit += (cell[HD_MARK_ROWS] >> x) & 1;
+        }
+        check(lit >= 4, "the top row of the A has at least 4 lit half pixels");
+        check(hd_glyph_count() > 60, "the table has the letters, digits and punctuation");
+        check(!hd_glyph_rows(0x2630, cell), "a glyph without a picture falls back");
+        check(hd_glyph_rows(0xC1, cell) && cell[0] != 0 && cell[HD_MARK_ROWS + 6] == 0x3FF,
+              "an accented capital is the rounded A with the pixel font's mark above");
+        check(hd_glyph_rows('a', cell) && cell[HD_MARK_ROWS + 6] == 0x3FF, "lowercase is its capital");
+    }
+    for (int32_t block = 1; block <= 5; block++)
+    {
+        float size = PIXEL_FONT_IMGUI_UNIT * static_cast<float>(block);
+        unsigned char hd_alpha[PIXEL_FONT_GLYPH_WIDTH * 5 * PIXEL_FONT_CELL_HEIGHT * 5] = {};
+        unsigned char pixel_alpha[PIXEL_FONT_GLYPH_WIDTH * 5 * PIXEL_FONT_CELL_HEIGHT * 5] = {};
+        int32_t width = 0;
+        int32_t height = 0;
+        int32_t pixel_width = 0;
+        int32_t pixel_height = 0;
+        bool got_hd = glyph_alpha(hd, size, 'O', &width, &height, hd_alpha, sizeof(hd_alpha));
+        bool got_pixel = glyph_alpha(pixel, size, 'O', &pixel_width, &pixel_height, pixel_alpha, sizeof(pixel_alpha));
+        check(got_hd && got_pixel && width == pixel_width && height == pixel_height, "O has a bitmap in both fonts");
+        if (!got_hd || !got_pixel)
+        {
+            continue;
+        }
+        if (block == 1)
+        {
+            check(std::memcmp(hd_alpha, pixel_alpha, static_cast<size_t>(width * height)) == 0,
+                  "at block 1 the O is the pixel font's");
+            continue;
+        }
+        int32_t top = 2 * block;                  // the letter starts on row 2 of the cell
+        int32_t bottom = top + 5 * block - 1;     // its last window row
+        int32_t right = 5 * block - 1;
+        check(hd_alpha[top * width + right / 2] > 0, "the O has ink at its top centre");
+        check(hd_alpha[top * width] == 0 && hd_alpha[top * width + right] == 0 && hd_alpha[bottom * width] == 0 &&
+                  hd_alpha[bottom * width + right] == 0,
+              "the O has no ink at its four corners (round)");
     }
 
     ImGui::DestroyContext();

@@ -36,6 +36,7 @@ multitap_set_project_flags(retroui_core)
 add_library(retroui STATIC
     pixel_font_imgui.cpp
     hd_font_imgui.cpp
+    hd_glyphs.cpp
     retro_ui_internal.cpp
     retro_ui_palette.cpp
     retro_ui_color.cpp
