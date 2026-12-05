@@ -28,6 +28,20 @@ void pad_picture_draw_view_left(const InputLayout* layout, PadView view, InputMa
 // its color (theirs can't be seen on the dark).
 void pad_picture_draw_on_dark(const InputLayout* layout, PadView view, InputMapControl lit, bool minus, float unit, float width);
 
+// Several parts lit at once (the remapper widget: a row bound to X + RB, a
+// combo's buttons), and a second set drawn in the highlight color: the steps
+// already answered while the current one is yellow. A control in both: lit.
+struct PadPictureLit
+{
+    bool lit[INPUT_MAP_CONTROL_COUNT] = {};
+    bool minus[INPUT_MAP_CONTROL_COUNT] = {};   // a lit stick axis pushed left / up
+    bool done[INPUT_MAP_CONTROL_COUNT] = {};
+};
+void pad_picture_lit_add(PadPictureLit* set, InputMapControl control, bool minus);   // (count: nothing)
+void pad_picture_done_add(PadPictureLit* set, InputMapControl control);
+// pad_picture_draw_on_dark with a set.
+void pad_picture_draw_on_dark_set(const InputLayout* layout, PadView view, const PadPictureLit* set, float unit, float width);
+
 // Over everything, in the screen's bottom right corner (no window, no
 // background), slightly see-through but its lit part solid: the binding
 // tables keep their width.

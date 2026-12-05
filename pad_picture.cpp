@@ -1,6 +1,7 @@
 #include "pad_picture.h"
 
 #include "imgui.h"
+#include "retro_ui.h"   // the palette's highlight (the done set)
 
 // Not PadPart: pad_layout.h already has a different struct of that name (one definition rule).
 struct PadPicturePart
@@ -94,12 +95,41 @@ static ImU32 part_color(const PadPicturePart* drawn, ImU32 part, ImU32 body)
     return g_on_dark && drawn->y1 <= 10.0f ? body : part;
 }
 
-static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* layout, PadView view, InputMapControl lit,
-                     bool minus, float unit, float alpha)
+// Lit (yellow), done (the highlight) or neither; a stick lights for its click and for pushing it.
+static bool in_set(const bool* set, InputMapControl control)
+{
+    if (control == InputMapControl::count)
+    {
+        return false;
+    }
+    if (set[static_cast<uint32_t>(control)])
+    {
+        return true;
+    }
+    if (control == InputMapControl::left_stick)
+    {
+        return set[static_cast<uint32_t>(InputMapControl::left_x)] || set[static_cast<uint32_t>(InputMapControl::left_y)];
+    }
+    if (control == InputMapControl::right_stick)
+    {
+        return set[static_cast<uint32_t>(InputMapControl::right_x)] || set[static_cast<uint32_t>(InputMapControl::right_y)];
+    }
+    return false;
+}
+
+static bool any_of(const PadPictureLit* set, InputMapControl control)
+{
+    return in_set(set->lit, control) || in_set(set->done, control);
+}
+
+static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* layout, PadView view, const PadPictureLit* set,
+                     float unit, float alpha)
 {
     ImU32 body = ImGui::GetColorU32(ImGuiCol_Button, alpha);
     ImU32 part = ImGui::GetColorU32(ImGuiCol_FrameBg, alpha);
     ImU32 light = IM_COL32(255, 220, 80, 255);   // the same yellow in every theme (and in Test libretro)
+    ImU32 done = retro_ui_color_imgui(retro_ui_palette()->highlight);
+    const bool* lit = set->lit;
 
     if (view == PadView::back)
     {
@@ -112,11 +142,12 @@ static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* la
             InputMapControl control = BACK[p].control;
             bool paddle = control == InputMapControl::left_paddle1 || control == InputMapControl::right_paddle1 ||
                           control == InputMapControl::left_paddle2 || control == InputMapControl::right_paddle2;
-            if (!paddle && layout != nullptr && control != lit && !input_layout_has(layout, control))
+            if (!paddle && layout != nullptr && !any_of(set, control) && !input_layout_has(layout, control))
             {
                 continue;
             }
-            draw_part(draw_list, origin, unit, &BACK[p], control == lit ? light : part_color(&BACK[p], part, body));
+            ImU32 color = in_set(lit, control) ? light : (in_set(set->done, control) ? done : part_color(&BACK[p], part, body));
+            draw_part(draw_list, origin, unit, &BACK[p], color);
         }
         return;
     }
@@ -131,38 +162,45 @@ static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* la
     {
         // Only what this kind of pad has (a stick: its click or its axes).
         InputMapControl control = PARTS[p].control;
-        bool present = layout == nullptr || control == lit || input_layout_has(layout, control) ||
+        bool present = layout == nullptr || any_of(set, control) || input_layout_has(layout, control) ||
                        (control == InputMapControl::left_stick && input_layout_has(layout, InputMapControl::left_x)) ||
                        (control == InputMapControl::right_stick && input_layout_has(layout, InputMapControl::right_x));
         if (!present || (six && replaced_by_six_face(control)))
         {
             continue;
         }
-        // A stick lights for its click and for pushing it.
-        bool on = control == lit ||
-                  (control == InputMapControl::left_stick && (lit == InputMapControl::left_x || lit == InputMapControl::left_y)) ||
-                  (control == InputMapControl::right_stick && (lit == InputMapControl::right_x || lit == InputMapControl::right_y));
-        draw_part(draw_list, origin, unit, &PARTS[p], on ? light : part_color(&PARTS[p], part, body));
+        ImU32 color = in_set(lit, control) ? light : (in_set(set->done, control) ? done : part_color(&PARTS[p], part, body));
+        draw_part(draw_list, origin, unit, &PARTS[p], color);
     }
     for (size_t p = 0; six && p < SIX_FACE_COUNT; p++)
     {
-        if (input_layout_has(layout, SIX_FACE[p].control))
+        InputMapControl control = SIX_FACE[p].control;
+        if (input_layout_has(layout, control))
         {
-            draw_part(draw_list, origin, unit, &SIX_FACE[p], SIX_FACE[p].control == lit ? light : part);
+            draw_part(draw_list, origin, unit, &SIX_FACE[p], in_set(lit, control) ? light : (in_set(set->done, control) ? done : part));
         }
     }
-    if (view == PadView::extra_shoulders || lit == InputMapControl::l4 || lit == InputMapControl::r4)
+    if (view == PadView::extra_shoulders || any_of(set, InputMapControl::l4) || any_of(set, InputMapControl::r4))
     {
         for (size_t p = 0; p < EXTRA_SHOULDER_COUNT; p++)
         {
-            draw_part(draw_list, origin, unit, &EXTRA_SHOULDERS[p], EXTRA_SHOULDERS[p].control == lit ? light : part);
+            InputMapControl control = EXTRA_SHOULDERS[p].control;
+            draw_part(draw_list, origin, unit, &EXTRA_SHOULDERS[p], in_set(lit, control) ? light : (in_set(set->done, control) ? done : part));
         }
     }
-    // Which way to push a stick: a mark on that side.
-    if (input_map_control_is_stick(lit))
+    // Which way to push a lit stick: a mark on that side.
+    const InputMapControl axes[4] = {InputMapControl::left_x, InputMapControl::left_y, InputMapControl::right_x,
+                                     InputMapControl::right_y};
+    for (uint32_t a = 0; a < 4; a++)
     {
-        bool left = lit == InputMapControl::left_x || lit == InputMapControl::left_y;
-        bool x = lit == InputMapControl::left_x || lit == InputMapControl::right_x;
+        uint32_t index = static_cast<uint32_t>(axes[a]);
+        if (!lit[index])
+        {
+            continue;
+        }
+        bool minus = set->minus[index];
+        bool left = a < 2;
+        bool x = a == 0 || a == 2;
         float cx = left ? 36.0f : 64.0f;
         float mx = x ? (minus ? cx - 7.0f : cx + 5.0f) : cx - 1.0f;
         float my = x ? 33.0f : (minus ? 27.0f : 39.0f);
@@ -171,19 +209,46 @@ static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* la
     }
 }
 
+void pad_picture_lit_add(PadPictureLit* set, InputMapControl control, bool minus)
+{
+    if (control != InputMapControl::count)
+    {
+        set->lit[static_cast<uint32_t>(control)] = true;
+        set->minus[static_cast<uint32_t>(control)] = minus;
+    }
+}
+
+void pad_picture_done_add(PadPictureLit* set, InputMapControl control)
+{
+    if (control != InputMapControl::count)
+    {
+        set->done[static_cast<uint32_t>(control)] = true;
+    }
+}
+
+// One lit part as a set (the single-lit calls).
+static PadPictureLit one(InputMapControl lit, bool minus)
+{
+    PadPictureLit set;
+    pad_picture_lit_add(&set, lit, minus);
+    return set;
+}
+
 void pad_picture_draw_view(const InputLayout* layout, PadView view, InputMapControl lit, bool minus, float unit)
 {
     ImVec2 origin = ImGui::GetCursorScreenPos();
     float width = ImGui::GetContentRegionAvail().x;
     origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
-    draw_pad(ImGui::GetWindowDrawList(), origin, layout, view, lit, minus, unit, 1.0f);
+    PadPictureLit set = one(lit, minus);
+    draw_pad(ImGui::GetWindowDrawList(), origin, layout, view, &set, unit, 1.0f);
     ImGui::Dummy(ImVec2(width, 46.0f * unit));
 }
 
 void pad_picture_draw_view_left(const InputLayout* layout, PadView view, InputMapControl lit, bool minus, float unit)
 {
     ImVec2 origin = ImGui::GetCursorScreenPos();
-    draw_pad(ImGui::GetWindowDrawList(), origin, layout, view, lit, minus, unit, 1.0f);
+    PadPictureLit set = one(lit, minus);
+    draw_pad(ImGui::GetWindowDrawList(), origin, layout, view, &set, unit, 1.0f);
     ImGui::Dummy(ImVec2(100.0f * unit, 46.0f * unit));
 }
 
@@ -192,7 +257,8 @@ void pad_picture_draw_on_dark(const InputLayout* layout, PadView view, InputMapC
     ImVec2 origin = ImGui::GetCursorScreenPos();
     origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
     g_on_dark = true;
-    draw_pad(ImGui::GetWindowDrawList(), origin, layout, view, lit, minus, unit, 1.0f);
+    PadPictureLit set = one(lit, minus);
+    draw_pad(ImGui::GetWindowDrawList(), origin, layout, view, &set, unit, 1.0f);
     g_on_dark = false;
     ImGui::Dummy(ImVec2(width, 46.0f * unit));
 }
@@ -211,5 +277,16 @@ void pad_picture_draw_floating(const InputLayout* layout, InputMapControl lit, b
     float margin = 4.0f * unit;
     ImVec2 origin(static_cast<float>(static_cast<int>(io.DisplaySize.x - 100.0f * unit - margin)),
                   static_cast<float>(static_cast<int>(io.DisplaySize.y - 46.0f * unit - margin)));
-    draw_pad(ImGui::GetForegroundDrawList(), origin, layout, view_for(lit), lit, minus, unit, 0.8f);
+    PadPictureLit set = one(lit, minus);
+    draw_pad(ImGui::GetForegroundDrawList(), origin, layout, view_for(lit), &set, unit, 0.8f);
+}
+
+void pad_picture_draw_on_dark_set(const InputLayout* layout, PadView view, const PadPictureLit* set, float unit, float width)
+{
+    ImVec2 origin = ImGui::GetCursorScreenPos();
+    origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
+    g_on_dark = true;
+    draw_pad(ImGui::GetWindowDrawList(), origin, layout, view, set, unit, 1.0f);
+    g_on_dark = false;
+    ImGui::Dummy(ImVec2(width, 46.0f * unit));
 }
