@@ -85,12 +85,15 @@ int main()
         check_reads(name, retro_ui_text_on_palette(p, p->panel_face), p->panel_face, 4.5f, "a name on a card");
         check_reads(name, retro_ui_text_on_palette(p, p->field_face), p->field_face, 4.5f, "a name on a field");
         check_reads(name, retro_ui_text_on_palette(p, p->bar_face), p->bar_face, 4.5f, "a title on a bar");
-        // The HD look (rounded corners, the rounded HD font) is the two DOLPHIN themes' alone.
+        // The rounded HD font: the themes after the 32-bit era (Andrés, 2026-12-06: "post PSX"); the
+        // rounded corners stay the two DOLPHIN themes' alone.
         bool dolphin = i == static_cast<int32_t>(RetroUiTheme::dolphin_white) || i == static_cast<int32_t>(RetroUiTheme::dolphin_black);
-        if (dolphin != (p->corner_radius > 0u) || dolphin != p->hd_font)
+        bool modern = dolphin || i == static_cast<int32_t>(RetroUiTheme::purple) || i == static_cast<int32_t>(RetroUiTheme::xenon_white) ||
+                      i == static_cast<int32_t>(RetroUiTheme::acid_black) || i == static_cast<int32_t>(RetroUiTheme::monolith_black);
+        if (dolphin != (p->corner_radius > 0u) || modern != p->hd_font)
         {
-            std::printf("FAILED: %s: corner_radius %u, hd_font %d: only the DOLPHIN themes have the HD look\n", name,
-                        static_cast<unsigned>(p->corner_radius), p->hd_font ? 1 : 0);
+            std::printf("FAILED: %s: corner_radius %u, hd_font %d: the HD font is the post-32-bit themes', the corners DOLPHIN's\n",
+                        name, static_cast<unsigned>(p->corner_radius), p->hd_font ? 1 : 0);
             g_failures++;
         }
     }
