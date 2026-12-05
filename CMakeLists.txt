@@ -206,6 +206,11 @@ if(MULTITAP_BUILD_TESTS)
     multitap_set_project_flags(retroui_page_modal_test)
     add_test(NAME retroui_page_modal COMMAND retroui_page_modal_test)
     set_tests_properties(retroui_page_modal PROPERTIES PASS_REGULAR_EXPRESSION "page modal: all checks passed")
+    add_executable(retroui_swatch_test tests/swatch_test.cpp)
+    target_link_libraries(retroui_swatch_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_swatch_test)
+    add_test(NAME retroui_swatch COMMAND retroui_swatch_test)
+    set_tests_properties(retroui_swatch PROPERTIES PASS_REGULAR_EXPRESSION "swatches: all checks passed")
 
     # Helpers without ImGui: the countdown, the UTF-8 decoder, the palette by index.
     add_executable(retroui_helpers_test tests/retro_ui_test.cpp)

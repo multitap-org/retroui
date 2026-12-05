@@ -162,6 +162,10 @@ bool retro_ui_choice_item(uint32_t index, const char* label, bool selected);
 // does something then: a shared folder picked again goes back to its top).
 bool retro_ui_choice_item_repick(uint32_t index, const char* label, bool selected);
 void retro_ui_end_choice();
+// The next choice item shows these colors before its name (ARGB, at most
+// RETRO_UI_SWATCHES; a theme's from retro_ui_palette_swatches), in a combo and
+// in a page's list alike, sized in retro pixels.
+void retro_ui_next_choice_swatches(const uint32_t* colors, uint32_t count);
 // Inside a choice: its list opened this frame (read what it lists afresh).
 bool retro_ui_choice_opened();
 

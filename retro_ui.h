@@ -125,6 +125,11 @@ enum class RetroUiTheme
 // The built-in palette of a theme.
 const RetroUiPalette* retro_ui_theme_palette(RetroUiTheme theme);
 
+// A theme's key colors, shown beside its name wherever themes are listed, in
+// this order everywhere: BACKGROUND, BUTTONS, the highlight (ARGB).
+constexpr uint32_t RETRO_UI_SWATCHES = 3;
+void retro_ui_palette_swatches(const RetroUiPalette* palette, uint32_t out[RETRO_UI_SWATCHES]);
+
 // The palette everything is drawn with from now on (copied). Modals don't
 // dim the screen behind them: the frontend draws one backdrop of its own.
 void retro_ui_set_palette(const RetroUiPalette* palette);

@@ -433,6 +433,13 @@ const RetroUiPalette* retro_ui_theme_palette(RetroUiTheme theme)
     return &THEMES[index < static_cast<uint32_t>(RetroUiTheme::count) ? index : 0];
 }
 
+void retro_ui_palette_swatches(const RetroUiPalette* palette, uint32_t out[RETRO_UI_SWATCHES])
+{
+    out[0] = palette->background;
+    out[1] = palette->button_face;
+    out[2] = palette->highlight;
+}
+
 // --- The danger twin --------------------------------------------------------
 
 // ARGB -> its hue moved to red, lightness kept (HSL), alpha kept.
