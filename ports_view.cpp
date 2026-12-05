@@ -525,9 +525,9 @@ static void draw_rows(PortsView* view, const PortsViewText* text, float x, float
         float card = row_card_height(view, column) * block;
         bool target = has_pick && port != picked_port;
         retro_ui_layer_rect(x, row_y, width, card, retro_ui_color_set_alpha(palette->panel_face, CARD_ALPHA));
-        if (target)
+        if (has_pick && port == picked_port)
         {
-            // MOVE HERE's row: the theme's edge (r2a067).
+            // The picked chip's own port: the theme's edge (the others say MOVE HERE).
             uint32_t edge = palette->edge;
             retro_ui_layer_rect(x, row_y, width, block, edge);
             retro_ui_layer_rect(x, row_y + card - block, width, block, edge);
@@ -753,9 +753,10 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
             continue;
         }
         retro_ui_layer_rect(x, content_y, column_width, card, retro_ui_color_set_alpha(palette->panel_face, CARD_ALPHA));
-        if (has_pick && port != picked_port)
+        if (has_pick && port == picked_port)
         {
-            // Where the picked chip can go (the whole column takes the tap, r2a047): the theme's edge (r2a067).
+            // The picked chip's own port, in the theme's edge (Andrés: the active one, not the targets; the
+            // other columns still take the tap that moves it there, r2a047).
             uint32_t edge = palette->edge;
             retro_ui_layer_rect(x, content_y, column_width, block, edge);
             retro_ui_layer_rect(x, content_y + card - block, column_width, block, edge);
