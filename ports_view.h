@@ -60,6 +60,7 @@ struct PortsViewText
     const char* title = "DEVICES";
     const char* done = "DONE";
     const char* help = "";
+    const char* header_hint = "";   // the title bar's right, before DONE (piccolo: "START: REMAP (HOLD)"); only if it fits
     const char* move_here = "MOVE HERE";   // rows: on the ports a picked chip can go to
 };
 

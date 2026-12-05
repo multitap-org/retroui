@@ -627,6 +627,17 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     float text_offset = std::floor((BOARD_HEADER - LINE) * 0.5f) * block;
     retro_ui_layer_rect(margin, header_y, inner_width - done_width - gap, header_height, retro_ui_color_set_alpha(palette->panel_dark, CARD_ALPHA));
     retro_ui_layer_text(margin + 6.0f * block, header_y + text_offset, text->title, palette->text_highlight);
+    // A hint at the bar's right (the help line under it is full already).
+    if (text->header_hint != nullptr && text->header_hint[0] != '\0')
+    {
+        float bar_right = margin + inner_width - done_width - gap;
+        float hint_width = retro_ui_layer_text_width(text->header_hint);
+        float hint_x = bar_right - 6.0f * block - hint_width;
+        if (hint_x > margin + 6.0f * block + retro_ui_layer_text_width(text->title) + 12.0f * block)
+        {
+            retro_ui_layer_text(hint_x, header_y + text_offset, text->header_hint, palette->text_disabled);
+        }
+    }
     float done_x = margin + inner_width - done_width;
     retro_ui_layer_rect(done_x, header_y, done_width, header_height - CHIP_LIP * block, palette->highlight);
     retro_ui_layer_rect(done_x, header_y + header_height - CHIP_LIP * block, done_width, CHIP_LIP * block, retro_ui_color_darker(palette->highlight));
