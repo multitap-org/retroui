@@ -17,6 +17,12 @@
 //          column asks to move it there, DONE closes. The frontend does the
 //          moving (its router, or the host).
 //
+// MULTIPORT (Andrés, 2026-12-08): one device can be on several ports, a chip
+// in each of their columns (the same key). Those copies get a line under the
+// whole chip; the pick is a key and a column (the copy). The board's title
+// bar has LINK (a copy on another port; ADD MAPPING for a device that adds a
+// player instead, the keyboard) and UNLINK (this copy off) for touch.
+//
 // The frontend fills the columns (rebuilding them when who is where changes,
 // never per frame) and says what changed; the view keeps its own animation,
 // the pick and the board's scroll, and reports picks and moves
@@ -36,6 +42,8 @@ struct PortsViewChip
     std::string label;
     bool        gone = false;       // went away: greyed with OFF until the tabs go down
     bool        yours = false;      // the viewer's own (a bar on its left: a phone's pads)
+    bool        linked = false;     // MULTIPORT: one of its device's copies on several ports (a line under it)
+    bool        adds = false;       // LINK adds one more player instead (the keyboard): ADD MAPPING
     bool        has_ping = false;   // played over a link: ping bars (the number on the first line)
     bool        ping_known = false;
     uint32_t    ping_ms = 0;
@@ -54,7 +62,7 @@ struct PortsViewText
     const char* tab = "P%u";
     const char* port = "PORT %u";
     const char* ping = "%u MS";
-    const char* nobody = "NOBODY";
+    const char* nobody = "DISABLED";   // an empty port (Andrés, 2026-12-08: never NOBODY)
     const char* off = "OFF";
     const char* out = "OUT";
     const char* title = "DEVICES";
@@ -63,6 +71,9 @@ struct PortsViewText
     const char* header_hint = "";   // the title bar's right, before DONE (piccolo: "START: REMAP (HOLD)"); only if it fits
     const char* move_here = "MOVE HERE";   // rows: on the ports a picked chip can go to
     const char* remap = "REMAP";   // touch: the title bar's REMAP, for the picked chip
+    const char* link = "LINK";     // ...LINK: a copy of it on another port
+    const char* unlink = "UNLINK"; // ...UNLINK: this copy off its port
+    const char* add_mapping = "ADD MAPPING";   // ...LINK's place on a chip that `adds`
 };
 
 struct PortsView
@@ -97,6 +108,7 @@ struct PortsView
     // The board.
     bool     has_pick = false;
     uint32_t picked = 0;                 // a chip's key
+    int32_t  picked_port = -1;           // ...and its column (-1 OUT): a linked device has a copy in several
     float    scroll = -1.0f;             // window pixels (-1: placed at once next draw)
     float    scroll_target = 0.0f;
     float    board_rise = 0.0f;           // how far the sheet has slid up (0..1; animated)
@@ -122,8 +134,19 @@ bool ports_view_tabs_visible(const PortsView* view);
 void ports_view_draw_tabs(PortsView* view, RetroUiFont* pixel_font, int32_t scale, const PortsViewText* text, bool peek,
                           bool hidden, bool front, uint64_t now_ms);
 
-// The column a chip is in (-1 = OUT), or false.
+// The column a chip is in (-1 = OUT; its first, when linked), or false.
 bool ports_view_find(const PortsView* view, uint32_t key, int32_t* column);
+
+// The picked copy's column (picked_port while that column has it, else the
+// chip's first), or false: nothing picked, or it's gone.
+bool ports_view_picked_column(const PortsView* view, int32_t* column);
+
+// Picks the copy of `key` in `column`.
+void ports_view_pick(PortsView* view, uint32_t key, int32_t column);
+
+// CYCLE LINKED PORT: the pick goes to its device's next copy (to the right,
+// around). False when it has no other.
+bool ports_view_cycle_copy(PortsView* view);
 
 // UP / DOWN on a pad: the next chip in the board's order; with `touch`,
 // DONE is a stop before the first one (done_focus), so it can be reached.
@@ -134,9 +157,12 @@ struct PortsViewBoardInput
 {
     bool     done = false;
     bool     remap = false;    // touch: REMAP for `key` (the picked chip)
-    bool     move = false;     // move `key` to `port` (-1 = OUT)
+    bool     move = false;     // move `key`'s copy on `from` to `port` (-1 = OUT)
+    bool     link = false;     // touch: LINK (or ADD MAPPING) for `key` on `from`
+    bool     unlink = false;   // touch: UNLINK, `key`'s copy on `from`
     uint32_t key = 0;
     int32_t  port = -1;
+    int32_t  from = -1;
 };
 
 // The board opens: it slides up from the bottom again (and scrolls to the pick).
