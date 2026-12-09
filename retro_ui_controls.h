@@ -397,6 +397,10 @@ bool retro_ui_begin_finger_area(const char* id, float width, float height);
 void retro_ui_end_finger_area();
 // The next finger area takes the keys' focus, on its first item.
 void retro_ui_focus_finger_area_first();
+// The focus a window asks for when it opens (or loses it) skips what was
+// drawn so far in it: a search field on top isn't focused at first (LOAD
+// GAME's FILTER, CORE and FOLDER: its list of files takes it).
+void retro_ui_focus_past_here();
 // The same with the field color behind it (no edge, no padding): a block of
 // rows set apart from the rest of the window (the running core's options).
 // Ended by retro_ui_end_scroll_area() too.

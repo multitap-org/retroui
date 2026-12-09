@@ -544,6 +544,16 @@ void retro_ui_end_scroll_area()
     }
 }
 
+void retro_ui_focus_past_here()
+{
+    // Asked this frame and taken by something above: asked again, for the
+    // next entry (the ask starts over from here).
+    if (g_focus_asked && ImGui::GetCurrentContext()->NavMoveResultLocal.ID != 0)
+    {
+        ask_focus();
+    }
+}
+
 // --- Modals and questions ---------------------------------------------------
 
 bool retro_ui_begin_modal(const RetroUiModal* modal, bool open)
