@@ -544,6 +544,12 @@ void retro_ui_end_scroll_area()
     }
 }
 
+void retro_ui_focus_next()
+{
+    ask_focus();
+    g_focus_asked = false;   // not a window's first focus: retro_ui_focus_past_here leaves it
+}
+
 void retro_ui_focus_past_here()
 {
     // Asked this frame and taken by something above: asked again, for the
