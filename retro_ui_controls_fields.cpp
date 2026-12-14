@@ -305,7 +305,14 @@ bool retro_ui_slider_int(const char* id, int32_t* value, int32_t min, int32_t ma
     ImGui::SetNextItemWidth(take_control_width());
     int number = static_cast<int>(*value);
     bool changed = ImGui::SliderInt("##slider", &number, static_cast<int>(min), static_cast<int>(max), format);
-    *value = static_cast<int32_t>(number);
+    if (changed && retro_ui_internal_finger_waits())
+    {
+        changed = false;   // a finger that may be scrolling (as retro_ui_slider)
+    }
+    else
+    {
+        *value = static_cast<int32_t>(number);
+    }
     ImGui::PopID();
     return changed;
 }
