@@ -396,7 +396,7 @@ static uint16_t double_across(uint8_t bits)
     for (int32_t x = 0; x < PIXEL_FONT_GLYPH_WIDTH; x++)
     {
         out = static_cast<uint16_t>(out << 2);
-        if (((bits >> (PIXEL_FONT_GLYPH_WIDTH - 1 - x)) & 1u) != 0)
+        if (((static_cast<uint32_t>(bits) >> (PIXEL_FONT_GLYPH_WIDTH - 1 - x)) & 1u) != 0)
         {
             out = static_cast<uint16_t>(out | 3u);
         }
