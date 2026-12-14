@@ -46,6 +46,23 @@ constexpr float SIDE_BIG   = 44.0f;
 constexpr uint32_t PANEL       = 0xFF000000u;   // behind the panel: black, like the sides of a game
 constexpr uint32_t AFTER_SHADE = 0x99000000u;   // a picture after the cursor, darker
 
+// The panel is black in every theme (PANEL), and a white theme's dark words
+// would not read on it. Then the words take the light text that reads
+// there: the highlight's as it is, halfway to black for the dim ones and
+// between the two for the plain ones. Dark themes keep their own.
+static void panel_palette(RetroUiPalette* palette)
+{
+    if (retro_ui_color_reads_on(palette->text, PANEL))
+    {
+        return;
+    }
+    uint32_t light = retro_ui_text_on_palette(palette, PANEL);
+    uint32_t dim = retro_ui_color_between(light, PANEL);
+    palette->text_highlight = light;
+    palette->text = retro_ui_color_between(light, dim);
+    palette->text_disabled = dim;
+}
+
 // The pictures' sizes.
 struct StripSize
 {
@@ -390,6 +407,7 @@ void dvr_view_draw_phone(const DvrView* view, RetroUiFont* pixel_font, int32_t s
     ui.font = pixel_font;
     ui.scale = scale;
     ui.palette = *retro_ui_palette();
+    panel_palette(&ui.palette);
     float width = touch_ui_width(&ui);
     float height = touch_ui_height(&ui);
 
