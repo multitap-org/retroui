@@ -316,13 +316,26 @@ static void draw_ping(const PortsViewColumn* column, const PortsViewText* text, 
     }
 }
 
+// A resting button's face and text, as every other button's (retro_ui_widgets:
+// the theme's button_idle when it has one), and the one disabled look
+// (field_face, text_disabled).
+static uint32_t rest_face(const RetroUiPalette* palette)
+{
+    return palette->button_idle != palette->button_face ? palette->button_idle : palette->button_face;
+}
+
+static uint32_t rest_text(const RetroUiPalette* palette)
+{
+    return palette->button_idle != palette->button_face ? palette->button_idle_text : palette->button_text;
+}
+
 // A chip as a flat button with a lip (the picked one in the highlight).
 static void draw_chip(const PortsView* view, const PortsViewChip* chip, const PortsViewText* text, float x, float y,
                       float width, float block, bool picked)
 {
     const RetroUiPalette* palette = retro_ui_palette();
-    uint32_t face = chip->gone ? palette->field_face : (picked ? palette->highlight : palette->button_face);
-    uint32_t color = chip->gone ? palette->text_disabled : (picked ? palette->text_highlight : palette->button_text);
+    uint32_t face = chip->gone ? palette->field_face : (picked ? palette->highlight : rest_face(palette));
+    uint32_t color = chip->gone ? palette->text_disabled : (picked ? palette->text_highlight : rest_text(palette));
     float height = view->chip_height * block;
     float lip = CHIP_LIP * block;
     retro_ui_layer_lipped_face(x, y, width, height, lip, face, retro_ui_color_darker(face));
@@ -396,12 +409,14 @@ static float row_card_height(const PortsView* view, const PortsViewColumn* colum
     return CARD_PADDING + HEADER + GAP + content + console_height(view, column) + CARD_PADDING;
 }
 
-// The pointer is down inside the rect (a held STOP, touch or mouse).
+// The pointer is down inside the rect, and went down there (a held STOP,
+// touch or mouse): a finger sliding onto it holds nothing (as dvr_view's).
 static bool held_in(float x, float y, float width, float height)
 {
     const ImGuiIO& io = ImGui::GetIO();
+    ImVec2 down = io.MouseClickedPos[0];
     return io.MouseDown[0] && io.MousePos.x >= x && io.MousePos.x < x + width && io.MousePos.y >= y &&
-           io.MousePos.y < y + height;
+           io.MousePos.y < y + height && down.x >= x && down.x < x + width && down.y >= y && down.y < y + height;
 }
 
 // A port's console button, from `y` (the line under its chips), `width` wide.
@@ -425,8 +440,8 @@ static void draw_console(const PortsView* view, const PortsViewColumn* column, c
         button_y += (LINE + GAP) * block;
     }
     bool start = column->console == PortsViewConsole::start;
-    uint32_t face = start ? palette->highlight : palette->button_face;
-    uint32_t color = start ? palette->text_highlight : palette->button_text;
+    uint32_t face = start ? palette->highlight : rest_face(palette);
+    uint32_t color = start ? palette->text_highlight : rest_text(palette);
     retro_ui_layer_lipped_face(x, button_y, width, height, lip, face, retro_ui_color_darker(face));
     float text_y = button_y + std::floor((view->chip_height - CHIP_LIP - LINE) * 0.5f) * block;
     float left = x + CHIP_PADDING * block;
@@ -651,11 +666,14 @@ static float bar_button_width(const char* label, float block)
 static bool bar_button(float x, float y, float width, float height, float block, const char* label, bool usable)
 {
     const RetroUiPalette* palette = retro_ui_palette();
-    uint32_t face = usable ? palette->button_face : retro_ui_color_set_alpha(palette->button_face, 0x80000000u);
+    uint32_t face = usable ? rest_face(palette) : palette->field_face;
     retro_ui_layer_lipped_face(x, y, width, height, CHIP_LIP * block, face, retro_ui_color_darker(face));
     float text_y = y + std::floor((height / block - CHIP_LIP - LINE) * 0.5f) * block;
-    retro_ui_layer_text(x + std::floor((width - retro_ui_layer_text_width(label)) * 0.5f), text_y, label,
-                        usable ? palette->button_text : palette->text_disabled);
+    float label_width = retro_ui_layer_text_width(label);
+    float label_x = label_width < width ? x + std::floor((width - label_width) * 0.5f) : x;
+    retro_ui_layer_clip(x, y, width, height);   // a bar too narrow for the words cuts them here
+    retro_ui_layer_text(label_x, text_y, label, usable ? rest_text(palette) : palette->text_disabled);
+    retro_ui_layer_unclip();
     return usable && retro_ui_internal_clicked_in(x, y, width, height);
 }
 
@@ -856,6 +874,19 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     float link_width = bar_button_width(link_label, block);
     float unlink_width = bar_button_width(text->unlink, block);
     float buttons_width = view->touch ? remap_width + link_width + unlink_width + done_width + 4.0f * gap : 0.0f;
+    // Narrower still (an upright phone in Spanish): the four share the bar,
+    // each its part of their widths (its word cut at its edge), and no title.
+    if (buttons_width > inner_width)
+    {
+        float words = buttons_width - 4.0f * gap;
+        float share = (inner_width - 4.0f * gap) / words;
+        share = share > 0.0f ? share : 0.0f;
+        remap_width = std::floor(remap_width * share);
+        link_width = std::floor(link_width * share);
+        unlink_width = std::floor(unlink_width * share);
+        done_width = std::floor(done_width * share);
+        buttons_width = remap_width + link_width + unlink_width + done_width + 4.0f * gap;
+    }
     // A narrow screen (a phone upright, a long word): the buttons keep their
     // room and the title is cut at the bar's end, never drawn under them.
     float bar_width = inner_width - buttons_width > 0.0f ? inner_width - buttons_width : 0.0f;
