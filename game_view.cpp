@@ -6,6 +6,13 @@
 
 #include "imgui.h"
 
+// White at the image's alpha: a view fading in or out (the views' reflow).
+static ImU32 tint(float alpha)
+{
+    float clamped = alpha < 0.0f ? 0.0f : (alpha > 1.0f ? 1.0f : alpha);
+    return IM_COL32(255, 255, 255, static_cast<int>(clamped * 255.0f + 0.5f));
+}
+
 static void draw(ImDrawList* draw_list, const ShownImage* image)
 {
     // The filter applies to this image only: back to ImGui's default after it.
@@ -15,7 +22,7 @@ static void draw(ImDrawList* draw_list, const ShownImage* image)
                            nullptr);
     draw_list->AddImage(ImTextureRef(static_cast<ImTextureID>(image->texture)), ImVec2(image->x, image->y),
                         ImVec2(image->x + image->width, image->y + image->height), ImVec2(image->u_min, image->v_min),
-                        ImVec2(image->u_max, image->v_max));
+                        ImVec2(image->u_max, image->v_max), tint(image->alpha));
     draw_list->AddCallback(platform_io.DrawCallback_SetSamplerLinear, nullptr);
 }
 
