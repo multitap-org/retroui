@@ -273,22 +273,16 @@ static float draw_clipped(ImDrawList* draw_list, float font_size, float x, float
 
 // A button of the panel; the highlighted one in the palette's highlight
 // (the mockup's "on" button) while the panel is active.
+// (The primary button, not a palette with button_face swapped: a resting
+// button paints button_idle when the theme has one, so the swap never showed.)
 static bool panel_button(const char* id, const char* label, float x, float y, float width, float height,
                          bool highlighted)
 {
-    RetroUiPalette lit = *retro_ui_palette();
-    if (highlighted)
-    {
-        lit.button_face = lit.highlight;
-        lit.button_bottom = lit.highlight;
-        lit.button_text = lit.text_highlight;
-    }
-    retro_ui_push_palette(&lit);
     ImGui::SetCursorScreenPos(ImVec2(x, y));
     ImGui::PushID(id);
-    bool pressed = retro_ui_button_sized(label, width, height);
+    bool pressed = highlighted ? retro_ui_primary_button_sized(label, width, height)
+                               : retro_ui_button_sized(label, width, height);
     ImGui::PopID();
-    retro_ui_pop_palette();
     return pressed;
 }
 
@@ -487,7 +481,7 @@ static void draw_shelf(ImDrawList* draw_list, const ImGuiPlatformIO* platform_io
         }
         float caption_y = tile_y + tile_height + 3.0f * block;
         draw_clipped(draw_list, font, tile_x, caption_y, tile_width, tile->game,
-                     focused || lit ? palette->text_highlight : palette->text);
+                     focused || lit ? retro_ui_text_on(palette->field_face) : palette->text);
         draw_clipped(draw_list, font, tile_x, caption_y + text_height + 2.0f * block, tile_width, tile->line,
                      palette->text_disabled);
     }
@@ -542,7 +536,7 @@ static void draw_list_column(ImDrawList* draw_list, const ImGuiPlatformIO* platf
         float words_height = 2.0f * text_height + line_gap;
         float text_y = std::floor(row_y + (g->row_height - words_height) * 0.5f);
         draw_clipped(draw_list, font, text_x, text_y, text_width, tile->game,
-                     focused || lit ? palette->text_highlight : palette->text);
+                     focused || lit ? retro_ui_text_on(palette->panel_face) : palette->text);
         draw_clipped(draw_list, font, text_x, text_y + text_height + line_gap, text_width, tile->line,
                      palette->text_disabled);
         row_y += g->row_height + ROW_GAP * block;
@@ -618,7 +612,7 @@ ContinueViewAction continue_view_draw_panel(ImFont* pixel_font, int32_t scale, c
     if (beside)
     {
         words_y += draw_wrapped_lines(draw_list, name_font, words_x, words_y, column, NAME_LINE * block,
-                                      NAME_LINES_SIDE, card->game, palette->text_highlight) + line_gap;
+                                      NAME_LINES_SIDE, card->game, retro_ui_text_on(palette->field_face)) + line_gap;
         words_y += draw_clipped(draw_list, font, words_x, words_y, column, card->core, palette->text_disabled) +
                    line_gap;
         words_y += draw_clipped(draw_list, font, words_x, words_y, column, card->when, palette->text_disabled);
@@ -637,7 +631,8 @@ ContinueViewAction continue_view_draw_panel(ImFont* pixel_font, int32_t scale, c
     }
     else
     {
-        words_y += draw_clipped(draw_list, name_font, words_x, words_y, column, card->game, palette->text_highlight) +
+        words_y += draw_clipped(draw_list, name_font, words_x, words_y, column, card->game,
+                                retro_ui_text_on(palette->field_face)) +
                    line_gap;
         char line[CLIP_TEXT_MAX] = {};
         core_when_line(line, sizeof(line), card);

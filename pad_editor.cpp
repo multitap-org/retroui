@@ -170,8 +170,8 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
     float x = bar_x + BAR_PADDING;
     float inner = bar_width - 2.0f * BAR_PADDING;
     float y = bar_y + BAR_PADDING;
-    touch_ui_text(ui, x, y, "EDIT LAYOUT", palette->text_highlight, TouchText::normal);
-    const char* group_name = pad_group_label(editor->selected);
+    touch_ui_text(ui, x, y, editor->text.title, palette->text_highlight, TouchText::normal);
+    const char* group_name = editor->text.groups[static_cast<int32_t>(editor->selected)];
     touch_ui_text(ui, x + inner - touch_ui_text_width(ui, group_name, TouchText::normal), y, group_name, PAD_PART_LIT,
                   TouchText::normal);
     y += BAR_TITLE + BAR_GAP;
@@ -179,7 +179,7 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
     PadGroupEdit* edit = &layout->groups[static_cast<int32_t>(editor->selected)];
     char value[16];
     std::snprintf(value, sizeof(value), "%d%%", static_cast<int>(std::lround(edit->scale * 100.0f)));
-    int32_t step = stepper(ui, "##size", "SIZE", value, x, y, inner);
+    int32_t step = stepper(ui, "##size", editor->text.size, value, x, y, inner);
     edit->scale = clampf(edit->scale + static_cast<float>(step) * SIZE_STEP, PAD_SCALE_MIN, PAD_SCALE_MAX);
     y += BAR_ROW + BAR_GAP;
 
@@ -192,17 +192,25 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
             const char* name;
             float*      value;
         };
-        Row looks[] = {{"##fill", "FILL", &editor->look->fill},
-                       {"##border", "BORDER", &editor->look->border},
-                       {"##labels", "LABELS", &editor->look->labels},
-                       {"##background", "BACKGROUND", &editor->look->background}};
-        constexpr float NAME_WIDTH = 68.0f;   // (BACKGROUND)
-        for (const Row& row : looks)
+        Row looks[] = {{"##fill", editor->text.fill, &editor->look->fill},
+                       {"##border", editor->text.border, &editor->look->border},
+                       {"##labels", editor->text.labels, &editor->look->labels},
+                       {"##background", editor->text.background, &editor->look->background}};
+        // The sliders start after the widest name (in its language), and a gap.
+        float name_width = 0.0f;
+        constexpr size_t LOOK_ROWS = sizeof(looks) / sizeof(looks[0]);
+        for (size_t i = 0; i < LOOK_ROWS; i++)
         {
-            touch_ui_text(ui, x, touch_ui_centered_text_y(ui, y, BAR_ROW, TouchText::normal), row.name, palette->text,
+            float wide = touch_ui_text_width(ui, looks[i].name, TouchText::normal) + BAR_GAP;
+            name_width = wide > name_width ? wide : name_width;
+        }
+        for (size_t i = 0; i < LOOK_ROWS; i++)
+        {
+            const Row* row = &looks[i];
+            touch_ui_text(ui, x, touch_ui_centered_text_y(ui, y, BAR_ROW, TouchText::normal), row->name, palette->text,
                           TouchText::normal);
-            std::snprintf(value, sizeof(value), "%d%%", static_cast<int>(std::lround(*row.value * 100.0f)));
-            if (touch_ui_slider(ui, row.id, row.value, value, x + NAME_WIDTH, y, inner - NAME_WIDTH, BAR_ROW))
+            std::snprintf(value, sizeof(value), "%d%%", static_cast<int>(std::lround(*row->value * 100.0f)));
+            if (touch_ui_slider(ui, row->id, row->value, value, x + name_width, y, inner - name_width, BAR_ROW))
             {
                 editor->look_changed = true;
             }
@@ -212,7 +220,7 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
     else
     {
         std::snprintf(value, sizeof(value), "%d%%", static_cast<int>(std::lround(layout->alpha * 100.0f)));
-        step = stepper(ui, "##opacity", "OPACITY", value, x, y, inner);
+        step = stepper(ui, "##opacity", editor->text.opacity, value, x, y, inner);
         if (step != 0)
         {
             layout->alpha = clampf(layout->alpha + static_cast<float>(step) * OPACITY_STEP, PAD_ALPHA_MIN, 1.0f);
@@ -223,16 +231,16 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
 
     float third = (inner - 2.0f * BAR_GAP) / 3.0f;
     bool done = false;
-    if (touch_ui_button(ui, "##snap", x, y, third, BAR_ROW, "SNAP", editor->snap ? TouchButton::primary : TouchButton::normal,
+    if (touch_ui_button(ui, "##snap", x, y, third, BAR_ROW, editor->text.snap, editor->snap ? TouchButton::primary : TouchButton::normal,
                         TouchText::normal))
     {
         editor->snap = !editor->snap;
     }
-    if (touch_ui_button(ui, "##reset", x + third + BAR_GAP, y, third, BAR_ROW, "RESET", TouchButton::normal, TouchText::normal))
+    if (touch_ui_button(ui, "##reset", x + third + BAR_GAP, y, third, BAR_ROW, editor->text.reset, TouchButton::normal, TouchText::normal))
     {
         pad_layout_reset(layout);
     }
-    if (touch_ui_button(ui, "##done", x + 2.0f * (third + BAR_GAP), y, third, BAR_ROW, "DONE", TouchButton::primary,
+    if (touch_ui_button(ui, "##done", x + 2.0f * (third + BAR_GAP), y, third, BAR_ROW, editor->text.done, TouchButton::primary,
                         TouchText::normal))
     {
         done = true;

@@ -212,6 +212,8 @@ uint32_t retro_ui_color_on(uint32_t face);
 // the one that reads best. Dark themes keep their white; white themes go dark.
 uint32_t retro_ui_text_on(uint32_t surface);
 uint32_t retro_ui_text_on_palette(const RetroUiPalette* palette, uint32_t surface);
+// Whether `text` reads on `surface` (WCAG 4.5, as retro_ui_text_on).
+bool retro_ui_color_reads_on(uint32_t text, uint32_t surface);
 // Every widget's own backdrop over the game (Andrés, r2a073): the theme's
 // title-bar color (bar_face) at 80 %.
 uint32_t retro_ui_widget_backdrop();

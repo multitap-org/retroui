@@ -305,7 +305,14 @@ bool retro_ui_slider_int(const char* id, int32_t* value, int32_t min, int32_t ma
     ImGui::SetNextItemWidth(take_control_width());
     int number = static_cast<int>(*value);
     bool changed = ImGui::SliderInt("##slider", &number, static_cast<int>(min), static_cast<int>(max), format);
-    *value = static_cast<int32_t>(number);
+    if (changed && retro_ui_internal_finger_waits())
+    {
+        changed = false;   // a finger that may be scrolling (as retro_ui_slider)
+    }
+    else
+    {
+        *value = static_cast<int32_t>(number);
+    }
     ImGui::PopID();
     return changed;
 }
@@ -717,7 +724,7 @@ static bool page_choice_item(const char* label, bool selected)
     {
         draw_swatches(draw_list, ImVec2(corner.x + padding, y));
     }
-    draw_list->AddText(ImVec2(corner.x + padding + swatches_room(), y), retro_ui_color_imgui(retro_ui_palette()->text_highlight),
+    draw_list->AddText(ImVec2(corner.x + padding + swatches_room(), y), retro_ui_color_imgui(retro_ui_text_on(retro_ui_palette()->panel_face)),
                        label, text_end);
     if (selected)
     {

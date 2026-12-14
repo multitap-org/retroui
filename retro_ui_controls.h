@@ -459,7 +459,7 @@ float retro_ui_modal_buttons_height(uint32_t count);
 //       ...; if (answered) retro_ui_close_modal();
 //       retro_ui_end_modal();
 //   }
-// Escape isn't handled: check retro_ui_key_pressed (B on a gamepad sends it).
+// Escape isn't handled: check retro_ui_modal_escape_pressed (B on a gamepad sends it).
 struct RetroUiModal
 {
     const char* id    = nullptr;   // stable while the title changes
@@ -471,6 +471,11 @@ struct RetroUiModal
 bool retro_ui_begin_modal(const RetroUiModal* modal, bool open);
 void retro_ui_close_modal();   // inside it: it closes (gone next frame)
 void retro_ui_end_modal();     // only when retro_ui_begin_modal was true
+// Inside a modal, first thing every frame: Escape pressed for the modal
+// itself, not for a choice's list (or another popup) over it. ImGui closes
+// that list on the same Escape before the modal runs, so a list open over
+// it last frame counts too (SAVE THEME closed with its THEME list, W27).
+bool retro_ui_modal_escape_pressed();
 
 // Keys a window reacts to on its own (Escape closes it, a number key picks a
 // slot), beyond the interface keys the frame loop drives every window with.

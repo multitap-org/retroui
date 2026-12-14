@@ -13,6 +13,24 @@
 #include "pad_layout.h"
 #include "touch_ui.h"
 
+// The editor's words, from the frontend (its language); English until it
+// sets them. groups[]: each PadGroup's name, shown while it is picked.
+struct PadEditorText
+{
+    const char* title      = "EDIT LAYOUT";
+    const char* size       = "SIZE";
+    const char* opacity    = "OPACITY";
+    const char* fill       = "FILL";
+    const char* border     = "BORDER";
+    const char* labels     = "LABELS";
+    const char* background = "BACKGROUND";
+    const char* snap       = "SNAP";
+    const char* reset      = "RESET";
+    const char* done       = "DONE";
+    const char* groups[PAD_GROUP_COUNT] = {"L SHOULDERS", "R SHOULDERS", "D-PAD",      "BUTTONS",
+                                           "SELECT / START", "LEFT STICK", "RIGHT STICK"};
+};
+
 struct PadEditor
 {
     bool     active   = false;
@@ -25,6 +43,7 @@ struct PadEditor
     // says so (the frontend keeps it and clears the flag). nullptr: OPACITY.
     PadLook* look         = nullptr;
     bool     look_changed = false;
+    PadEditorText text;
 };
 
 // Draws the layout being edited instead of playing it. True when DONE was tapped.

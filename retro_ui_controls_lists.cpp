@@ -4,6 +4,7 @@
 #include "retro_ui_controls.h"
 
 #include <cstdio>
+#include <cstring>
 
 #include "imgui.h"
 
@@ -49,7 +50,11 @@ static void shown_row_label(const char* label, const char* id, char* out, size_t
 {
     char shown[480] = {};   // room left for the "###..." id in the label
     retro_ui_shown_text(label, shown, sizeof(shown));
-    std::snprintf(out, out_size, "%s###%s", shown, id);
+    // A text ending in '#' would make "##" with the id's "###" and lose its
+    // last character ("TEST#" shown "TEST"): a space between them.
+    size_t length = std::strlen(shown);
+    const char* gap = length > 0 && shown[length - 1] == '#' ? " " : "";
+    std::snprintf(out, out_size, "%s%s###%s", shown, gap, id);
 }
 
 bool retro_ui_list_item(uint32_t index, const char* label, bool selected, const char* note)
