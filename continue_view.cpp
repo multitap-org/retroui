@@ -273,22 +273,16 @@ static float draw_clipped(ImDrawList* draw_list, float font_size, float x, float
 
 // A button of the panel; the highlighted one in the palette's highlight
 // (the mockup's "on" button) while the panel is active.
+// (The primary button, not a palette with button_face swapped: a resting
+// button paints button_idle when the theme has one, so the swap never showed.)
 static bool panel_button(const char* id, const char* label, float x, float y, float width, float height,
                          bool highlighted)
 {
-    RetroUiPalette lit = *retro_ui_palette();
-    if (highlighted)
-    {
-        lit.button_face = lit.highlight;
-        lit.button_bottom = lit.highlight;
-        lit.button_text = lit.text_highlight;
-    }
-    retro_ui_push_palette(&lit);
     ImGui::SetCursorScreenPos(ImVec2(x, y));
     ImGui::PushID(id);
-    bool pressed = retro_ui_button_sized(label, width, height);
+    bool pressed = highlighted ? retro_ui_primary_button_sized(label, width, height)
+                               : retro_ui_button_sized(label, width, height);
     ImGui::PopID();
-    retro_ui_pop_palette();
     return pressed;
 }
 
