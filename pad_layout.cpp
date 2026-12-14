@@ -109,17 +109,6 @@ void pad_layout_set_default_alpha(PadLayout* layout, float alpha)
     }
 }
 
-bool pad_layout_has_group(const PadLayout* layout, PadGroup group)
-{
-    for (int32_t i = 0; i < layout->count; i++)
-    {
-        if (layout->parts[i].group == group)
-        {
-            return true;
-        }
-    }
-    return false;
-}
 
 // --- Rectangles in dp -------------------------------------------------------
 
@@ -262,15 +251,57 @@ bool pad_layout_shown_part(const PadLayout* layout, int32_t part, PadPart* shown
     return true;
 }
 
+PadGroup pad_layout_color_group(const PadLayout* layout, const PadPart* part)
+{
+    if (six_face_cell(layout, part) >= 0)
+    {
+        return PadGroup::face;
+    }
+    return part->group;
+}
+
+// Whether part `part` is shown and sits in `group`: a six-face style's L / R
+// in the face buttons' (where pad_layout_part_rect puts them), never in
+// their shoulders' with the hidden L2 / R2 (a box spanning both, R23).
+static bool part_in_group(const PadLayout* layout, int32_t part, PadGroup group)
+{
+    PadPart shown;
+    if (!pad_layout_shown_part(layout, part, &shown))
+    {
+        return false;
+    }
+    return pad_layout_color_group(layout, &layout->parts[part]) == group;
+}
+
+bool pad_layout_has_group(const PadLayout* layout, PadGroup group)
+{
+    for (int32_t i = 0; i < layout->count; i++)
+    {
+        if (part_in_group(layout, i, group))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 void pad_layout_group_rect(const PadLayout* layout, PadGroup group, float* x, float* y, float* width, float* height)
 {
+    *x = 0.0f;
+    *y = 0.0f;
+    *width = 0.0f;
+    *height = 0.0f;
+    if (!pad_layout_has_group(layout, group))
+    {
+        return;
+    }
     float x0 = FLT_MAX;
     float y0 = FLT_MAX;
     float x1 = -FLT_MAX;
     float y1 = -FLT_MAX;
     for (int32_t i = 0; i < layout->count; i++)
     {
-        if (layout->parts[i].group != group)
+        if (!part_in_group(layout, i, group))
         {
             continue;
         }
@@ -288,15 +319,6 @@ void pad_layout_group_rect(const PadLayout* layout, PadGroup group, float* x, fl
     *y = y0;
     *width = x1 - x0;
     *height = y1 - y0;
-}
-
-PadGroup pad_layout_color_group(const PadLayout* layout, const PadPart* part)
-{
-    if (six_face_cell(layout, part) >= 0)
-    {
-        return PadGroup::face;
-    }
-    return part->group;
 }
 
 // --- Frames -----------------------------------------------------------------

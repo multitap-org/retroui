@@ -155,7 +155,9 @@ void pad_layout_save(const PadLayout* layout, SettingsFile* file);
 // unless EDIT LAYOUT set one for this layout.
 void pad_layout_set_default_alpha(PadLayout* layout, float alpha);
 
-// Whether any part belongs to `group` (a layout without sticks has none).
+// Whether any shown part belongs to `group` (a layout without sticks has
+// none; in a six-face style L / R count in the face buttons' group, where
+// they sit). EDIT LAYOUT and the d-pad's touch area go by the shown parts.
 bool pad_layout_has_group(const PadLayout* layout, PadGroup group);
 
 // A part's rectangle with its group's change applied, in reference dp.
@@ -166,7 +168,8 @@ void pad_layout_part_rect(const PadLayout* layout, int32_t part, float* x, float
 // action / menu button without a label, a button or stick its style lacks).
 bool pad_layout_shown_part(const PadLayout* layout, int32_t part, PadPart* shown);
 
-// A group's bounding box with its change applied, in reference dp.
+// A group's bounding box with its change applied, in reference dp: its shown
+// parts' (as pad_layout_has_group counts them); all 0 when it has none.
 void pad_layout_group_rect(const PadLayout* layout, PadGroup group, float* x, float* y, float* width, float* height);
 
 // The group that picks a part's colors: its own, except in a six-face style,
