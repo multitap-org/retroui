@@ -23,6 +23,14 @@
 // bar has LINK (a copy on another port; ADD MAPPING for a device that adds a
 // player instead, the keyboard) and UNLINK (this copy off) for touch.
 //
+// LINK CABLE CONSOLES (Andrés, 2026-12-08): a port can carry a console
+// button under its chips. START (`▶ GBA 2`) starts that console; once it
+// runs the port belongs to it: its name over the chips and STOP, held to stop
+// (the hold's ring fills on it). The frontend names the console, says which
+// state the button shows and how far STOP is held; the view draws it and
+// reports a tap on it (touch). A pad presses it from the frontend's side
+// (ACCEPT, by that port's own controller).
+//
 // The frontend fills the columns (rebuilding them when who is where changes,
 // never per frame) and says what changed; the view keeps its own animation,
 // the pick and the board's scroll, and reports picks and moves
@@ -49,9 +57,20 @@ struct PortsViewChip
     uint32_t    ping_ms = 0;
 };
 
+// A port's console button (the link cable's consoles).
+enum class PortsViewConsole
+{
+    none,
+    start,   // `▶ GBA 2`: starts the console this port will play
+    owned,   // the port plays that console: its name, and STOP (held)
+};
+
 struct PortsViewColumn
 {
     std::vector<PortsViewChip> chips;
+    PortsViewConsole console = PortsViewConsole::none;
+    std::string      console_name;        // the console's short name: GBA 2
+    float            console_held = 0.0f; // owned: how far STOP is held (0 .. 1; the ring)
 };
 
 // The words, in the frontend's language (the formats take one %u). They
@@ -74,6 +93,7 @@ struct PortsViewText
     const char* link = "LINK";     // ...LINK: a copy of it on another port
     const char* unlink = "UNLINK"; // ...UNLINK: this copy off its port
     const char* add_mapping = "ADD MAPPING";   // ...LINK's place on a chip that `adds`
+    const char* stop = "STOP";     // a console's button once it runs (held)
 };
 
 struct PortsView
@@ -160,6 +180,8 @@ struct PortsViewBoardInput
     bool     move = false;     // move `key`'s copy on `from` to `port` (-1 = OUT)
     bool     link = false;     // touch: LINK (or ADD MAPPING) for `key` on `from`
     bool     unlink = false;   // touch: UNLINK, `key`'s copy on `from`
+    bool     console = false;  // touch: `port`'s console button (START: start it; STOP: the frontend holds it)
+    bool     console_down = false;   // ...STOP pressed now (the mouse / finger held on it)
     uint32_t key = 0;
     int32_t  port = -1;
     int32_t  from = -1;
