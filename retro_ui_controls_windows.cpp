@@ -698,6 +698,20 @@ void retro_ui_end_modal()
     ImGui::EndPopup();
 }
 
+bool retro_ui_modal_escape_pressed()
+{
+    // A popup above this one: deeper in ImGui's open popups than the popups
+    // being drawn (the modal's level). Kept in the modal's own storage for
+    // the next frame.
+    ImGuiContext* context = ImGui::GetCurrentContext();
+    bool above_now = context->OpenPopupStack.Size > context->BeginPopupStack.Size;
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    static const ImGuiID key = ImHashStr("retro_ui_popup_above");
+    bool above_before = window->StateStorage.GetBool(key, false);
+    window->StateStorage.SetBool(key, above_now);
+    return ImGui::IsKeyPressed(ImGuiKey_Escape, true) && !above_now && !above_before;
+}
+
 RetroUiAnswer retro_ui_question(const RetroUiQuestion* question, bool asking)
 {
     RetroUiModal modal = {};
