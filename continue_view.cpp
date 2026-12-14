@@ -481,7 +481,7 @@ static void draw_shelf(ImDrawList* draw_list, const ImGuiPlatformIO* platform_io
         }
         float caption_y = tile_y + tile_height + 3.0f * block;
         draw_clipped(draw_list, font, tile_x, caption_y, tile_width, tile->game,
-                     focused || lit ? palette->text_highlight : palette->text);
+                     focused || lit ? retro_ui_text_on(palette->field_face) : palette->text);
         draw_clipped(draw_list, font, tile_x, caption_y + text_height + 2.0f * block, tile_width, tile->line,
                      palette->text_disabled);
     }
@@ -536,7 +536,7 @@ static void draw_list_column(ImDrawList* draw_list, const ImGuiPlatformIO* platf
         float words_height = 2.0f * text_height + line_gap;
         float text_y = std::floor(row_y + (g->row_height - words_height) * 0.5f);
         draw_clipped(draw_list, font, text_x, text_y, text_width, tile->game,
-                     focused || lit ? palette->text_highlight : palette->text);
+                     focused || lit ? retro_ui_text_on(palette->panel_face) : palette->text);
         draw_clipped(draw_list, font, text_x, text_y + text_height + line_gap, text_width, tile->line,
                      palette->text_disabled);
         row_y += g->row_height + ROW_GAP * block;
@@ -612,7 +612,7 @@ ContinueViewAction continue_view_draw_panel(ImFont* pixel_font, int32_t scale, c
     if (beside)
     {
         words_y += draw_wrapped_lines(draw_list, name_font, words_x, words_y, column, NAME_LINE * block,
-                                      NAME_LINES_SIDE, card->game, palette->text_highlight) + line_gap;
+                                      NAME_LINES_SIDE, card->game, retro_ui_text_on(palette->field_face)) + line_gap;
         words_y += draw_clipped(draw_list, font, words_x, words_y, column, card->core, palette->text_disabled) +
                    line_gap;
         words_y += draw_clipped(draw_list, font, words_x, words_y, column, card->when, palette->text_disabled);
@@ -631,7 +631,8 @@ ContinueViewAction continue_view_draw_panel(ImFont* pixel_font, int32_t scale, c
     }
     else
     {
-        words_y += draw_clipped(draw_list, name_font, words_x, words_y, column, card->game, palette->text_highlight) +
+        words_y += draw_clipped(draw_list, name_font, words_x, words_y, column, card->game,
+                                retro_ui_text_on(palette->field_face)) +
                    line_gap;
         char line[CLIP_TEXT_MAX] = {};
         core_when_line(line, sizeof(line), card);

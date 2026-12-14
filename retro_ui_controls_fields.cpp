@@ -717,7 +717,7 @@ static bool page_choice_item(const char* label, bool selected)
     {
         draw_swatches(draw_list, ImVec2(corner.x + padding, y));
     }
-    draw_list->AddText(ImVec2(corner.x + padding + swatches_room(), y), retro_ui_color_imgui(retro_ui_palette()->text_highlight),
+    draw_list->AddText(ImVec2(corner.x + padding + swatches_room(), y), retro_ui_color_imgui(retro_ui_text_on(retro_ui_palette()->panel_face)),
                        label, text_end);
     if (selected)
     {
