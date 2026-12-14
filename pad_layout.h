@@ -141,9 +141,6 @@ constexpr float PAD_ALPHA_MIN = 0.1f;
 
 // --- pad_layout.cpp: the layout's data, its edits and the frames ------------
 
-// "D-PAD" etc. (shown while editing).
-const char* pad_group_label(PadGroup group);
-
 // Back to the defaults (every group in place, the default alpha).
 void pad_layout_reset(PadLayout* layout);
 

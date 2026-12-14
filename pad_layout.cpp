@@ -1,4 +1,4 @@
-// A touch pad layout's data: the group names and keys, the user's edits (reset,
+// A touch pad layout's data: the group keys (their names are EDIT LAYOUT's), the user's edits (reset,
 // load, save, alpha), the rectangles of parts and groups in dp, the shown part,
 // the color group, the frames and dp to retro pixels. How a part looks is in
 // pad_layout_parts.cpp; the layout being played is in pad_layout_play.cpp.
@@ -13,20 +13,13 @@
 #include "retropad.h"
 #include "settings_file.h"
 
-// --- Group names ------------------------------------------------------------
+// --- Group keys -------------------------------------------------------------
 
 // The mockups put 2 dp in a retro pixel.
 constexpr float DP_PER_RETRO_PIXEL = 2.0f;
 
-static const char* const GROUP_LABELS[PAD_GROUP_COUNT] = {"L SHOULDERS", "R SHOULDERS", "D-PAD", "BUTTONS",
-                                                          "SELECT / START", "LEFT STICK", "RIGHT STICK"};
 static const char* const GROUP_KEYS[PAD_GROUP_COUNT] = {"left_shoulders", "right_shoulders", "dpad", "face",
                                                         "center", "left_stick", "right_stick"};
-
-const char* pad_group_label(PadGroup group)
-{
-    return GROUP_LABELS[static_cast<int32_t>(group)];
-}
 
 // --- The user's edits -------------------------------------------------------
 
