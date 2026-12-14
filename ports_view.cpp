@@ -381,6 +381,13 @@ static float card_height(const PortsView* view, const PortsViewColumn* column)
     return CARD_PADDING + HEADER + GAP + content + console_height(view, column) + CARD_PADDING;
 }
 
+// A port's tab: its card without the console button, which only the board
+// draws (a tab has no room to press it).
+static float tab_height(const PortsView* view, const PortsViewColumn* column)
+{
+    return card_height(view, column) - console_height(view, column);
+}
+
 // Rows (upright): a port's card, its chips two a line.
 static float row_card_height(const PortsView* view, const PortsViewColumn* column)
 {
@@ -492,7 +499,7 @@ static void draw_tab(const PortsView* view, uint32_t port, const PortsViewText* 
     float y = screen_height - view->height[port] * block;
     float width = TAB_WIDTH * block;
     // The whole card; what hasn't risen yet is below the window's edge.
-    retro_ui_layer_face(x, y, width, card_height(view, column) * block,
+    retro_ui_layer_face(x, y, width, tab_height(view, column) * block,
                         retro_ui_color_set_alpha(palette->panel_face, lit ? LIT_ALPHA : CARD_ALPHA));
 
     // First line: the LEDs, P1, a link's ping.
@@ -539,7 +546,7 @@ void ports_view_draw_tabs(PortsView* view, ImFont* pixel_font, int32_t scale, co
         float target = 0.0f;
         if (!hidden && view->popped_ms != 0)
         {
-            target = view->changed[p] ? card_height(view, &view->ports[p]) : PEEK;
+            target = view->changed[p] ? tab_height(view, &view->ports[p]) : PEEK;
         }
         else if (!hidden && peek)
         {
@@ -638,15 +645,17 @@ static float bar_button_width(const char* label, float block)
     return width > DONE_WIDTH * block ? width : DONE_WIDTH * block;
 }
 
-// Drawn greyed when it can't be used; true when tapped (and usable).
-static bool bar_button(float x, float y, float width, float height, float block, float text_offset, const char* label,
-                       bool usable)
+// Drawn as a chip or the console's STOP (the same face, lip and text color,
+// the text above the lip), greyed when it can't be used; true when tapped
+// (and usable).
+static bool bar_button(float x, float y, float width, float height, float block, const char* label, bool usable)
 {
     const RetroUiPalette* palette = retro_ui_palette();
     uint32_t face = usable ? palette->button_face : retro_ui_color_set_alpha(palette->button_face, 0x80000000u);
-    retro_ui_layer_lipped_face(x, y, width, height, CHIP_LIP * block, face, palette->button_dark);
-    retro_ui_layer_text(x + std::floor((width - retro_ui_layer_text_width(label)) * 0.5f), y + text_offset - block, label,
-                        usable ? palette->text_highlight : palette->text_disabled);
+    retro_ui_layer_lipped_face(x, y, width, height, CHIP_LIP * block, face, retro_ui_color_darker(face));
+    float text_y = y + std::floor((height / block - CHIP_LIP - LINE) * 0.5f) * block;
+    retro_ui_layer_text(x + std::floor((width - retro_ui_layer_text_width(label)) * 0.5f), text_y, label,
+                        usable ? palette->button_text : palette->text_disabled);
     return usable && retro_ui_internal_clicked_in(x, y, width, height);
 }
 
@@ -847,8 +856,11 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     float link_width = bar_button_width(link_label, block);
     float unlink_width = bar_button_width(text->unlink, block);
     float buttons_width = view->touch ? remap_width + link_width + unlink_width + done_width + 4.0f * gap : 0.0f;
-    float bar_width = inner_width - buttons_width;
+    // A narrow screen (a phone upright, a long word): the buttons keep their
+    // room and the title is cut at the bar's end, never drawn under them.
+    float bar_width = inner_width - buttons_width > 0.0f ? inner_width - buttons_width : 0.0f;
     retro_ui_layer_rect(margin, header_y, bar_width, header_height, retro_ui_color_set_alpha(palette->panel_dark, CARD_ALPHA));
+    retro_ui_layer_clip(margin, header_y, bar_width, header_height);
     retro_ui_layer_text(margin + 6.0f * block, header_y + text_offset, text->title, palette->text_highlight);
     // A hint at the bar's right (the help line under it is full already).
     if (text->header_hint != nullptr && text->header_hint[0] != '\0')
@@ -861,6 +873,7 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
             retro_ui_layer_text(hint_x, header_y + text_offset, text->header_hint, palette->text_disabled);
         }
     }
+    retro_ui_layer_unclip();
     float done_x = margin + inner_width - done_width;
     if (view->touch)
     {
@@ -868,18 +881,18 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
         float link_x = unlink_x - gap - link_width;
         float remap_x = link_x - gap - remap_width;
         bool usable = pick_chip != nullptr && on_port;
-        if (bar_button(remap_x, header_y, remap_width, header_height, block, text_offset, text->remap, pick_chip != nullptr))
+        if (bar_button(remap_x, header_y, remap_width, header_height, block, text->remap, pick_chip != nullptr))
         {
             input->remap = true;
             input->key = view->picked;
         }
-        if (bar_button(link_x, header_y, link_width, header_height, block, text_offset, link_label, usable))
+        if (bar_button(link_x, header_y, link_width, header_height, block, link_label, usable))
         {
             input->link = true;
             input->key = view->picked;
             input->from = pick_port;
         }
-        if (bar_button(unlink_x, header_y, unlink_width, header_height, block, text_offset, text->unlink,
+        if (bar_button(unlink_x, header_y, unlink_width, header_height, block, text->unlink,
                        usable && pick_chip->linked))
         {
             input->unlink = true;
