@@ -254,7 +254,7 @@ static void draw_hd_line(uint32_t* pixels, int32_t width, int32_t height, int32_
     while (*cursor != '\0')
     {
         uint32_t codepoint = pixel_font_next_codepoint(&cursor);
-        hd_glyph_shape_draw(codepoint, scale, glyph_width, glyph_height, coverage);
+        hd_glyph_shape_draw(codepoint, static_cast<float>(scale), glyph_width, glyph_height, coverage);
         for (int32_t gy = 0; gy < glyph_height; gy++)
         {
             for (int32_t gx = 0; gx < glyph_width; gx++)

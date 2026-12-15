@@ -1,5 +1,6 @@
 #include "hd_font_imgui.h"
 
+#include <cmath>
 #include <cstdio>
 #include <cstring>
 
@@ -79,8 +80,18 @@ static bool loader_load_glyph(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked
         return true;   // space: advance only, nothing to draw
     }
 
-    int width = PIXEL_FONT_GLYPH_WIDTH * block;
-    int height = PIXEL_FONT_CELL_HEIGHT * block;
+    // The bitmap is drawn at the size it takes on screen: the block times the
+    // display's pixel density (ImGui bakes a font per density, e.g. 2 on a
+    // HiDPI screen, 1.25 with fractional scaling). Drawn at the block alone
+    // it would be magnified by the renderer's linear sampling, which blurs it.
+    float density = src->RasterizerDensity * baked->RasterizerDensity;
+    if (density <= 0.0f)
+    {
+        density = 1.0f;
+    }
+    float raster_block = static_cast<float>(block) * density;
+    int width = static_cast<int>(std::lround(static_cast<float>(PIXEL_FONT_GLYPH_WIDTH) * raster_block));
+    int height = static_cast<int>(std::lround(static_cast<float>(PIXEL_FONT_CELL_HEIGHT) * raster_block));
     ImFontAtlasRectId pack_id = ImFontAtlasPackAddRect(atlas, width, height);
     if (pack_id == ImFontAtlasRectId_Invalid)
     {
@@ -90,13 +101,14 @@ static bool loader_load_glyph(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked
 
     ImVector<unsigned char>* pixels = &atlas->Builder->TempBuffer;
     pixels->resize(width * height);
-    hd_glyph_shape_draw(static_cast<uint32_t>(glyph_index - 1), block, width, height, pixels->Data);
+    hd_glyph_shape_draw(static_cast<uint32_t>(glyph_index - 1), raster_block, width, height, pixels->Data);
 
-    // Glyph quad relative to the text position: the whole cell, from the line's top.
+    // Glyph quad relative to the text position: the whole cell, from the
+    // line's top, in the UI's units (the bitmap's pixels / density).
     out_glyph->X0 = 0.0f;
     out_glyph->Y0 = 0.0f;
-    out_glyph->X1 = static_cast<float>(width);
-    out_glyph->Y1 = static_cast<float>(height);
+    out_glyph->X1 = static_cast<float>(PIXEL_FONT_GLYPH_WIDTH * block);
+    out_glyph->Y1 = static_cast<float>(PIXEL_FONT_CELL_HEIGHT * block);
     out_glyph->Visible = true;
     out_glyph->PackId = pack_id;
     ImFontAtlasBakedSetFontGlyphBitmap(atlas, baked, src, out_glyph, rect, pixels->Data, ImTextureFormat_Alpha8, width);

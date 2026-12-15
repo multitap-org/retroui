@@ -2,7 +2,8 @@
 // no renderer) a text measures the same in both fonts at every size, lowercase
 // draws as its capital, the glyph boxes are the pixel font's, a letter's
 // convex corners have intermediate alpha from block 2 up (its strokes stay
-// opaque), and at block 1 the bitmap is the pixel font's own.
+// opaque), and at block 1 the bitmap is the pixel font's own; straight
+// strokes stay on the grid, and a HiDPI bake has the pixels the screen has.
 
 #include <cfloat>
 #include <cmath>
@@ -14,6 +15,7 @@
 #include "imgui_internal.h"   // the atlas rectangles, to read a glyph's bitmap back
 
 #include "hd_font_imgui.h"
+#include "hd_glyph_shape.h"
 #include "hd_glyphs.h"
 #include "pixel_font.h"
 #include "pixel_font_imgui.h"
@@ -326,6 +328,36 @@ int main()
         check(hd_alpha[top * width] == 0 && hd_alpha[top * width + right] == 0 && hd_alpha[bottom * width] == 0 &&
                   hd_alpha[bottom * width + right] == 0,
               "the O has no ink at its four corners (round)");
+    }
+
+    // The smoothing keeps straight strokes on the grid: the H's left stem (two
+    // half pixels) is solid across its width and nothing leaks past it.
+    for (int32_t block = 2; block <= 4; block++)
+    {
+        int32_t width = PIXEL_FONT_GLYPH_WIDTH * block;
+        int32_t height = PIXEL_FONT_CELL_HEIGHT * block;
+        unsigned char alpha[PIXEL_FONT_GLYPH_WIDTH * 4 * PIXEL_FONT_CELL_HEIGHT * 4] = {};
+        hd_glyph_shape_draw('H', static_cast<float>(block), width, height, alpha);
+        int32_t middle = 3 * block;   // half row 6: clear of the rounded top and the crossbar's fillet
+        bool solid = true;
+        for (int32_t x = 0; x < block; x++)
+        {
+            solid = solid && alpha[middle * width + x] == 255;
+        }
+        check(solid, "the H's stem is solid across its width");
+        check(alpha[middle * width + block] == 0, "nothing of the H's stem leaks past its edge");
+    }
+
+    // On a HiDPI display ImGui bakes the font at the display's density: the
+    // bitmap is drawn at that size, while the glyph keeps the UI's box.
+    {
+        ImFontBaked* baked = hd->GetFontBaked(PIXEL_FONT_IMGUI_UNIT * 2.0f, 2.0f);
+        ImFontGlyph* glyph = baked->FindGlyph('E');
+        ImTextureRect* rect = glyph != nullptr && glyph->Visible ? ImFontAtlasPackGetRect(io.Fonts, glyph->PackId) : nullptr;
+        check(glyph != nullptr && std::fabs(glyph->X1 - glyph->X0 - 10.0f) < 0.001f &&
+                  std::fabs(glyph->Y1 - glyph->Y0 - 16.0f) < 0.001f && std::fabs(glyph->AdvanceX - 12.0f) < 0.001f,
+              "at density 2 the glyph keeps block 2's box and advance");
+        check(rect != nullptr && rect->w == 20 && rect->h == 32, "at density 2 the bitmap has twice the pixels");
     }
 
     ImGui::DestroyContext();

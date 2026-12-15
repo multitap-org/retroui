@@ -1,154 +1,308 @@
 #include "hd_glyph_shape.h"
 
+#include <algorithm>
 #include <cmath>
-#include <cstring>
+#include <vector>
 
 #include "hd_glyphs.h"
 #include "pixel_font.h"
 
-// Rounding, in half pixels (the grid the glyphs are drawn on: one lit half
-// pixel is 1.0 wide). A convex corner (both neighbours beside it are off) is cut
-// by a quarter circle of this radius; a concave one (both neighbours lit) is
-// filled by a fillet. The hand-drawn glyphs already have their big curves in
-// the picture, so this only smooths the steps: half a half pixel.
-constexpr float HD_FONT_CONVEX_RADIUS = 0.5f;
-constexpr float HD_FONT_CONCAVE_RADIUS = 0.5f;
-// The doubled 5x5 fallback glyphs are 2x2 blocks: they get the rounding the
-// font always had, a full half pixel (half of a retro pixel).
-constexpr float HD_FONT_BLOCKY_CONVEX_RADIUS = 1.0f;
-constexpr float HD_FONT_BLOCKY_CONCAVE_RADIUS = 1.0f;
+// How the outline is made. A glyph is a picture of on / off squares (the
+// hand-drawn half pixels). Rounding each square on its own, as the HD font
+// first did, keeps every step of a staircase: curves (the 6's hook, the S)
+// and diagonals (the 7, the slash) came out jagged. Instead the picture's
+// outline is traced as closed loops along the squares' sides, and then:
+//   1. each loop is replaced by the polygon through the midpoints of its unit
+//      sides: a straight side stays exactly where it was (strokes keep their
+//      width and the letter its grid), each corner is cut at 45 degrees, and
+//      a staircase of single steps becomes a straight diagonal;
+//   2. that polygon is smoothed by subdivision (a B-spline of degree 4,
+//      Lane-Riesenfeld): its corners and the kinks between steps of a curve
+//      become round, its straight runs stay straight. The curve strays only a
+//      fraction of a square from the polygon, so a one-square gap (N, K, M)
+//      stays open.
+// The loops are then filled (even-odd: holes stay holes) with 8 x 8 samples
+// per output pixel, at the size the glyph has on screen, so the edges are
+// anti-aliased and sharp, never a small bitmap magnified.
+
+// The smoothing. The degree sets how far a corner spreads along the outline:
+// 2 (Chaikin's corner cutting) leaves the 6's hook and the S kinked, 4 turns
+// them into curves while E, T and H keep firm corners; 6 makes every letter
+// a blob. Each round doubles the points; after 3 the polygon's sides are far
+// below an output pixel at any UI scale.
+constexpr int32_t HD_SHAPE_SMOOTHING_DEGREE = 4;
+constexpr int32_t HD_SHAPE_SMOOTHING_ROUNDS = 3;
 
 // Coverage is sampled on a grid of this many points per side in each output pixel.
-constexpr int32_t HD_FONT_SAMPLES = 4;
+constexpr int32_t HD_SHAPE_SAMPLES = 8;
 
-// Is the half pixel at (x, y) lit? Outside the cell it is not.
-static bool half_lit(const uint16_t rows[HD_CELL_ROWS], int32_t x, int32_t y)
+// Below two output pixels per retro pixel a half pixel is smaller than an
+// output pixel: there is no room to round, and the pixel font's own squares
+// are drawn (at a block of 1, exactly the pixel font).
+constexpr float HD_SHAPE_MIN_ROUNDED_BLOCK = 2.0f;
+
+// The picture: `columns` x `row_count` squares, bit (columns - 1 - x) of
+// rows[y] = square (x, y).
+struct HdShapeGrid
 {
-    if (x < 0 || x >= HD_GLYPH_COLUMNS || y < 0 || y >= HD_CELL_ROWS)
+    uint16_t rows[HD_CELL_ROWS] = {};
+    int32_t columns = 0;
+    int32_t row_count = 0;
+};
+
+// One side of a square on the outline, from corner (x0, y0) to (x1, y1), in
+// squares; the lit square is on its right (y grows downwards), so the loops
+// run clockwise around ink and anticlockwise around holes.
+struct HdShapeSide
+{
+    int32_t x0 = 0;
+    int32_t y0 = 0;
+    int32_t x1 = 0;
+    int32_t y1 = 0;
+    bool used = false;
+};
+
+struct HdShapePoint
+{
+    float x = 0.0f;
+    float y = 0.0f;
+};
+
+// A closed outline: the last point joins the first.
+struct HdShapeLoop
+{
+    std::vector<HdShapePoint> points;
+};
+
+static bool grid_lit(const HdShapeGrid* grid, int32_t x, int32_t y)
+{
+    if (x < 0 || x >= grid->columns || y < 0 || y >= grid->row_count)
     {
         return false;
     }
-    return ((static_cast<uint32_t>(rows[y]) >> static_cast<uint32_t>(HD_GLYPH_COLUMNS - 1 - x)) & 1u) != 0;
+    return ((static_cast<uint32_t>(grid->rows[y]) >> static_cast<uint32_t>(grid->columns - 1 - x)) & 1u) != 0;
 }
 
-// Is the point (fx, fy), in half pixels from the cell's top left, inside the
-// rounded shape? A lit half pixel is a square minus its convex corners; an
-// unlit one gets its concave corners filled.
-static bool point_inside(const uint16_t rows[HD_CELL_ROWS], float fx, float fy, float convex, float concave)
+// Every side between a lit square and an unlit one (or the picture's edge).
+static void collect_sides(const HdShapeGrid* grid, std::vector<HdShapeSide>* sides)
 {
-    int32_t x = static_cast<int32_t>(std::floor(fx));
-    int32_t y = static_cast<int32_t>(std::floor(fy));
-    float u = fx - static_cast<float>(x);   // 0..1 inside the half pixel
-    float v = fy - static_cast<float>(y);
-    bool lit = half_lit(rows, x, y);
-
-    // Which corner of this half pixel the point is nearest, and the neighbours beside it.
-    int32_t step_x = u < 0.5f ? -1 : 1;
-    int32_t step_y = v < 0.5f ? -1 : 1;
-    bool side_x = half_lit(rows, x + step_x, y);
-    bool side_y = half_lit(rows, x, y + step_y);
-
-    float radius = 0.0f;
-    if (lit && !side_x && !side_y)
+    for (int32_t y = 0; y < grid->row_count; y++)
     {
-        radius = convex;
-    }
-    else if (!lit && side_x && side_y)
-    {
-        radius = concave;
-    }
-    if (radius <= 0.0f)
-    {
-        return lit;
-    }
-
-    // Distance from the corner, along each side; only the corner square of
-    // `radius` is rounded, the rest of the half pixel keeps its state.
-    float to_corner_x = step_x < 0 ? u : 1.0f - u;
-    float to_corner_y = step_y < 0 ? v : 1.0f - v;
-    if (to_corner_x >= radius || to_corner_y >= radius)
-    {
-        return lit;
-    }
-    float dx = radius - to_corner_x;
-    float dy = radius - to_corner_y;
-    bool inside_circle = dx * dx + dy * dy <= radius * radius;
-    // Lit: the circle is the shape, the sliver outside it is cut. Unlit: the
-    // fillet fills the sliver outside the circle, which is what joins the strokes.
-    return lit ? inside_circle : !inside_circle;
-}
-
-// Fills `pixels` (width x height, one byte of coverage each) with the glyph
-// drawn on the half pixel grid; `half` is the size of a half pixel in window
-// pixels (block / 2, so 1.5 at a block of 3: the sampling handles fractions).
-static void draw_rounded(const uint16_t rows[HD_CELL_ROWS], float half, bool hand_drawn, int32_t width, int32_t height,
-                         unsigned char* pixels)
-{
-    float convex = hand_drawn ? HD_FONT_CONVEX_RADIUS : HD_FONT_BLOCKY_CONVEX_RADIUS;
-    float concave = hand_drawn ? HD_FONT_CONCAVE_RADIUS : HD_FONT_BLOCKY_CONCAVE_RADIUS;
-    for (int32_t py = 0; py < height; py++)
-    {
-        for (int32_t px = 0; px < width; px++)
+        for (int32_t x = 0; x < grid->columns; x++)
         {
-            int32_t covered = 0;
-            for (int32_t sy = 0; sy < HD_FONT_SAMPLES; sy++)
-            {
-                for (int32_t sx = 0; sx < HD_FONT_SAMPLES; sx++)
-                {
-                    float fx = (static_cast<float>(px) + (static_cast<float>(sx) + 0.5f) / HD_FONT_SAMPLES) / half;
-                    float fy = (static_cast<float>(py) + (static_cast<float>(sy) + 0.5f) / HD_FONT_SAMPLES) / half;
-                    if (point_inside(rows, fx, fy, convex, concave))
-                    {
-                        covered++;
-                    }
-                }
-            }
-            pixels[py * width + px] = static_cast<unsigned char>((covered * 255 + HD_FONT_SAMPLES * HD_FONT_SAMPLES / 2) /
-                                                                 (HD_FONT_SAMPLES * HD_FONT_SAMPLES));
-        }
-    }
-}
-
-// Is the pixel font's pixel at (x, y) lit?
-static bool pixel_lit(const uint8_t rows[PIXEL_FONT_CELL_HEIGHT], int32_t x, int32_t y)
-{
-    return ((static_cast<uint32_t>(rows[y]) >> static_cast<uint32_t>(PIXEL_FONT_GLYPH_WIDTH - 1 - x)) & 1u) != 0;
-}
-
-// Plain squares, as the pixel font draws (no room to round at one pixel per block).
-static void draw_plain(const uint8_t rows[PIXEL_FONT_CELL_HEIGHT], int32_t block, int32_t width, int32_t height,
-                       unsigned char* pixels)
-{
-    std::memset(pixels, 0, static_cast<size_t>(width * height));
-    for (int32_t y = 0; y < PIXEL_FONT_CELL_HEIGHT; y++)
-    {
-        for (int32_t x = 0; x < PIXEL_FONT_GLYPH_WIDTH; x++)
-        {
-            if (!pixel_lit(rows, x, y))
+            if (!grid_lit(grid, x, y))
             {
                 continue;
             }
-            for (int32_t by = 0; by < block; by++)
+            if (!grid_lit(grid, x, y - 1))
             {
-                std::memset(pixels + (y * block + by) * width + x * block, 255, static_cast<size_t>(block));
+                sides->push_back({.x0 = x, .y0 = y, .x1 = x + 1, .y1 = y});            // top, going right
+            }
+            if (!grid_lit(grid, x + 1, y))
+            {
+                sides->push_back({.x0 = x + 1, .y0 = y, .x1 = x + 1, .y1 = y + 1});    // right, going down
+            }
+            if (!grid_lit(grid, x, y + 1))
+            {
+                sides->push_back({.x0 = x + 1, .y0 = y + 1, .x1 = x, .y1 = y + 1});    // bottom, going left
+            }
+            if (!grid_lit(grid, x - 1, y))
+            {
+                sides->push_back({.x0 = x, .y0 = y + 1, .x1 = x, .y1 = y});            // left, going up
             }
         }
     }
 }
 
-void hd_glyph_shape_draw(uint32_t codepoint, int32_t block, int32_t width, int32_t height, unsigned char* pixels)
+// Which side the loop takes after `current`. Only where two squares touch
+// corner to corner can there be two: then turn left, which joins the two lit
+// squares (a one-square diagonal stays one stroke).
+static int32_t next_side(const std::vector<HdShapeSide>* sides, const HdShapeSide* current)
 {
-    uint8_t rows[PIXEL_FONT_CELL_HEIGHT] = {};
-    pixel_font_glyph_rows(codepoint, rows);
-    if (block >= 2)
+    int32_t dx = current->x1 - current->x0;
+    int32_t dy = current->y1 - current->y0;
+    int32_t found = -1;
+    for (size_t i = 0; i < sides->size(); i++)
     {
-        // Half-pixel grid: each half pixel is block / 2 window pixels.
-        uint16_t half_rows[HD_CELL_ROWS] = {};
-        bool hand_drawn = hd_glyph_rows(codepoint, half_rows);
-        draw_rounded(half_rows, static_cast<float>(block) / 2.0f, hand_drawn, width, height, pixels);
+        const HdShapeSide* side = &(*sides)[i];
+        if (side->used || side->x0 != current->x1 || side->y0 != current->y1)
+        {
+            continue;
+        }
+        // Left turn (y down): the new direction is (dy, -dx).
+        if (side->x1 - side->x0 == dy && side->y1 - side->y0 == -dx)
+        {
+            return static_cast<int32_t>(i);
+        }
+        found = static_cast<int32_t>(i);
+    }
+    return found;
+}
+
+// Chains the sides into closed loops, each the midpoints of its sides.
+static void trace_loops(std::vector<HdShapeSide>* sides, bool smooth, std::vector<HdShapeLoop>* loops)
+{
+    for (size_t start = 0; start < sides->size(); start++)
+    {
+        if ((*sides)[start].used)
+        {
+            continue;
+        }
+        HdShapeLoop loop;
+        int32_t index = static_cast<int32_t>(start);
+        while (index >= 0)
+        {
+            HdShapeSide* side = &(*sides)[static_cast<size_t>(index)];
+            side->used = true;
+            if (smooth)
+            {
+                loop.points.push_back({.x = 0.5f * static_cast<float>(side->x0 + side->x1),
+                                       .y = 0.5f * static_cast<float>(side->y0 + side->y1)});
+            }
+            else
+            {
+                loop.points.push_back({.x = static_cast<float>(side->x0), .y = static_cast<float>(side->y0)});
+            }
+            index = next_side(sides, side);
+        }
+        loops->push_back(loop);
+    }
+}
+
+// One round of Lane-Riesenfeld subdivision of the given degree: every side
+// is split at its middle, then each point moves to the middle of it and the
+// next, degree - 1 times. Degree 2 is Chaikin's corner cutting; a higher
+// degree spreads each corner over more of the outline. Points on a straight
+// run stay on it.
+static void smooth_loop(HdShapeLoop* loop, int32_t degree)
+{
+    std::vector<HdShapePoint> split;
+    size_t count = loop->points.size();
+    split.reserve(count * 2);
+    for (size_t i = 0; i < count; i++)
+    {
+        HdShapePoint a = loop->points[i];
+        HdShapePoint b = loop->points[(i + 1) % count];
+        split.push_back(a);
+        split.push_back({.x = 0.5f * (a.x + b.x), .y = 0.5f * (a.y + b.y)});
+    }
+    for (int32_t pass = 1; pass < degree; pass++)
+    {
+        HdShapePoint first = split[0];
+        for (size_t i = 0; i < split.size(); i++)
+        {
+            HdShapePoint next = i + 1 < split.size() ? split[i + 1] : first;
+            split[i] = {.x = 0.5f * (split[i].x + next.x), .y = 0.5f * (split[i].y + next.y)};
+        }
+    }
+    loop->points = split;
+}
+
+static bool float_less(float a, float b)
+{
+    return a < b;
+}
+
+// Fills the loops (in output pixels after scaling by `square`) into
+// `pixels`: one byte of coverage each, sampled HD_SHAPE_SAMPLES^2 times.
+static void fill_loops(const std::vector<HdShapeLoop>* loops, float square, int32_t width, int32_t height,
+                       unsigned char* pixels)
+{
+    constexpr int32_t SAMPLE_COUNT = HD_SHAPE_SAMPLES * HD_SHAPE_SAMPLES;
+    std::vector<int32_t> counts(static_cast<size_t>(width));
+    std::vector<float> crossings;
+    for (int32_t py = 0; py < height; py++)
+    {
+        for (size_t i = 0; i < counts.size(); i++)
+        {
+            counts[i] = 0;
+        }
+        for (int32_t sy = 0; sy < HD_SHAPE_SAMPLES; sy++)
+        {
+            // The sample row, in squares.
+            float y = (static_cast<float>(py) + (static_cast<float>(sy) + 0.5f) / HD_SHAPE_SAMPLES) / square;
+            crossings.clear();
+            for (size_t l = 0; l < loops->size(); l++)
+            {
+                const std::vector<HdShapePoint>* points = &(*loops)[l].points;
+                size_t count = points->size();
+                for (size_t i = 0; i < count; i++)
+                {
+                    HdShapePoint a = (*points)[i];
+                    HdShapePoint b = (*points)[(i + 1) % count];
+                    // Half-open in y, so a corner on the row counts once.
+                    bool crosses = (a.y <= y && y < b.y) || (b.y <= y && y < a.y);
+                    if (crosses)
+                    {
+                        float t = (y - a.y) / (b.y - a.y);
+                        crossings.push_back((a.x + t * (b.x - a.x)) * square);
+                    }
+                }
+            }
+            std::sort(crossings.begin(), crossings.end(), float_less);
+            // Even-odd: inside between crossing 0 and 1, 2 and 3...
+            for (size_t i = 0; i + 1 < crossings.size(); i += 2)
+            {
+                // Sample columns whose centre (j + 0.5) / SAMPLES lies in [left, right).
+                float left = crossings[i] * HD_SHAPE_SAMPLES - 0.5f;
+                float right = crossings[i + 1] * HD_SHAPE_SAMPLES - 0.5f;
+                int32_t first = static_cast<int32_t>(std::ceil(left));
+                int32_t end = static_cast<int32_t>(std::ceil(right));
+                first = first < 0 ? 0 : first;
+                end = end > width * HD_SHAPE_SAMPLES ? width * HD_SHAPE_SAMPLES : end;
+                for (int32_t j = first; j < end; j++)
+                {
+                    counts[static_cast<size_t>(j / HD_SHAPE_SAMPLES)]++;
+                }
+            }
+        }
+        for (int32_t px = 0; px < width; px++)
+        {
+            int32_t covered = counts[static_cast<size_t>(px)];
+            pixels[py * width + px] = static_cast<unsigned char>((covered * 255 + SAMPLE_COUNT / 2) / SAMPLE_COUNT);
+        }
+    }
+}
+
+void hd_glyph_shape_draw(uint32_t codepoint, float block, int32_t width, int32_t height, unsigned char* pixels)
+{
+    HdShapeGrid grid;
+    bool smooth = block >= HD_SHAPE_MIN_ROUNDED_BLOCK;
+    float square = block;
+    if (smooth)
+    {
+        // The hand-drawn picture, or the pixel font's glyph with each pixel
+        // doubled (hd_glyph_rows): half pixels either way.
+        hd_glyph_rows(codepoint, grid.rows);
+        grid.columns = HD_GLYPH_COLUMNS;
+        grid.row_count = HD_CELL_ROWS;
+        square = block / 2.0f;
     }
     else
     {
-        draw_plain(rows, block, width, height, pixels);
+        uint8_t small[PIXEL_FONT_CELL_HEIGHT] = {};
+        pixel_font_glyph_rows(codepoint, small);
+        for (int32_t y = 0; y < PIXEL_FONT_CELL_HEIGHT; y++)
+        {
+            grid.rows[y] = small[y];
+        }
+        grid.columns = PIXEL_FONT_GLYPH_WIDTH;
+        grid.row_count = PIXEL_FONT_CELL_HEIGHT;
     }
+
+    std::vector<HdShapeSide> sides;
+    collect_sides(&grid, &sides);
+    std::vector<HdShapeLoop> loops;
+    trace_loops(&sides, smooth, &loops);
+    if (smooth)
+    {
+        for (size_t l = 0; l < loops.size(); l++)
+        {
+            for (int32_t round = 0; round < HD_SHAPE_SMOOTHING_ROUNDS; round++)
+            {
+                smooth_loop(&loops[l], HD_SHAPE_SMOOTHING_DEGREE);
+            }
+        }
+    }
+    fill_loops(&loops, square, width, height, pixels);
 }
