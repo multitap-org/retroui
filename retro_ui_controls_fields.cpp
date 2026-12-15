@@ -762,6 +762,11 @@ static bool choice_row(const char* shown, bool selected)
     bool picked = retro_ui_page_mode()   ? page_choice_item(shown, selected)
                   : g_swatch_count > 0   ? swatch_selectable(shown, selected)
                                          : ImGui::Selectable(shown, selected);
+    if (selected && !retro_ui_page_mode())
+    {
+        // A combo opened with a pad starts on the current value, as a page's list does.
+        ImGui::SetItemDefaultFocus();
+    }
     g_swatch_count = 0;
     return picked;
 }
