@@ -390,7 +390,8 @@ static const RetroUiPalette THEMES[] = {
         .cursor_edge = 0xFF4F3F87U,
         .lit = 0xFFA49FCBU, .lit_done = 0xFF6D6B7AU,
         .edge = 0xFFC4C3CCU, .button_idle = 0xFFA49FCBU, .button_idle_text = 0xFF28272EU,
-        .face_a = 0xFF4F3F87U, .face_b = 0xFF4F3F87U, .face_x = 0xFFA49FCBU, .face_y = 0xFFA49FCBU, .control = 0xFFA49FCBU,
+        // The controls in the purple: the lilac was the check boxes' own (button_idle), so no check showed (Andrés, 2026-12-15).
+        .face_a = 0xFF4F3F87U, .face_b = 0xFF4F3F87U, .face_x = 0xFFA49FCBU, .face_y = 0xFFA49FCBU, .control = 0xFF4F3F87U,
         .pad_background = 0xFFC4C3CCU,
         .pad_dpad = 0xFF3E3D45U, .pad_dpad_held = 0xFF6D6B7AU, .pad_dpad_text = 0xFF8E8C99U,
         .pad_a = 0xFF4F3F87U, .pad_a_held = 0xFF7563B0U, .pad_a_text = 0xFFF0F0F4U,

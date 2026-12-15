@@ -70,6 +70,9 @@ int main()
         check_apart(name, p->lit, p->button_face, "a lit part and a pad's body");
         check_apart(name, p->lit_done, p->button_face, "a mapped part and a pad's body");
         check_apart(name, p->control, p->field_face, "a control (a check mark, a slider) and its field");
+        // A check box is a button at rest (retro_ui_checkbox): its mark must show on it (16-BIT GRAY A's didn't).
+        check_apart(name, p->control, p->button_idle != p->button_face ? p->button_idle : p->button_face,
+                    "a check mark and its box");
         check_reads(name, p->text, p->panel_face, 4.5f, "text on a window");
         check_reads(name, p->text, p->field_face, 4.5f, "text on a field");
         check_reads(name, p->field_text, p->field_face, 4.5f, "a field's text");
