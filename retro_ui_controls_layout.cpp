@@ -4,6 +4,7 @@
 
 #include "retro_ui_controls.h"
 
+#include <cmath>
 #include <cstdarg>
 #include <string>
 
@@ -13,6 +14,7 @@
 #include "imgui_internal.h"   // what the keys took
 
 #include "pixel_font_imgui.h"
+#include "port_indicators.h"
 #include "retro_ui.h"
 #include "retro_ui_internal.h"
 
@@ -164,6 +166,21 @@ void retro_ui_text_wrapped_colored(uint32_t argb, const char* text)
     ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(argb));
     ImGui::TextWrapped("%s", text);
     ImGui::PopStyleColor();
+}
+
+void retro_ui_activity_led(bool lit)
+{
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    block = block >= 1.0f ? block : 1.0f;
+    float size = PORT_LED_SIZE * block;
+    ImVec2 corner = ImGui::GetCursorScreenPos();
+    float height = ImGui::GetFrameHeight();
+    float top = corner.y + std::floor((height - size) * 0.5f);
+    uint32_t color = lit ? PORT_LED_ON : retro_ui_palette()->panel_dark;
+    ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(corner.x, top), ImVec2(corner.x + size, top + size),
+                                              retro_ui_color_imgui(color));
+    ImGui::Dummy(ImVec2(size, height));
+    ImGui::SameLine();
 }
 
 void retro_ui_label(const char* text)

@@ -52,6 +52,11 @@ struct PortsViewChip
     bool        yours = false;      // the viewer's own (a bar on its left: a phone's pads)
     bool        linked = false;     // MULTIPORT: one of its device's copies on several ports (a line under it)
     bool        adds = false;       // LINK adds one more player instead (the keyboard): ADD MAPPING
+    // An activity LED at its right (Andrés, 2026-12-15: which mouse is
+    // which), lit while its device is used. The frontend sets `active`
+    // every frame (ports_view keeps nothing of it).
+    bool        shows_activity = false;
+    bool        active = false;
     bool        has_ping = false;   // played over a link: ping bars (the number on the first line)
     bool        ping_known = false;
     uint32_t    ping_ms = 0;

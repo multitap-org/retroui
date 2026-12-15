@@ -166,6 +166,10 @@ void retro_ui_end_choice();
 // RETRO_UI_SWATCHES; a theme's from retro_ui_palette_swatches), in a combo and
 // in a page's list alike, sized in retro pixels.
 void retro_ui_next_choice_swatches(const uint32_t* colors, uint32_t count);
+// The next choice item shows an activity LED before its name (a port LED's
+// look: port_indicators.h), lit while its device is used (Andrés,
+// 2026-12-15: which mouse is which).
+void retro_ui_next_choice_led(bool lit);
 // Inside a choice: its list opened this frame (read what it lists afresh).
 bool retro_ui_choice_opened();
 
@@ -529,6 +533,10 @@ void retro_ui_text_wrapped_colored(uint32_t argb, const char* text);
 // The same with room for one more letter and its space at the right of its
 // first line: a retro_ui_hold_ring after it stays in the window.
 void retro_ui_text_wrapped_before_ring(uint32_t argb, const char* text);
+// An activity LED (a port LED's look, port_indicators.h) lined up with the
+// controls, the next item after it on the same line: lit while the device
+// named after it is used (Andrés, 2026-12-15).
+void retro_ui_activity_led(bool lit);
 void retro_ui_label(const char* text);                     // lined up with the controls beside it
 void retro_ui_label_colored(uint32_t argb, const char* text);   // the same in a color of its own
 // Text cut short with "…" (whole characters) when it's wider than `width`,

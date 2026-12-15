@@ -13,6 +13,7 @@
 #include "imgui_internal.h"   // FindRenderedTextEnd
 
 #include "pixel_font_imgui.h"
+#include "port_indicators.h"
 #include "retro_ui.h"
 #include "retro_ui_internal.h"
 
@@ -649,6 +650,7 @@ constexpr float SWATCH_WIDTH = 6.0f;   // retro pixels each, as tall as the text
 constexpr float SWATCH_GAP = 5.0f;     // ... between them and the name
 static uint32_t g_swatches[RETRO_UI_SWATCHES] = {};
 static uint32_t g_swatch_count = 0;
+static bool     g_swatch_led = false;   // the one swatch is an activity LED (retro_ui_next_choice_led)
 
 void retro_ui_next_choice_swatches(const uint32_t* colors, uint32_t count)
 {
@@ -659,10 +661,21 @@ void retro_ui_next_choice_swatches(const uint32_t* colors, uint32_t count)
     }
 }
 
+void retro_ui_next_choice_led(bool lit)
+{
+    g_swatch_count = 1;
+    g_swatches[0] = lit ? PORT_LED_ON : retro_ui_palette()->panel_dark;
+    g_swatch_led = true;
+}
+
 // The room they take before the name (0: none for this item).
 static float swatches_room()
 {
     float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    if (g_swatch_count > 0 && g_swatch_led)
+    {
+        return (PORT_LED_SIZE + SWATCH_GAP) * block;
+    }
     return g_swatch_count == 0 ? 0.0f : (static_cast<float>(g_swatch_count) * SWATCH_WIDTH + SWATCH_GAP) * block;
 }
 
@@ -672,6 +685,14 @@ static float swatches_room()
 static void draw_swatches(ImDrawList* draw_list, ImVec2 corner)
 {
     float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    if (g_swatch_led)
+    {
+        // A port LED: a square as tall as a letter, no edge (port_indicators_draw_leds).
+        float size = PORT_LED_SIZE * block;
+        float top = corner.y + std::floor((ImGui::GetFontSize() - size) * 0.5f);
+        draw_list->AddRectFilled(ImVec2(corner.x, top), ImVec2(corner.x + size, top + size), retro_ui_color_imgui(g_swatches[0]));
+        return;
+    }
     float width = SWATCH_WIDTH * block;
     float height = std::floor(ImGui::GetFontSize());
     ImVec2 end(corner.x + static_cast<float>(g_swatch_count) * width, corner.y + height);
@@ -768,6 +789,7 @@ static bool choice_row(const char* shown, bool selected)
         ImGui::SetItemDefaultFocus();
     }
     g_swatch_count = 0;
+    g_swatch_led = false;
     return picked;
 }
 

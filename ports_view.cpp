@@ -364,6 +364,13 @@ static void draw_chip(const PortsView* view, const PortsViewChip* chip, const Po
         draw_ping_bars(right, text_y, block, chip->ping_known, chip->ping_ms);
         right -= port_indicators_ping_width(block) + 3.0f * block;
     }
+    if (chip->shows_activity && !chip->gone)
+    {
+        // One LED, lit while the device is used (port_indicators: a port's LED).
+        right -= PORT_LED_SIZE * block;
+        port_indicators_draw_leds(right, text_y + block, block, 1, chip->active ? 0 : -1, palette->panel_dark);
+        right -= 3.0f * block;
+    }
     float left = x + CHIP_PADDING * block;
     retro_ui_layer_clip(left, y, right - left, height);
     retro_ui_layer_text(left, text_y, chip->label.c_str(), color);
