@@ -230,8 +230,17 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     {
         ImGui::SetNextWindowFocus();
     }
+    if (strip)
+    {
+        // Every widget's backdrop over the game (PORT MANAGER's): the game shows through.
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, retro_ui_color_vec4(retro_ui_widget_backdrop()));
+    }
     bool visible = ImGui::Begin(title, nullptr, flags);
     retro_ui_internal_keep_window_scale(scale);   // its scroll bar and text shadows at its own size
+    if (strip)
+    {
+        ImGui::PopStyleColor();
+    }
     if (modal)
     {
         ImGui::PopStyleVar();

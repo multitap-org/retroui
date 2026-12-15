@@ -217,6 +217,10 @@ bool retro_ui_color_reads_on(uint32_t text, uint32_t surface);
 // Every widget's own backdrop over the game (Andrés, r2a073): the theme's
 // title-bar color (bar_face) at 80 %.
 uint32_t retro_ui_widget_backdrop();
+// A widget's cards over the game (PORT MANAGER's; Andrés, 2026-12-14: the
+// SCREEN MANAGER strip's too): their face at this alpha, the lit one opaquer.
+constexpr uint32_t RETRO_UI_CARD_ALPHA = 0xB0000000u;
+constexpr uint32_t RETRO_UI_LIT_ALPHA  = 0xD8000000u;
 
 // An animation's progress, eased out (fast, then settling: a cubic): 0 at
 // `started_ms`, 1 once `duration_ms` passed (and 1 when now_ms is before

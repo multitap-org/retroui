@@ -333,7 +333,7 @@ struct RetroUiWindow
     float       page_left = 0.0f;      // a page: what it leaves free of the screen, window pixels
     float       page_top  = 0.0f;
     bool        strip     = false;     // on a page (page mode): a strip along the bottom, edge to edge and as tall
-                                       // as its contents, over what's behind it (the game stays in sight above it).
+                                       // as its contents, over the game, which shows through it (every widget's backdrop).
                                        // Elsewhere: as any window
 };
 

@@ -41,8 +41,8 @@ constexpr uint32_t ROW_CHIPS    = 2;      // rows (upright): chips side by side 
 
 // Over the game: cards the game shows through (piccoletto's). The frontend
 // dims the game behind the board itself (piccolo's BACKDROP), not this.
-constexpr uint32_t CARD_ALPHA = 0xB0000000u;
-constexpr uint32_t LIT_ALPHA  = 0xD8000000u;   // the tab of a port that changed
+constexpr uint32_t CARD_ALPHA = RETRO_UI_CARD_ALPHA;
+constexpr uint32_t LIT_ALPHA  = RETRO_UI_LIT_ALPHA;   // the tab of a port that changed
 
 // Timing.
 constexpr uint64_t POP_MS     = 3000;   // the tabs stay up this long after a change
