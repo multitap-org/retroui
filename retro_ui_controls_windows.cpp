@@ -193,7 +193,15 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     }
     // Page mode: the whole screen, whatever size the window asked for; its
     // title bar as tall as piccoletto's header (PAGE_HEADER retro pixels).
-    bool page = retro_ui_page_mode() || window->full_screen;
+    bool strip = window->strip && retro_ui_page_mode() && !window->full_screen;
+    bool page = (retro_ui_page_mode() && !strip) || window->full_screen;
+    if (strip)
+    {
+        // Along the bottom (over the help bar's room only), edge to edge; its height follows its contents.
+        ImGui::SetNextWindowPos(ImVec2(0.0f, io.DisplaySize.y - retro_ui_bottom_reserved()), ImGuiCond_Always, ImVec2(0.0f, 1.0f));
+        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x, 0.0f), ImGuiCond_Always);
+        flags |= ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize;
+    }
     bool modal = page && (window->modal || window->full_screen);
     retro_ui_internal_modal_page(modal);
     if (modal)
@@ -448,6 +456,7 @@ static bool      g_finger_area = false;
 static TouchDrag g_finger_drag;
 static bool      g_finger_sideways = false;   // it went sideways first: it's a slider's
 static bool      g_finger_up_down = false;    // ... up or down: it scrolls
+static bool      g_finger_row = false;        // the area is a row (retro_ui_begin_finger_row): sideways scrolls it
 
 static void follow_finger()
 {
@@ -469,7 +478,11 @@ static void follow_finger()
 
 bool retro_ui_internal_finger_waits()
 {
-    return g_finger_area && ImGui::GetIO().MouseSource == ImGuiMouseSource_TouchScreen && !g_finger_sideways;
+    if (ImGui::GetIO().MouseSource != ImGuiMouseSource_TouchScreen)
+    {
+        return false;
+    }
+    return (g_finger_area && !g_finger_sideways) || (g_finger_row && !g_finger_up_down);
 }
 
 static bool g_finger_takes_focus = false;
@@ -525,6 +538,51 @@ void retro_ui_end_finger_area()
     }
     g_finger_area = false;
     retro_ui_end_scroll_area();
+}
+
+// A row: the same drag, sideways (follow_finger's "sideways" is its scroll here).
+bool retro_ui_begin_finger_row(const char* id, float width, float height)
+{
+    follow_finger();
+    g_finger_row = true;
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, retro_ui_color_vec4(0x00000000u));
+    bool visible = ImGui::BeginChild(id, ImVec2(width, height), ImGuiChildFlags_NavFlattened,
+                                     ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_NoScrollbar);
+    if (visible)
+    {
+        retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
+    }
+    return visible;
+}
+
+void retro_ui_end_finger_row()
+{
+    const ImGuiIO& io = ImGui::GetIO();
+    if (io.MouseSource == ImGuiMouseSource_TouchScreen)
+    {
+        ImVec2 at = ImGui::GetWindowPos();
+        ImVec2 size = ImGui::GetWindowSize();
+        TouchDragInput input;
+        input.pressed = ImGui::IsMouseClicked(0);
+        input.down = io.MouseDown[0] && !g_finger_up_down;
+        input.inside = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) &&
+                       ImGui::IsMouseHoveringRect(at, ImVec2(at.x + size.x, at.y + size.y), false);
+        input.delta_y = g_finger_sideways ? io.MouseDelta.x : 0.0f;
+        float scroll = ImGui::GetScrollX();
+        float before = scroll;
+        if (touch_drag_step(&g_finger_drag, &input, size.x, size.x + ImGui::GetScrollMaxX(), &scroll))
+        {
+            ImGui::ClearActiveID();   // what was pressed lets go
+        }
+        if (scroll != before)
+        {
+            ImGui::SetScrollX(scroll);
+        }
+    }
+    g_finger_row = false;
+    ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear, nullptr);
+    ImGui::EndChild();
+    ImGui::PopStyleColor();
 }
 
 void retro_ui_end_scroll_area()

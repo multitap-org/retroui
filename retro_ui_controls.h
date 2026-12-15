@@ -332,6 +332,9 @@ struct RetroUiWindow
     bool        full_screen = false;   // a page's modal on every platform (a widget)
     float       page_left = 0.0f;      // a page: what it leaves free of the screen, window pixels
     float       page_top  = 0.0f;
+    bool        strip     = false;     // on a page (page mode): a strip along the bottom, edge to edge and as tall
+                                       // as its contents, over what's behind it (the game stays in sight above it).
+                                       // Elsewhere: as any window
 };
 
 // Draws the window's frame. True while its contents show; call
@@ -395,6 +398,11 @@ void retro_ui_end_scroll_area();
 // was pressed lets go. The d-pad crosses its edges as a scroll area's.
 bool retro_ui_begin_finger_area(const char* id, float width, float height);
 void retro_ui_end_finger_area();
+// A row that a finger scrolls sideways (one row of tiles wider than the
+// screen): dragging left or right scrolls it, and what was pressed lets go; the
+// keys' focus scrolls it as any area. `height` 0: what's left.
+bool retro_ui_begin_finger_row(const char* id, float width, float height);
+void retro_ui_end_finger_row();
 // The next finger area takes the keys' focus, on its first item.
 void retro_ui_focus_finger_area_first();
 // The focus a window asks for when it opens (or loses it) skips what was
