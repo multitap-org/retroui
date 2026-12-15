@@ -105,4 +105,5 @@ void touch_fingers_end_frame(TouchFingers* fingers)
     }
     fingers->count = kept;
     fingers->presses = 0;
+    fingers->crossings = 0;
 }

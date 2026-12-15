@@ -19,6 +19,7 @@
 
 #include <cstdint>
 
+#include "pad_grace.h"
 #include "touch_ui.h"
 
 struct SettingsFile;
@@ -131,6 +132,9 @@ struct PadLayout
     // this frame was played already (pad_layout_draw then doesn't play it again).
     float          finger_stick[2][2] = {};
     bool           played         = false;
+    // SLIDE GRACE (pad_grace.h): the buttons fingers slid off, still held
+    // (in `held` too); grace.graced has them.
+    PadGrace       grace;
 };
 
 constexpr int32_t PAD_MAX_PARTS = 32;   // `held`'s bits
@@ -277,6 +281,10 @@ void pad_face_zone(float x, float y, float width, float height, float* zone_x, f
 // layout->held, action_*, menu_* and finger_stick are set for this frame.
 // Call it once a frame after the fingers' events and before reading ui->pad,
 // so the pad never waits for (or depends on) the drawing.
+// SLIDE GRACE (pad_grace.h, ui->pad_grace_ms at ui->now_ms): a button a finger
+// slid off stays held (in ui->pad and `held`) while layout->grace.graced has
+// it; ui->fingers->crossings counts the fingers that slid onto another part
+// (their new parts count in `presses` too).
 void pad_layout_play(const TouchUi* ui, const PadFrame* frame, PadLayout* layout);
 
 // Draws the layout's parts (at its alpha, the held ones lit: what

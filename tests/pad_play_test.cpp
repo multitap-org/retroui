@@ -62,6 +62,97 @@ static void put_finger(TouchFingers* fingers, uint64_t id, float x, float y)
     fingers->count++;
 }
 
+// SLIDE GRACE (pad_grace.h) through the layout: a thumb sliding from B onto
+// A keeps B pressed for the grace; out of the d-pad keeps its direction.
+static void slide_grace(PadLayout* layout, const PadFrame* frame)
+{
+    int32_t a = find_part(layout, "##a");
+    int32_t b = find_part(layout, "##b");
+    int32_t left = find_part(layout, "##left");
+    check(a >= 0 && b >= 0 && left >= 0, "the portrait gamepad has A, B and LEFT");
+    if (a < 0 || b < 0 || left < 0)
+    {
+        return;
+    }
+    TouchFingers fingers;
+    RetroPad pad;
+    TouchUi ui;
+    ui.scale = 1;
+    ui.fingers = &fingers;
+    ui.pad = &pad;
+    ui.pad_grace_ms = 200;
+
+    float b_x = 0.0f;
+    float b_y = 0.0f;
+    float a_x = 0.0f;
+    float a_y = 0.0f;
+    part_middle(layout, frame, b, &b_x, &b_y);
+    part_middle(layout, frame, a, &a_x, &a_y);
+    put_finger(&fingers, 10, b_x, b_y);
+    ui.now_ms = 1000;
+    pad_layout_play(&ui, frame, layout);
+    check(pressed(&pad, RetroPadButton::b) && fingers.crossings == 0, "B pressed, no crossing");
+    touch_fingers_end_frame(&fingers);
+
+    // The thumb slides onto A.
+    fingers.fingers[0].x = a_x;
+    fingers.fingers[0].y = a_y;
+    ui.now_ms = 1016;
+    pad_layout_play(&ui, frame, layout);
+    check(pressed(&pad, RetroPadButton::a) && pressed(&pad, RetroPadButton::b), "B onto A: both pressed (B by grace)");
+    check(fingers.crossings == 1, "the slide is one crossing");
+    check(layout->grace.graced == (1u << static_cast<uint32_t>(b)), "B is the part held by grace");
+    check((layout->held & (1u << static_cast<uint32_t>(b))) != 0, "B drawn held");
+    touch_fingers_end_frame(&fingers);
+
+    ui.now_ms = 1300;
+    pad_layout_play(&ui, frame, layout);
+    check(pressed(&pad, RetroPadButton::a) && !pressed(&pad, RetroPadButton::b), "after the grace only A");
+    check(layout->grace.graced == 0, "nothing held by grace");
+    touch_fingers_end_frame(&fingers);
+
+    // Grace off (0): B lets go at once, the crossing still counts.
+    ui.pad_grace_ms = 0;
+    fingers.fingers[0].x = b_x;
+    fingers.fingers[0].y = b_y;
+    ui.now_ms = 1316;
+    pad_layout_play(&ui, frame, layout);
+    touch_fingers_end_frame(&fingers);
+    fingers.fingers[0].x = a_x;
+    fingers.fingers[0].y = a_y;
+    ui.now_ms = 1332;
+    pad_layout_play(&ui, frame, layout);
+    check(pressed(&pad, RetroPadButton::a) && !pressed(&pad, RetroPadButton::b), "grace off: only A");
+    check(fingers.crossings == 1, "grace off: the crossing still counts");
+    fingers.fingers[0].lifted = true;
+    pad_layout_play(&ui, frame, layout);
+    touch_fingers_end_frame(&fingers);
+
+    // LEFT, then out of the d-pad's square to the screen's left edge: LEFT
+    // held by grace; back on LEFT it's the finger's again.
+    ui.pad_grace_ms = 200;
+    float left_x = 0.0f;
+    float left_y = 0.0f;
+    part_middle(layout, frame, left, &left_x, &left_y);
+    put_finger(&fingers, 11, left_x, left_y);
+    ui.now_ms = 2000;
+    pad_layout_play(&ui, frame, layout);
+    check(pressed(&pad, RetroPadButton::left), "LEFT pressed");
+    touch_fingers_end_frame(&fingers);
+    fingers.fingers[0].x = 0.0f;
+    ui.now_ms = 2016;
+    pad_layout_play(&ui, frame, layout);
+    check(pressed(&pad, RetroPadButton::left), "out of the d-pad: LEFT kept by grace");
+    touch_fingers_end_frame(&fingers);
+    fingers.fingers[0].lifted = true;
+    ui.now_ms = 2032;
+    pad_layout_play(&ui, frame, layout);
+    touch_fingers_end_frame(&fingers);
+    ui.now_ms = 2048;
+    pad_layout_play(&ui, frame, layout);
+    check(!pressed(&pad, RetroPadButton::left), "the finger lifted: LEFT let go");
+}
+
 int main()
 {
     PadLayouts* layouts = new PadLayouts{};
@@ -126,6 +217,8 @@ int main()
     check(pad.analog[0][0] > 0 && pad.analog[0][1] == 0, "the stick pushed right");
     check(layout->finger_stick[0][0] > 0.0f, "the drawing gets the stick's position");
     check(layout->played, "the frame is marked played (the draw doesn't play it again)");
+
+    slide_grace(layout, &frame);
 
     delete layouts;
     if (g_failures != 0)

@@ -19,15 +19,17 @@ multitap_set_project_flags(retroui_font)
 multitap_require(retroui imgui SDL3::SDL3 frontend_settings frontend_common)
 
 # The pieces with no ImGui: the RetroPad, the
-# themes' names and palettes as data, the touch fingers. Built without ImGui's
-# include path, so a frontend's logic (its settings, its network) links this
-# and stays blind to the screens: an #include "imgui.h" there fails to compile
-# (tests/no_imgui_test.cpp checks it). retroui links it.
+# themes' names and palettes as data, the touch fingers, the pads' slide
+# grace. Built without ImGui's include path, so a frontend's logic (its
+# settings, its network) links this and stays blind to the screens: an
+# #include "imgui.h" there fails to compile (tests/no_imgui_test.cpp checks
+# it). retroui links it.
 add_library(retroui_core STATIC
     retropad.cpp
     retro_ui_theme.cpp
     retro_ui_help_lines.cpp
     touch_fingers.cpp
+    pad_grace.cpp
 )
 target_include_directories(retroui_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(retroui_core PUBLIC SDL3::SDL3 frontend_settings)
@@ -110,6 +112,13 @@ if(MULTITAP_BUILD_TESTS)
     multitap_set_project_flags(retroui_pad_play_test)
     add_test(NAME retroui_pad_play COMMAND retroui_pad_play_test)
     set_tests_properties(retroui_pad_play PROPERTIES PASS_REGULAR_EXPRESSION "pad play: all checks passed")
+
+    # SLIDE GRACE's rules: a button slid off held for a while, the d-pad's own case, crossings.
+    add_executable(retroui_pad_grace_test tests/pad_grace_test.cpp)
+    target_link_libraries(retroui_pad_grace_test PRIVATE retroui_core)
+    multitap_set_project_flags(retroui_pad_grace_test)
+    add_test(NAME retroui_pad_grace COMMAND retroui_pad_grace_test)
+    set_tests_properties(retroui_pad_grace PROPERTIES PASS_REGULAR_EXPRESSION "pad grace: all checks passed")
 
     # The block for a window, either way up.
     add_executable(retroui_scale_test tests/scale_test.cpp)

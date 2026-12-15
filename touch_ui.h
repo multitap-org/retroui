@@ -47,6 +47,11 @@ struct TouchUi
     // The touch pad's state this frame (pad_layout_draw presses the parts its
     // fingers hold and sets a held stick's axes); nullptr: not collected.
     RetroPad*      pad     = nullptr;
+    // The pads' SLIDE GRACE (pad_grace.h): how long a button a finger slid
+    // off stays pressed (0: not at all), and this frame's time (ms, any
+    // steady clock) to count it by.
+    uint32_t       pad_grace_ms = 0;
+    uint64_t       now_ms  = 0;
 };
 
 // The scale for a window: the short side holds at least 195 retro pixels

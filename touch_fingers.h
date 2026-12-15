@@ -31,11 +31,12 @@ struct TouchFingers
     TouchFinger fingers[TOUCH_MAX_FINGERS] = {};
     int32_t     count   = 0;
     int32_t     presses = 0;   // pad parts newly pressed this frame (for VIBRATE ON PRESS)
+    int32_t     crossings = 0; // fingers that slid onto another pad part this frame (pad_grace.h)
 };
 
 // One SDL event; `display_width` / `display_height` are ImGui's display size
 // (finger positions come normalized 0..1).
 void touch_fingers_event(TouchFingers* fingers, const SDL_Event* event, float display_width, float display_height);
 
-// After the frame is drawn: drops the lifted fingers, clears `began` and `presses`.
+// After the frame is drawn: drops the lifted fingers, clears `began`, `presses` and `crossings`.
 void touch_fingers_end_frame(TouchFingers* fingers);
