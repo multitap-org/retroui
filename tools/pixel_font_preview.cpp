@@ -4,6 +4,8 @@
 // Usage:
 //   pixel_font_preview [--scale N] [output.png]   default: pixel_font_preview.png, scale 4
 //   pixel_font_preview --check                    table checks only (CTest)
+//   pixel_font_preview --hd [--scale N] [out.png]  sample lines in the HD font
+//                                                  (hd_glyph_shape: the pixels its atlas gets)
 //
 // The PNG is written by hand (uncompressed deflate "stored" blocks), so the
 // tool needs no image library.
@@ -12,6 +14,8 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "hd_glyph_shape.h"
+#include "hd_glyphs.h"
 #include "pixel_font.h"
 
 // Retro-ish colors (0xAARRGGBB).
@@ -222,6 +226,103 @@ static bool check_lookups()
 }
 
 // ---------------------------------------------------------------------------
+// HD font preview
+// ---------------------------------------------------------------------------
+
+// Mixes `color` over the pixel by `coverage` (0..255).
+static uint32_t blend(uint32_t under, uint32_t color, uint32_t coverage)
+{
+    uint32_t out = 0xFF000000u;
+    for (uint32_t shift = 0; shift < 24; shift += 8)
+    {
+        uint32_t a = (under >> shift) & 0xFFu;
+        uint32_t b = (color >> shift) & 0xFFu;
+        uint32_t mixed = (a * (255u - coverage) + b * coverage + 127u) / 255u;
+        out |= mixed << shift;
+    }
+    return out;
+}
+
+// Draws one line of text in the HD font at (x, y), the pixel font's grid.
+static void draw_hd_line(uint32_t* pixels, int32_t width, int32_t height, int32_t x, int32_t y, const char* text,
+                         uint32_t color, int32_t scale)
+{
+    int32_t glyph_width = PIXEL_FONT_GLYPH_WIDTH * scale;
+    int32_t glyph_height = PIXEL_FONT_CELL_HEIGHT * scale;
+    unsigned char* coverage = new unsigned char[static_cast<size_t>(glyph_width * glyph_height)];
+    const char* cursor = text;
+    while (*cursor != '\0')
+    {
+        uint32_t codepoint = pixel_font_next_codepoint(&cursor);
+        hd_glyph_shape_draw(codepoint, scale, glyph_width, glyph_height, coverage);
+        for (int32_t gy = 0; gy < glyph_height; gy++)
+        {
+            for (int32_t gx = 0; gx < glyph_width; gx++)
+            {
+                int32_t px = x + gx;
+                int32_t py = y + gy;
+                if (px < 0 || py < 0 || px >= width || py >= height)
+                {
+                    continue;
+                }
+                size_t at = static_cast<size_t>(py) * static_cast<size_t>(width) + static_cast<size_t>(px);
+                pixels[at] = blend(pixels[at], color, coverage[gy * glyph_width + gx]);
+            }
+        }
+        x += PIXEL_FONT_ADVANCE * scale;
+    }
+    delete[] coverage;
+}
+
+// The HD font's sample lines (the ones that showed its rough curves), one PNG.
+static int write_hd_preview(const char* output, int32_t scale)
+{
+    if (!hd_glyphs_init())
+    {
+        return 1;
+    }
+    static const char* const LINES[] = {
+        "CORE 0.0/60.1 SCREEN 60 2.1 MS",
+        "0123456789",
+        "SETTINGS",
+        "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
+        "\xC2\xBFQU\xC3\x89 TAL? A\xC3\x91O 50% (3:2) @#&",
+    };
+    constexpr int32_t LINE_COUNT = static_cast<int32_t>(sizeof(LINES) / sizeof(LINES[0]));
+    int32_t margin = 4 * scale;
+    int32_t line_step = (PIXEL_FONT_LINE_HEIGHT + 4) * scale;
+    int32_t longest = 0;
+    for (int32_t i = 0; i < LINE_COUNT; i++)
+    {
+        int32_t line_width = 0;
+        int32_t line_height = 0;
+        pixel_font_measure(LINES[i], scale, &line_width, &line_height);
+        longest = line_width > longest ? line_width : longest;
+    }
+    int32_t width = margin * 2 + longest;
+    int32_t height = margin * 2 + LINE_COUNT * line_step;
+    uint32_t* pixels = new uint32_t[static_cast<size_t>(width) * static_cast<size_t>(height)];
+    for (size_t i = 0; i < static_cast<size_t>(width) * static_cast<size_t>(height); i++)
+    {
+        pixels[i] = BACKGROUND;
+    }
+    for (int32_t i = 0; i < LINE_COUNT; i++)
+    {
+        draw_hd_line(pixels, width, height, margin, margin + i * line_step, LINES[i], TEXT_COLOR, scale);
+    }
+    build_crc_table();
+    bool ok = write_png(output, pixels, width, height);
+    delete[] pixels;
+    if (!ok)
+    {
+        std::fprintf(stderr, "could not write %s\n", output);
+        return 1;
+    }
+    std::printf("wrote %s (%dx%d, HD font, scale %d)\n", output, width, height, scale);
+    return 0;
+}
+
+// ---------------------------------------------------------------------------
 // Preview image
 // ---------------------------------------------------------------------------
 
@@ -230,12 +331,17 @@ int main(int argc, char** argv)
     const char* output = "pixel_font_preview.png";
     int32_t scale = 4;
     bool check_only = false;
+    bool hd = false;
 
     for (int i = 1; i < argc; i++)
     {
         if (std::strcmp(argv[i], "--check") == 0)
         {
             check_only = true;
+        }
+        else if (std::strcmp(argv[i], "--hd") == 0)
+        {
+            hd = true;
         }
         else if (std::strcmp(argv[i], "--scale") == 0 && i + 1 < argc)
         {
@@ -261,6 +367,10 @@ int main(int argc, char** argv)
     if (check_only)
     {
         return 0;
+    }
+    if (hd)
+    {
+        return write_hd_preview(output, scale);
     }
 
     // Layout: a grid of every glyph (16 per row, each in a tinted cell), then sample text.

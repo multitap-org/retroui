@@ -9,9 +9,12 @@
 # frontends-common first (pad_picture draws frontends-common's input layouts)
 # and defines imgui and SDL3::SDL3.
 
-# The font alone (no ImGui, no SDL): tools that only measure or draw text.
+# The font alone (no ImGui, no SDL): tools that only measure or draw text,
+# and the HD font's glyphs and their outlines (hd_font_imgui.cpp puts them in ImGui).
 add_library(retroui_font STATIC
     pixel_font.cpp
+    hd_glyphs.cpp
+    hd_glyph_shape.cpp
 )
 target_include_directories(retroui_font PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 multitap_set_project_flags(retroui_font)
@@ -38,7 +41,6 @@ multitap_set_project_flags(retroui_core)
 add_library(retroui STATIC
     pixel_font_imgui.cpp
     hd_font_imgui.cpp
-    hd_glyphs.cpp
     retro_ui_internal.cpp
     retro_ui_palette.cpp
     retro_ui_color.cpp
