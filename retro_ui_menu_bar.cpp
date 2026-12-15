@@ -109,6 +109,22 @@ static void menu_item_disabled(const char* label)
                                         retro_ui_color_imgui(retro_ui_palette()->text_disabled), label);
 }
 
+// A line between items: an etched groove (a dark retro pixel over a light
+// one) across the dropdown, inside its bevel. ImGui's own separator is one
+// screen pixel in a color close to the dropdown's: it read as a gap
+// (Andrés, 2026-12-15).
+static void separator_line(float block)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    float left = ImGui::GetWindowPos().x + 2.0f * block;
+    float right = ImGui::GetWindowPos().x + ImGui::GetWindowSize().x - 2.0f * block;
+    float top = ImGui::GetCursorScreenPos().y;
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    draw_list->AddRectFilled(ImVec2(left, top), ImVec2(right, top + block), retro_ui_color_imgui(palette->menu_box_dark));
+    draw_list->AddRectFilled(ImVec2(left, top + block), ImVec2(right, top + 2.0f * block), retro_ui_color_imgui(palette->menu_box_light));
+    ImGui::Dummy(ImVec2(0.0f, 2.0f * block));
+}
+
 // A dropdown's look and its items. Returns the picked item's id or
 // RETRO_UI_MENU_NONE.
 static int32_t dropdown(const RetroUiMenu* menus, const RetroUiMenu* menu, float block, bool focus_first);
@@ -155,7 +171,7 @@ static int32_t dropdown(const RetroUiMenu* menus, const RetroUiMenu* menu, float
         const RetroUiMenuItem* item = &menu->items[i];
         if (item->id == RETRO_UI_MENU_SEPARATOR)
         {
-            ImGui::Separator();
+            separator_line(block);
             continue;
         }
         ImGui::PushID(i);
