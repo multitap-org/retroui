@@ -37,6 +37,13 @@
 // reports a tap on it (touch). A pad presses it from the frontend's side
 // (ACCEPT, by that port's own controller).
 //
+// A PAD'S CURSOR (Andrés, 2026-12-16): the pad's D-pad moves a cursor over
+// a grid: LEFT / RIGHT between the columns (OUT too), UP / DOWN between a
+// column's chips and onto its console button. The cursor is the pick when
+// it's on a chip; an empty column, or a console button, can hold it too
+// (`cursor_free`). A grabbed chip (`grabbed`, the frontend's to set) is drawn
+// lifted: raised over its shadow, outlined, the same in every theme.
+//
 // The frontend fills the columns (rebuilding them when who is where changes,
 // never per frame) and says what changed; the view keeps its own animation,
 // the pick and the board's scroll, and reports picks and moves
@@ -155,6 +162,12 @@ struct PortsView
     float    scroll_target = 0.0f;
     BottomSheet sheet;                    // the board's sheet (bottom_sheet.h: SCREEN MANAGER's too)
     bool     done_focus = false;          // UP / DOWN reached DONE (a pad's A takes it; the pick isn't lit)
+    // A pad's cursor off any chip (has_pick false): on column `cursor_port`
+    // (-1 OUT), empty, or on its console button (`console_focus`).
+    bool     cursor_free = false;
+    int32_t  cursor_port = 0;
+    bool     console_focus = false;
+    bool     grabbed = false;             // the pick is carried: drawn lifted
 };
 
 // No game: nothing shown, nothing remembered.
@@ -189,7 +202,21 @@ void ports_view_pick(PortsView* view, uint32_t key, int32_t column);
 // around). False when it has no other.
 bool ports_view_cycle_copy(PortsView* view);
 
-// UP / DOWN on a pad: the next chip in the board's order; with `touch`,
+// The column a pad's cursor is in (the pick's, or the free cursor's), or false.
+bool ports_view_cursor_column(const PortsView* view, int32_t* column);
+
+// A pad's LEFT / RIGHT (`direction` -1 / 1): the cursor to the next column,
+// on its chip in the same row (its last one when it has fewer; none: the
+// column itself). It stops at the ends. Nothing on the board yet: the first
+// column's first chip.
+void ports_view_cursor_across(PortsView* view, int32_t direction);
+
+// A pad's UP / DOWN: the column's chip above or below; DOWN from the last one
+// reaches its console button, when it has one. It stops at the ends, except
+// that with `touch` UP from the top reaches DONE (done_focus; DOWN leaves it).
+void ports_view_cursor_updown(PortsView* view, int32_t direction);
+
+// UP / DOWN on a pad (before the cursor): the next chip in the board's order; with `touch`,
 // DONE is a stop before the first one (done_focus), so it can be reached.
 void ports_view_pick_next(PortsView* view, int32_t direction);
 
