@@ -456,6 +456,6 @@ float retro_ui_item_hold(float seconds, bool* done)
 void retro_ui_hold_label(const char* label, float progress, char* out, size_t out_size)
 {
     char ring[4] = {};
-    pixel_font_imgui_spinner(progress, ring);
+    pixel_font_imgui_hold_ring(progress, ring);
     std::snprintf(out, out_size, "%s %s", label, ring);
 }

@@ -32,6 +32,7 @@
 //
 // Its HUD (the PLAY state icon, why it didn't open) is hud_view's.
 
+#include <cstddef>
 #include <cstdint>
 
 #include "retro_ui_font.h"
@@ -85,13 +86,16 @@ struct DvrViewHint
 {
     const char*   key    = "";   // the button's name (gamepad); unused for touch
     DvrViewFace   face   = DvrViewFace::none;   // the key's face button, if it is one
-    const char*   note   = "";   // after the key's chip, dim: "(HOLD)" ("" = none)
     const char*   label  = "";
     bool          lit    = false;   // on (PAUSE while it plays)
-    bool          hold   = false;   // held, not pressed: DvrViewInput::held, `fill` shown
+    bool          hold   = false;   // held, not pressed: DvrViewInput::held, `fill` shown, the ring after the label
     float         fill   = 0.0f;    // how much of the hold is done (0..1)
     DvrViewAction action = DvrViewAction::none;
 };
+
+// A hint's words as drawn: a held one's with the hold's ring after them
+// (every held action's sign, filling with `fill`).
+const char* dvr_view_hint_words(const DvrViewHint* hint, char* out, size_t out_size);
 
 struct DvrViewText
 {
@@ -106,6 +110,7 @@ struct DvrViewText
     const char* resume_key = "";  // the header button's key: "HOLD A" ("" = none, touch)
     DvrViewFace resume_face = DvrViewFace::none;   // its face button, if it is one
     const char* resume    = "";   // "RESUME GAME"
+    bool        resume_held = true;   // held (the ring after its words); the keyboard's Escape is pressed
     const char* legend = "";   // the label over the phone's actions: "LEGEND"
 };
 

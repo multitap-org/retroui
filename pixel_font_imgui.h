@@ -34,3 +34,9 @@ ImFont* pixel_font_imgui_add();
 // The hold spinner's frame for `progress` (0 .. 1) as UTF-8 text, to draw
 // like any letter: "" at 0, the ring almost closed at 1.
 void pixel_font_imgui_spinner(float progress, char out[4]);
+
+// The hold ring at rest (U+E00C), where a held action's "(HOLD)" was.
+constexpr const char* PIXEL_FONT_UTF8_HOLD_RING = "\xEE\x80\x8C";
+// The ring of an action that acts when held: at rest at 0, else the spinner's
+// frame for `progress` (0 .. 1). Every frame is as wide as the rest one.
+void pixel_font_imgui_hold_ring(float progress, char out[4]);

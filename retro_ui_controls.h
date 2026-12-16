@@ -589,7 +589,8 @@ bool retro_ui_item_focused();
 // or a finger: how much of it is done (0..1), *done once when it's all. Let go
 // before, or moved off it: from the start.
 float retro_ui_item_hold(float seconds, bool* done);
-// `label` with the hold's ring after it.
+// `label` with the hold's ring after it: at rest at 0 (the sign that it acts
+// when held, where "(HOLD)" was), filling while held.
 void retro_ui_hold_label(const char* label, float progress, char* out, size_t out_size);
 // The last item is held down (a button).
 bool retro_ui_item_held();

@@ -1,6 +1,7 @@
 #include "dvr_view.h"
 
 #include <cmath>
+#include <cstdio>
 
 #include "imgui.h"
 #include "pixel_font_imgui.h"
@@ -72,6 +73,18 @@ static float draw_chip_filled(float x, float y, float height, float pad, const c
     return width;
 }
 
+const char* dvr_view_hint_words(const DvrViewHint* hint, char* out, size_t out_size)
+{
+    if (!hint->hold)
+    {
+        return hint->label;
+    }
+    char ring[4] = {};
+    pixel_font_imgui_hold_ring(hint->fill, ring);
+    std::snprintf(out, out_size, "%s %s", hint->label, ring);
+    return out;
+}
+
 static float draw_chip(float x, float y, float height, float pad, const char* label, uint32_t face, uint32_t color,
                        float block)
 {
@@ -131,8 +144,18 @@ static float draw_resume(const DvrView* view, const DvrViewText* text, float rig
 {
     const RetroUiPalette* palette = retro_ui_palette();
     bool has_key = text->resume_key[0] != '\0';
+    // Held: its ring after the words, as every held action's.
+    char words[160] = {};
+    const char* resume = text->resume;
+    if (text->resume_held)
+    {
+        char ring[4] = {};
+        pixel_font_imgui_hold_ring(view->resume_fill, ring);
+        std::snprintf(words, sizeof(words), "%s %s", text->resume, ring);
+        resume = words;
+    }
     float key = has_key ? text_width(text->resume_key) + 2.0f * CHIP_PAD * block : 0.0f;
-    float width = key + text_width(text->resume) + 2.0f * CHIP_PAD * block;
+    float width = key + text_width(resume) + 2.0f * CHIP_PAD * block;
     float x = right - width;
     float lip = CHIP_LIP * block;
     uint32_t face = has_key ? palette->panel_face : palette->button_face;   // apart from its key's chip
@@ -151,7 +174,7 @@ static float draw_resume(const DvrView* view, const DvrViewText* text, float rig
         retro_ui_layer_rect(x, y, lit, CHIP * block - lip, palette->highlight);
         retro_ui_layer_rect(x, y + CHIP * block - lip, lit, lip, retro_ui_color_darker(palette->highlight));
     }
-    retro_ui_layer_text(x + key + CHIP_PAD * block, y + block, text->resume, has_key ? palette->text : palette->button_text);
+    retro_ui_layer_text(x + key + CHIP_PAD * block, y + block, resume, has_key ? palette->text : palette->button_text);
     if (held_in(x, y, width, CHIP * block))
     {
         input->held = DvrViewAction::resume_game;
@@ -376,11 +399,13 @@ static void draw_track(const DvrView* view, const DvrViewText* text, float y, fl
 // its width, what follows included.
 static float hint_width(const DvrView* view, const DvrViewHint* hint, float block)
 {
+    char words[160] = {};
+    const char* label = dvr_view_hint_words(hint, words, sizeof(words));
     if (view->touch)
     {
-        return text_width(hint->label) + 2.0f * BUTTON_PAD * block + 6.0f * block;
+        return text_width(label) + 2.0f * BUTTON_PAD * block + 6.0f * block;
     }
-    return text_width(hint->key) + 2.0f * CHIP_PAD * block + 4.0f * block + text_width(hint->label) + 10.0f * block;
+    return text_width(hint->key) + 2.0f * CHIP_PAD * block + 4.0f * block + text_width(label) + 10.0f * block;
 }
 
 static void draw_hint(const DvrView* view, const DvrViewHint* hint, float x, float y, float block, DvrViewInput* input)
@@ -389,9 +414,11 @@ static void draw_hint(const DvrView* view, const DvrViewHint* hint, float x, flo
     uint32_t face = hint->lit ? palette->highlight : palette->button_face;
     float width = 0.0f;
     float height = (view->touch ? BUTTON : CHIP) * block;
+    char words[160] = {};
+    const char* label = dvr_view_hint_words(hint, words, sizeof(words));
     if (view->touch)
     {
-        width = draw_chip_filled(x, y, height, BUTTON_PAD, hint->label, face,
+        width = draw_chip_filled(x, y, height, BUTTON_PAD, label, face,
                                  hint->lit ? palette->text_highlight : palette->button_text, block, hint->fill);
     }
     else
@@ -400,8 +427,8 @@ static void draw_hint(const DvrView* view, const DvrViewHint* hint, float x, flo
         uint32_t key_face = hint->lit || hint->face == DvrViewFace::none ? face : dvr_view_face_color(hint->face);
         uint32_t key_text = hint->lit || hint->face == DvrViewFace::none ? palette->text_highlight : retro_ui_color_on(key_face);
         float chip = draw_chip_filled(x, y, height, CHIP_PAD, hint->key, key_face, key_text, block, hint->fill);
-        retro_ui_layer_text(x + chip + 4.0f * block, y + block, hint->label, hint->lit ? palette->text_highlight : palette->text);
-        width = chip + 4.0f * block + text_width(hint->label);
+        retro_ui_layer_text(x + chip + 4.0f * block, y + block, label, hint->lit ? palette->text_highlight : palette->text);
+        width = chip + 4.0f * block + text_width(label);
     }
     if (hint->hold && held_in(x, y, width, height))
     {

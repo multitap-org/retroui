@@ -428,7 +428,7 @@ static bool held_in(float x, float y, float width, float height)
 
 // A port's console button, from `y` (the line under its chips), `width` wide.
 // START: `▶ GBA 2` in the highlight; owned: the console's name, then STOP with
-// the hold's ring while it's held. A tap (or a held STOP) goes to `input`
+// its hold ring (filling while it's held). A tap (or a held STOP) goes to `input`
 // when `clicks` (inside the board's view).
 static void draw_console(const PortsView* view, const PortsViewColumn* column, const PortsViewText* text, int32_t port,
                          float x, float y, float width, float block, bool clicks, PortsViewBoardInput* input)
@@ -462,14 +462,11 @@ static void draw_console(const PortsView* view, const PortsViewColumn* column, c
     else
     {
         retro_ui_layer_text(left, text_y, text->stop, color);
-        if (column->console_held > 0.0f)
-        {
-            // The hold's ring, as the button guide's (HOLD START, HOLD Y).
-            char ring[4] = {};
-            pixel_font_imgui_spinner(column->console_held, ring);
-            left += retro_ui_layer_text_width(text->stop) + 3.0f * block;
-            retro_ui_layer_text(left, text_y, ring, palette->check);
-        }
+        // STOP acts when held: its ring after it, as every held action's, filling while held.
+        char ring[4] = {};
+        pixel_font_imgui_hold_ring(column->console_held, ring);
+        left += retro_ui_layer_text_width(text->stop) + 3.0f * block;
+        retro_ui_layer_text(left, text_y, ring, column->console_held > 0.0f ? palette->check : color);
     }
     retro_ui_layer_unclip();
     if (!clicks)

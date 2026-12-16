@@ -183,7 +183,7 @@ void continue_view_panel_geometry(int32_t scale, bool shelf, float top, float sc
 void continue_view_panel_picture_size(const ContinueViewCard* card, const ContinueViewPanelGeometry* geometry,
                                       float* width, float* height);
 
-// The first button's words (with the ring while it is held), and, right after
+// The first button's words (a held one with its ring, filling while held), and, right after
 // drawing it, whether it was pressed: tapped, or held when the card asks for that.
 const char* continue_view_first_label(const ContinueViewCard* card, char* out, size_t out_size);
 bool continue_view_first_pressed(const ContinueViewCard* card, bool tapped);

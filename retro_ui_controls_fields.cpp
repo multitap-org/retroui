@@ -83,7 +83,7 @@ bool retro_ui_row_focused()
     return g_row_focused;
 }
 
-// The end button's width; one with a hold has room for the ring too.
+// The end button's width; one with a hold has room for its ring too.
 static float end_button_width(const RetroUiRow* row)
 {
     if (row->end_button_hold <= 0.0f)
@@ -91,24 +91,17 @@ static float end_button_width(const RetroUiRow* row)
         return retro_ui_button_width(row->end_button);
     }
     char shown[160] = {};
-    retro_ui_hold_label(row->end_button, 1.0f, shown, sizeof(shown));
+    retro_ui_hold_label(row->end_button, 0.0f, shown, sizeof(shown));
     return retro_ui_button_width(shown);
 }
 
-// The end button with a hold: the ring while it's held. True when pressed
+// The end button with a hold: its ring, filling while it's held. True when pressed
 // (not the let-go after a hold); g_end_held when the hold went off.
 static bool end_button_with_hold(const RetroUiRow* row, bool usable, float width)
 {
     ImGuiID id = ImGui::GetID("###hold");   // the button's own id (the label's "###hold")
     char shown[160] = {};
-    if (g_end_hold_id == id && g_end_hold_progress > 0.0f)
-    {
-        retro_ui_hold_label(row->end_button, g_end_hold_progress, shown, sizeof(shown));
-    }
-    else
-    {
-        std::snprintf(shown, sizeof(shown), "%s", row->end_button);
-    }
+    retro_ui_hold_label(row->end_button, g_end_hold_id == id ? g_end_hold_progress : 0.0f, shown, sizeof(shown));
     char label[200] = {};
     std::snprintf(label, sizeof(label), "%s###hold", shown);   // (the id stays while the ring turns)
     bool pressed = retro_ui_button_sized(label, width, 0.0f) && usable;

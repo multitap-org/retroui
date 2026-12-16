@@ -161,3 +161,13 @@ void pixel_font_imgui_spinner(float progress, char out[4])
     out[2] = static_cast<char>(0x80 | (codepoint & 0x3F));
     out[3] = '\0';
 }
+
+void pixel_font_imgui_hold_ring(float progress, char out[4])
+{
+    if (progress <= 0.0f)
+    {
+        std::snprintf(out, 4, "%s", PIXEL_FONT_UTF8_HOLD_RING);
+        return;
+    }
+    pixel_font_imgui_spinner(progress, out);
+}

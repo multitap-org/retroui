@@ -44,10 +44,13 @@ constexpr uint32_t PIXEL_FONT_PS_CROSS    = 0x2715;   // MULTIPLICATION X
 constexpr uint32_t PIXEL_FONT_PS_CIRCLE   = 0x25CB;   // WHITE CIRCLE
 constexpr uint32_t PIXEL_FONT_PS_SQUARE   = 0x25A1;   // WHITE SQUARE
 constexpr uint32_t PIXEL_FONT_PS_TRIANGLE = 0x25B3;   // WHITE UP-POINTING TRIANGLE
-// The hold spinner's frames (Private Use Area): frame N lights N + 1 pixels
-// of a ring, clockwise from the top; the last one is the O but for a pixel.
+// The hold ring (Private Use Area). At rest (PIXEL_FONT_HOLD_RING) an outline
+// (dots; a thin ring in the HD glyphs): the action acts when held, not
+// pressed. The spinner's frames fill the ring clockwise from the top; the last
+// one is the O but for a pixel.
 constexpr uint32_t PIXEL_FONT_SPINNER_FIRST  = 0xE000;
 constexpr uint32_t PIXEL_FONT_SPINNER_FRAMES = 11;
+constexpr uint32_t PIXEL_FONT_HOLD_RING      = 0xE00C;
 
 // One cell row as 5 bits: bit 4 = leftmost pixel, bit 0 = rightmost. Row 0 is
 // the top of the cell (accents), rows 2..6 the letter, row 7 below it.

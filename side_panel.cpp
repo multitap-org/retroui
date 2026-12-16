@@ -9,7 +9,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"   // NavMoveRequestCancel: the arrows are ours (side_panel_move)
 
-#include "pixel_font_imgui.h"   // PIXEL_FONT_UTF8_ARROW_RIGHT
+#include "pixel_font_imgui.h"   // PIXEL_FONT_UTF8_ARROW_RIGHT, pixel_font_imgui_hold_ring
 #include "retro_ui.h"           // retro_ui_tooltip, retro_ui_ease_out
 
 constexpr float HELP_PAD  = 4.0f;   // inside the help bar
@@ -404,8 +404,9 @@ void side_panel_strip_end(const TouchUi* ui, SidePanel* panel, SidePanelFrame* f
 }
 
 // The item's face, lip, label, detail and marks (touch_ui_button's look).
+// `hold`: how far a held item's hold is (0..1; the ring after its label).
 static void draw_item(const TouchUi* ui, float x, float y, float width, float height, const SidePanelItem* item,
-                      bool pressed, bool picked)
+                      bool pressed, bool picked, float hold)
 {
     const RetroUiPalette* palette = &ui->palette;
     // A button at rest: the theme's second button color (r2a071); pressed, its face.
@@ -521,15 +522,25 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
         touch_ui_rect(ui, bar_x + std::floor((bar_width - SLIDER_KNOB) * item->fraction), bar_y, SLIDER_KNOB, SLIDER_BAR,
                       item->enabled ? palette->highlight : palette->text_disabled);
     }
+    // An item that acts when held: its ring after the label, filling while held (every held action's sign).
+    const char* label = item->label;
+    char with_ring[256] = {};
+    if (item->hold_ms > 0 && item->hold_ring)
+    {
+        char ring[4] = {};
+        pixel_font_imgui_hold_ring(hold, ring);
+        std::snprintf(with_ring, sizeof(with_ring), "%s %s", item->label, ring);
+        label = with_ring;
+    }
     // The label: centered when asked (half of a pair, a slot number), at the left otherwise.
-    float label_width = touch_ui_text_width(ui, item->label, TouchText::normal);
+    float label_width = touch_ui_text_width(ui, label, TouchText::normal);
     float label_x = item->centered ? std::floor(x + (width - label_width) * 0.5f) : x + ITEM_TEXT_INSET;
     // A short centered label (a slot number on a phone) has the item's whole width.
     float label_right = item->centered ? x + width : right + ITEM_TEXT_INSET * 0.5f;
     if (!item->slider || height <= SIDE_PANEL_SLIDER_ROW)
     {
         touch_ui_push_clip(ui, x, y, label_right - x, height);
-        touch_ui_text(ui, label_x, text_y, item->label, text, TouchText::normal);
+        touch_ui_text(ui, label_x, text_y, label, text, TouchText::normal);
         touch_ui_pop_clip();
     }
 
@@ -639,18 +650,16 @@ bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame,
     bool cut_above = y < frame->clip_top - 0.5f;
     bool cut_below = y + height > frame->clip_bottom + 0.5f;
     bool whole = !frame->whole_rows || frame->in_strip || frame->input != SidePanelInput::nav;
-    if (!whole && (cut_above || cut_below) && !focused)
+    bool shown = whole || (!cut_above && !cut_below) || focused;
+    if (!shown)
     {
         frame->more_above = frame->more_above || cut_above;
         frame->more_below = frame->more_below || cut_below;
     }
-    else
-    {
-        draw_item(ui, x, y, width, height, item, held && item->enabled, picked);
-    }
     frame->item_active = held;
     frame->item_focused = focused;
     frame->held = false;
+    float hold = 0.0f;
     if (item->hold_ms > 0 && item->enabled)
     {
         // Held with A / Enter: from its press on this item, until let go or
@@ -683,9 +692,17 @@ bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame,
             }
             else if (elapsed >= HOLD_SHOWN_AFTER_MS)
             {
-                float part = static_cast<float>(elapsed) / static_cast<float>(item->hold_ms);
-                touch_ui_rect(ui, x, y + height - ITEM_LIP, std::floor(width * part), ITEM_LIP, ui->palette.text_highlight);
+                hold = static_cast<float>(elapsed) / static_cast<float>(item->hold_ms);   // its ring fills
             }
+        }
+    }
+    if (shown)
+    {
+        // Drawn after the hold's state: its ring shows how far it is.
+        draw_item(ui, x, y, width, height, item, held && item->enabled, picked, hold);
+        if (!item->hold_ring && hold > 0.0f)
+        {
+            touch_ui_rect(ui, x, y + height - ITEM_LIP, std::floor(width * hold), ITEM_LIP, ui->palette.text_highlight);
         }
     }
     return acts && item->enabled;

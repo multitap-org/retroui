@@ -135,8 +135,12 @@ static const GlyphPicture GLYPHS[] = {
     { PIXEL_FONT_PS_CIRCLE,   { ".###.", "##.##", "#...#", "##.##", ".###." } },
     { PIXEL_FONT_PS_SQUARE,   { "#####", "#...#", "#...#", "#...#", "#####" } },
     { PIXEL_FONT_PS_TRIANGLE, { "..#..", ".#.#.", ".#.#.", "#...#", "#####" } },
+    // The hold ring at rest: six dots around where the ring will be (the O, not quite: no two glyphs
+    // may look the same).
+    { PIXEL_FONT_HOLD_RING, { "..#..", "#...#", ".....", "#...#", "..#.." } },
     // The hold spinner: a ring filling clockwise from the top, one pixel a frame, until it is almost
-    // the O (the full ring would be the O itself: no two glyphs may look the same).
+    // the O. (In 5x5 the dots can't stay under it: every frame must look different. The HD glyphs
+    // keep them, thin, and fill them in thick.)
     { PIXEL_FONT_SPINNER_FIRST + 0, { "..#..", ".....", ".....", ".....", "....." } },
     { PIXEL_FONT_SPINNER_FIRST + 1, { "..##.", ".....", ".....", ".....", "....." } },
     { PIXEL_FONT_SPINNER_FIRST + 2, { "..##.", "....#", ".....", ".....", "....." } },

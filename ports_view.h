@@ -92,7 +92,7 @@ struct PortsViewText
     const char* title = "DEVICES";
     const char* done = "DONE";
     const char* help = "";
-    const char* header_hint = "";   // the title bar's right, before DONE (piccolo: "START: REMAP (HOLD)"); only if it fits
+    const char* header_hint = "";   // the title bar's right, before DONE (e.g. "START: REMAP" and its hold ring); only if it fits
     const char* move_here = "MOVE HERE";   // rows: on the ports a picked chip can go to
     const char* remap = "REMAP";   // touch: the title bar's REMAP, for the picked chip
     const char* link = "LINK";     // ...LINK: a copy of it on another port

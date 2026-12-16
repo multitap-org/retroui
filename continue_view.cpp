@@ -291,7 +291,7 @@ static float g_first_hold = 0.0f;   // the first button held (one card takes pre
 const char* continue_view_first_label(const ContinueViewCard* card, char* out, size_t out_size)
 {
     float hold = g_first_hold > card->first_hold ? g_first_hold : card->first_hold;
-    if (card->first_hold_seconds <= 0.0f || hold <= 0.0f)
+    if (card->first_hold_seconds <= 0.0f)
     {
         return card->first_label;
     }
