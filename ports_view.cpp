@@ -329,6 +329,31 @@ static uint32_t rest_text(const RetroUiPalette* palette)
     return palette->button_idle != palette->button_face ? palette->button_idle_text : palette->button_text;
 }
 
+// GUI's flag: a pixel pointer, 5 x 6 retro pixels ('#' drawn).
+constexpr float GUI_FLAG_WIDTH = 5.0f;
+static const char* const GUI_FLAG[] = {
+    "#....",
+    "##...",
+    "###..",
+    "####.",
+    "##...",
+    "#.#..",
+};
+
+static void draw_gui_flag(float x, float y, float block, uint32_t color)
+{
+    for (size_t row = 0; row < sizeof(GUI_FLAG) / sizeof(GUI_FLAG[0]); row++)
+    {
+        for (size_t column = 0; GUI_FLAG[row][column] != '\0'; column++)
+        {
+            if (GUI_FLAG[row][column] == '#')
+            {
+                retro_ui_layer_rect(x + static_cast<float>(column) * block, y + static_cast<float>(row) * block, block, block, color);
+            }
+        }
+    }
+}
+
 // A chip as a flat button with a lip (the picked one in the highlight).
 static void draw_chip(const PortsView* view, const PortsViewChip* chip, const PortsViewText* text, float x, float y,
                       float width, float block, bool picked)
@@ -363,6 +388,13 @@ static void draw_chip(const PortsView* view, const PortsViewChip* chip, const Po
     {
         draw_ping_bars(right, text_y, block, chip->ping_known, chip->ping_ms);
         right -= port_indicators_ping_width(block) + 3.0f * block;
+    }
+    if (chip->gui && !chip->gone)
+    {
+        // GUI: the pointer flag (Andrés, 2026-12-16), dimmed where it can't be taken out.
+        right -= GUI_FLAG_WIDTH * block;
+        draw_gui_flag(right, text_y, block, chip->gui_dim ? palette->text_disabled : color);
+        right -= 3.0f * block;
     }
     if (chip->shows_activity && !chip->gone)
     {
@@ -665,18 +697,19 @@ static float bar_button_width(const char* label, float block)
 }
 
 // Drawn as a chip or the console's STOP (the same face, lip and text color,
-// the text above the lip), greyed when it can't be used; true when tapped
-// (and usable).
-static bool bar_button(float x, float y, float width, float height, float block, const char* label, bool usable)
+// the text above the lip), greyed when it can't be used, in the highlight
+// when `lit` (GUI: the pick is in it); true when tapped (and usable).
+static bool bar_button(float x, float y, float width, float height, float block, const char* label, bool usable, bool lit)
 {
     const RetroUiPalette* palette = retro_ui_palette();
-    uint32_t face = usable ? rest_face(palette) : palette->field_face;
+    uint32_t face = lit ? palette->highlight : (usable ? rest_face(palette) : palette->field_face);
     retro_ui_layer_lipped_face(x, y, width, height, CHIP_LIP * block, face, retro_ui_color_darker(face));
     float text_y = y + std::floor((height / block - CHIP_LIP - LINE) * 0.5f) * block;
     float label_width = retro_ui_layer_text_width(label);
     float label_x = label_width < width ? x + std::floor((width - label_width) * 0.5f) : x;
     retro_ui_layer_clip(x, y, width, height);   // a bar too narrow for the words cuts them here
-    retro_ui_layer_text(label_x, text_y, label, usable ? rest_text(palette) : palette->text_disabled);
+    uint32_t label_color = lit ? palette->text_highlight : (usable ? rest_text(palette) : palette->text_disabled);
+    retro_ui_layer_text(label_x, text_y, label, label_color);
     retro_ui_layer_unclip();
     return usable && retro_ui_internal_clicked_in(x, y, width, height);
 }
@@ -868,8 +901,9 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     float header_height = BOARD_HEADER * block;
     float done_width = DONE_WIDTH * block;
     float text_offset = std::floor((BOARD_HEADER - LINE) * 0.5f) * block;
-    // Touch: REMAP, LINK (ADD MAPPING on a chip that adds) and UNLINK for the
-    // picked chip, then DONE, at the bar's right (r2a049; MULTIPORT 2026-12-08).
+    // Touch: REMAP, LINK (ADD MAPPING on a chip that adds), UNLINK and GUI
+    // for the picked chip, then DONE, at the bar's right (r2a049; MULTIPORT
+    // 2026-12-08; GUI 2026-12-16).
     const PortsViewChip* pick_chip = picked_chip(view);
     int32_t pick_port = 0;
     bool on_port = ports_view_picked_column(view, &pick_port) && pick_port >= 0;
@@ -877,19 +911,21 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     float remap_width = bar_button_width(text->remap, block);
     float link_width = bar_button_width(link_label, block);
     float unlink_width = bar_button_width(text->unlink, block);
-    float buttons_width = view->touch ? remap_width + link_width + unlink_width + done_width + 4.0f * gap : 0.0f;
-    // Narrower still (an upright phone in Spanish): the four share the bar,
+    float gui_width = bar_button_width(text->gui, block);
+    float buttons_width = view->touch ? remap_width + link_width + unlink_width + gui_width + done_width + 5.0f * gap : 0.0f;
+    // Narrower still (an upright phone in Spanish): the five share the bar,
     // each its part of their widths (its word cut at its edge), and no title.
     if (buttons_width > inner_width)
     {
-        float words = buttons_width - 4.0f * gap;
-        float share = (inner_width - 4.0f * gap) / words;
+        float words = buttons_width - 5.0f * gap;
+        float share = (inner_width - 5.0f * gap) / words;
         share = share > 0.0f ? share : 0.0f;
         remap_width = std::floor(remap_width * share);
         link_width = std::floor(link_width * share);
         unlink_width = std::floor(unlink_width * share);
+        gui_width = std::floor(gui_width * share);
         done_width = std::floor(done_width * share);
-        buttons_width = remap_width + link_width + unlink_width + done_width + 4.0f * gap;
+        buttons_width = remap_width + link_width + unlink_width + gui_width + done_width + 5.0f * gap;
     }
     // A narrow screen (a phone upright, a long word): the buttons keep their
     // room and the title is cut at the bar's end, never drawn under them.
@@ -912,27 +948,34 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     float done_x = margin + inner_width - done_width;
     if (view->touch)
     {
-        float unlink_x = done_x - gap - unlink_width;
+        float gui_x = done_x - gap - gui_width;
+        float unlink_x = gui_x - gap - unlink_width;
         float link_x = unlink_x - gap - link_width;
         float remap_x = link_x - gap - remap_width;
         bool usable = pick_chip != nullptr && on_port;
-        if (bar_button(remap_x, header_y, remap_width, header_height, block, text->remap, pick_chip != nullptr))
+        if (bar_button(remap_x, header_y, remap_width, header_height, block, text->remap, pick_chip != nullptr, false))
         {
             input->remap = true;
             input->key = view->picked;
         }
-        if (bar_button(link_x, header_y, link_width, header_height, block, link_label, usable))
+        if (bar_button(link_x, header_y, link_width, header_height, block, link_label, usable, false))
         {
             input->link = true;
             input->key = view->picked;
             input->from = pick_port;
         }
         if (bar_button(unlink_x, header_y, unlink_width, header_height, block, text->unlink,
-                       usable && pick_chip->linked))
+                       usable && pick_chip->linked, false))
         {
             input->unlink = true;
             input->key = view->picked;
             input->from = pick_port;
+        }
+        if (bar_button(gui_x, header_y, gui_width, header_height, block, text->gui, pick_chip != nullptr && view->gui_usable,
+                       pick_chip != nullptr && view->gui_lit))
+        {
+            input->gui = true;
+            input->key = view->picked;
         }
         retro_ui_layer_lipped_face(done_x, header_y, done_width, header_height, CHIP_LIP * block, palette->highlight,
                                    retro_ui_color_darker(palette->highlight));
@@ -963,7 +1006,7 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
         retro_ui_layer_rect(margin, hint_y, inner_width, hint_height, retro_ui_color_set_alpha(palette->panel_dark, CARD_ALPHA));
         retro_ui_layer_clip(margin, hint_y, inner_width, hint_height);
         retro_ui_layer_text(margin + 6.0f * block, hint_y + std::floor((BOARD_HINT - LINE) * 0.5f) * block, text->help,
-                            palette->text_disabled);
+                            view->help_lit ? palette->lit : palette->text_disabled);
         retro_ui_layer_unclip();
         hint_height += gap;
     }

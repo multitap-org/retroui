@@ -23,6 +23,12 @@
 // bar has LINK (a copy on another port; ADD MAPPING for a device that adds a
 // player instead, the keyboard) and UNLINK (this copy off) for touch.
 //
+// GUI (Andrés, 2026-12-15/16): the devices that drive the interface, apart
+// from the ports, carry a small pixel pointer (the flag) at their chip's end,
+// on every copy; dimmed on one that always drives it (the keyboard). Touch
+// gets a GUI button in the title bar, after UNLINK: lit when the pick is in
+// GUI, greyed where it can't change (the frontend says which).
+//
 // LINK CABLE CONSOLES (Andrés, 2026-12-08): a port can carry a console
 // button under its chips. START (`▶ GBA 2`) starts that console; once it
 // runs the port belongs to it: its name over the chips and STOP, held to stop
@@ -52,6 +58,8 @@ struct PortsViewChip
     bool        yours = false;      // the viewer's own (a bar on its left: a phone's pads)
     bool        linked = false;     // MULTIPORT: one of its device's copies on several ports (a line under it)
     bool        adds = false;       // LINK adds one more player instead (the keyboard): ADD MAPPING
+    bool        gui = false;        // drives the interface: the GUI flag at its end
+    bool        gui_dim = false;    // ...dimmed: it always does (the keyboard), it can't be taken out
     // An activity LED at its right (Andrés, 2026-12-15: which mouse is
     // which), lit while its device is used. The frontend sets `active`
     // every frame (ports_view keeps nothing of it).
@@ -99,6 +107,7 @@ struct PortsViewText
     const char* unlink = "UNLINK"; // ...UNLINK: this copy off its port
     const char* add_mapping = "ADD MAPPING";   // ...LINK's place on a chip that `adds`
     const char* stop = "STOP";     // a console's button once it runs (held)
+    const char* gui = "GUI";       // touch: GUI in or out for the picked chip
 };
 
 struct PortsView
@@ -120,6 +129,13 @@ struct PortsView
     // Retro pixels kept free under the board (the button guide's line,
     // r2a038 / r2a041: they never overlap).
     float           bottom_room = 0.0f;
+    // `help` (PortsViewText) in the theme's lit color: a warning (a pad
+    // that isn't in GUI pressed something).
+    bool            help_lit = false;
+    // Touch's GUI button, for the pick (set by the frontend every frame):
+    // lit (the pick is in GUI) and usable (a tap may change it).
+    bool            gui_lit = false;
+    bool            gui_usable = false;
 
     // The tabs (ports_view keeps these).
     uint64_t popped_ms = 0;                        // when they rose for a change (0 = not up)
@@ -185,6 +201,7 @@ struct PortsViewBoardInput
     bool     move = false;     // move `key`'s copy on `from` to `port` (-1 = OUT)
     bool     link = false;     // touch: LINK (or ADD MAPPING) for `key` on `from`
     bool     unlink = false;   // touch: UNLINK, `key`'s copy on `from`
+    bool     gui = false;      // touch: GUI in / out for `key`
     bool     console = false;  // touch: `port`'s console button (START: start it; STOP: the frontend holds it)
     bool     console_down = false;   // ...STOP pressed now (the mouse / finger held on it)
     uint32_t key = 0;
