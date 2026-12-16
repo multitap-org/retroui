@@ -19,10 +19,10 @@
 //   |                                                         |
 //   |                      (the game)       +---------------+ |
 //   |                                       |[PORT 2] DUAL  5| |
-//   |                                       |HOLD [START] TO | |
+//   |                                       |[START]o REMAP  | |
 //   |                                       +---------------+ |
 //   |                                       |[PORT 1] SN30  2| |
-//   |                                       |HOLD [START] TO | |
+//   |                                       |[START]o REMAP  | |
 //   | [P1][P2] status line                  +---------------+ |
 //   +---------------------------------------------------------+
 //
@@ -37,9 +37,14 @@
 
 #include "retro_ui_font.h"
 
+struct TouchFingers;
+
 constexpr uint32_t HUD_VIEW_MAX_CARDS = 8;
 constexpr uint32_t HUD_VIEW_MAX_ICONS = 8;
-constexpr float    HUD_VIEW_CARD_WIDTH = 132.0f;   // retro pixels, every card
+// Retro pixels, every card: the link cable card's lines fit it unclipped,
+// "[GBA 1] REQUESTING LINK CABLE  10" / "[RETURN]o ACCEPT" (Andrés,
+// 2026-12-16). Narrower only on a screen narrower than it.
+constexpr float    HUD_VIEW_CARD_WIDTH = 192.0f;
 constexpr float    HUD_VIEW_MARGIN = 6.0f;         // from the area's sides
 constexpr float    HUD_VIEW_GAP = 3.0f;            // between cards, between icons
 constexpr float    HUD_VIEW_ICON = 13.0f;          // an icon chip's height (and width without a label)
@@ -59,6 +64,14 @@ enum class HudIcon
 // A notification card: a title line (a chip, a title, a corner note such as a
 // countdown) and an optional second line "before [key] after" (a key chip in
 // the middle when `key` isn't empty). Texts are copied in (UTF-8, cut to fit).
+// Every card (Andrés, 2026-12-16): the title line says what happened, the
+// second line, if any, is its action. An action that acts when held
+// (`hold`) has the hold ring right after its key chip, as every held action
+// (it was "HOLD [START] TO ..."): "[START]o ACCEPT", an outline at rest that
+// fills with `key_fill`; without a key (a finger's line, "TAP AND HOLD HERE
+// TO ACCEPT") the ring follows `before`. A card with a `press_id` takes a
+// finger or the mouse: held on the card, it holds like the key
+// (hud_view_finger_hold).
 //
 // Or, as the second line, a row of steps (piccolo's VOLUME and ZOOM, the
 // level widgets): `steps` boxes across the card, the first `steps_lit` lit
@@ -72,7 +85,9 @@ struct HudCard
     char     before[48] = {};    // the second line; all three empty: one line only
     char     key[16] = {};
     char     after[24] = {};
-    float    key_fill = 0.0f;    // 0..1 of the key chip lit (a button being held)
+    float    key_fill = 0.0f;    // 0..1 of the key chip lit (a button being held); with `hold`, of its ring
+    bool     hold = false;       // the key acts when held: the hold ring after its chip (the chip lit while held)
+    uint32_t press_id = 0;       // not 0: a finger or the mouse held on the card holds it (the frontend's id for it)
     float    bar = -1.0f;        // 0..1: a countdown bar along the bottom; < 0: none
     uint32_t steps = 0;          // a row of steps as the second line (<= HUD_VIEW_MAX_STEPS); 0: none
     uint32_t steps_lit = 0;      // the first ones lit: a level
@@ -127,6 +142,18 @@ void hud_view_card_text(HudCard* card, const char* text);
 
 // A card's height in retro pixels (one or two lines).
 float hud_view_card_height(const HudCard* card);
+
+// Whether a card's title line and second line fit its width unclipped
+// (tests check every card's text with it).
+bool hud_view_card_fits(const HudCard* card);
+
+// The fingers (the mouse's left button is one) on the cards with a
+// `press_id`, every frame before the pads play them: a finger that goes down
+// on such a card is the card's (the pads and the game don't take it). While
+// it stays on the card, that card's press_id comes back (its hold runs, as
+// its key held); lifted or slid off, 0 (the hold lets go: cancelled).
+// `scale`: display pixels per retro pixel.
+uint32_t hud_view_finger_hold(const HudStack* stack, const HudArea* area, TouchFingers* fingers, float scale);
 
 // Where a card / an icon goes in `area` (retro pixels, before any slide-in).
 HudRect hud_view_card_rect(const HudStack* stack, const HudArea* area, uint32_t index);

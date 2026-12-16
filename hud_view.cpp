@@ -5,12 +5,16 @@
 #include <cstring>
 
 #include "pixel_font.h"
+#include "pixel_font_imgui.h"   // the hold ring
 #include "retro_ui.h"
+#include "touch_fingers.h"
 
 constexpr float CHIP = 11.0f;             // the title chip
 constexpr float CHIP_LIP = 2.0f;          // a chip's bottom rows, darker (piccoletto's buttons)
 constexpr float CHIP_PADDING = 4.0f;
 constexpr float KEY = 10.0f;              // the key chip on the second line
+constexpr float RING_GAP = 2.0f;          // a held key's chip to its ring
+constexpr float WORD_GAP = 4.0f;          // between the second line's parts, the title line's
 constexpr float PAD_LEFT = 6.0f;          // inside a card, after its coloured edge
 constexpr float PAD_RIGHT = 5.0f;
 constexpr float PAD_TOP = 3.0f;
@@ -124,6 +128,57 @@ float hud_view_card_height(const HudCard* card)
     return has_second_line(card) ? TWO_LINE_HEIGHT : ONE_LINE_HEIGHT;
 }
 
+// The second line's parts, left to right, as draw_card lays them out.
+static float key_width(const HudCard* card)
+{
+    return text_width(card->key) + 2.0f * CHIP_PADDING;
+}
+
+static float second_line_width(const HudCard* card)
+{
+    float width = 0.0f;
+    if (card->before[0] != '\0')
+    {
+        width += text_width(card->before) + WORD_GAP;
+    }
+    if (card->key[0] != '\0')
+    {
+        width += key_width(card) + RING_GAP;
+    }
+    if (card->hold && (card->key[0] != '\0' || card->before[0] != '\0'))
+    {
+        width += text_width(PIXEL_FONT_UTF8_HOLD_RING) + WORD_GAP;
+    }
+    else if (card->key[0] != '\0')
+    {
+        width += WORD_GAP - RING_GAP;
+    }
+    if (card->after[0] != '\0')
+    {
+        width += text_width(card->after);
+    }
+    else if (width > 0.0f)
+    {
+        width -= WORD_GAP;   // nothing after the last gap
+    }
+    return width;
+}
+
+bool hud_view_card_fits(const HudCard* card)
+{
+    float room = HUD_VIEW_CARD_WIDTH - PAD_LEFT - PAD_RIGHT;
+    float title = text_width(card->title);
+    if (card->chip[0] != '\0')
+    {
+        title += text_width(card->chip) + 2.0f * CHIP_PADDING + WORD_GAP;
+    }
+    if (card->corner[0] != '\0')
+    {
+        title += text_width(card->corner) + WORD_GAP;
+    }
+    return title <= room && (card->steps > 0 || second_line_width(card) <= room);
+}
+
 // Newer cards go below older ones: a card's place counts the cards newer
 // than it (later since_ms; the same since_ms: added later).
 static bool newer(const HudStack* stack, uint32_t a, uint32_t b)
@@ -148,12 +203,43 @@ HudRect hud_view_card_rect(const HudStack* stack, const HudArea* area, uint32_t 
             below += hud_view_card_height(&stack->cards[i]) + HUD_VIEW_GAP;
         }
     }
-    rect.width = HUD_VIEW_CARD_WIDTH;
+    float room = area->right - 2.0f * HUD_VIEW_MARGIN;
+    rect.width = room > 0.0f && room < HUD_VIEW_CARD_WIDTH ? std::floor(room) : HUD_VIEW_CARD_WIDTH;
     rect.height = hud_view_card_height(&stack->cards[index]);
     rect.x = area->right - HUD_VIEW_MARGIN - rect.width;
     rect.y = area->bottom - below - rect.height;
     rect.shown = rect.y >= area->top && rect.x >= 0.0f;
     return rect;
+}
+
+static const char* const FINGER_OWNER = "hud card";   // TouchFinger::owner: a finger a card took
+
+uint32_t hud_view_finger_hold(const HudStack* stack, const HudArea* area, TouchFingers* fingers, float scale)
+{
+    float block = scale > 0.0f ? scale : 1.0f;
+    uint32_t held = 0;
+    for (int32_t f = 0; f < fingers->count; f++)
+    {
+        TouchFinger* finger = &fingers->fingers[f];
+        float x = finger->x / block;
+        float y = finger->y / block;
+        uint32_t under = 0;
+        for (uint32_t i = 0; i < stack->card_count && under == 0; i++)
+        {
+            HudRect rect = hud_view_card_rect(stack, area, i);
+            bool inside = rect.shown && x >= rect.x && x < rect.x + rect.width && y >= rect.y && y < rect.y + rect.height;
+            under = inside ? stack->cards[i].press_id : 0;
+        }
+        if (finger->began && finger->owner == nullptr && under != 0)
+        {
+            finger->owner = FINGER_OWNER;   // went down on the card: the card's
+        }
+        if (finger->owner == FINGER_OWNER && !finger->lifted && held == 0)
+        {
+            held = under;
+        }
+    }
+    return held;
 }
 
 static float icon_width(const HudIconChip* chip)
@@ -347,24 +433,40 @@ static void draw_card(const HudCard* card, HudRect rect, float block, uint64_t n
         if (card->before[0] != '\0')
         {
             retro_ui_layer_text(second_x, second_y + block, card->before, retro_ui_color_with_alpha(palette->text, fade));
-            second_x += (text_width(card->before) + 4.0f) * block;
+            second_x += (text_width(card->before) + WORD_GAP) * block;
         }
         if (card->key[0] != '\0')
         {
-            float key_width = (text_width(card->key) + 2.0f * CHIP_PADDING) * block;
+            float chip_width = key_width(card) * block;
             uint32_t face = retro_ui_color_with_alpha(palette->button_face, fade);
-            retro_ui_layer_rect(second_x, second_y, key_width, (KEY - CHIP_LIP) * block, face);
+            retro_ui_layer_rect(second_x, second_y, chip_width, (KEY - CHIP_LIP) * block, face);
             float fill = card->key_fill < 0.0f ? 0.0f : (card->key_fill > 1.0f ? 1.0f : card->key_fill);
-            if (fill > 0.0f)
+            // A held key: lit while held, its ring filling (the button guide's way); else the chip fills.
+            float lit = card->hold ? (fill > 0.0f ? 1.0f : 0.0f) : fill;
+            if (lit > 0.0f)
             {
-                retro_ui_layer_rect(second_x, second_y, std::floor(key_width * fill), (KEY - CHIP_LIP) * block,
+                retro_ui_layer_rect(second_x, second_y, std::floor(chip_width * lit), (KEY - CHIP_LIP) * block,
                                     retro_ui_color_with_alpha(palette->highlight, fade));
             }
-            retro_ui_layer_rect(second_x, second_y + (KEY - CHIP_LIP) * block, key_width, CHIP_LIP * block,
+            retro_ui_layer_rect(second_x, second_y + (KEY - CHIP_LIP) * block, chip_width, CHIP_LIP * block,
                                 retro_ui_color_darker(face));
             retro_ui_layer_text(second_x + CHIP_PADDING * block, second_y, card->key,
-                                retro_ui_color_with_alpha(palette->button_text, fade));
-            second_x += key_width + 4.0f * block;
+                                retro_ui_color_with_alpha(card->hold && lit > 0.0f ? palette->text_highlight : palette->button_text, fade));
+            second_x += chip_width + RING_GAP * block;
+        }
+        if (card->hold && (card->key[0] != '\0' || card->before[0] != '\0'))
+        {
+            // After the key (or the finger's words): at rest dimmer, still readable; filling, lit, while held.
+            float fill = card->key_fill < 0.0f ? 0.0f : (card->key_fill > 1.0f ? 1.0f : card->key_fill);
+            char ring[4] = {};
+            pixel_font_imgui_hold_ring(fill, ring);
+            uint32_t ring_color = fill > 0.0f ? palette->check : retro_ui_color_with_alpha(palette->text, 0.6f);
+            retro_ui_layer_text(second_x, second_y + block, ring, retro_ui_color_with_alpha(ring_color, fade));
+            second_x += (text_width(ring) + WORD_GAP) * block;
+        }
+        else if (card->key[0] != '\0')
+        {
+            second_x += (WORD_GAP - RING_GAP) * block;
         }
         if (card->after[0] != '\0')
         {

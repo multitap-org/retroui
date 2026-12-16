@@ -6,6 +6,7 @@
 
 #include "hud_view.h"
 #include "pixel_font.h"
+#include "touch_fingers.h"
 
 static int g_failures = 0;
 
@@ -23,9 +24,9 @@ static HudCard two_line_card(const char* chip, uint64_t since_ms)
     HudCard card = {};
     std::snprintf(card.chip, sizeof(card.chip), "%s", chip);
     std::snprintf(card.title, sizeof(card.title), "%s", "SN30 PRO");
-    std::snprintf(card.before, sizeof(card.before), "%s", "HOLD");
     std::snprintf(card.key, sizeof(card.key), "%s", "START");
-    std::snprintf(card.after, sizeof(card.after), "%s", "TO REMAP");
+    card.hold = true;   // "[START]o REMAP": the hold ring after the key
+    std::snprintf(card.after, sizeof(card.after), "%s", "REMAP");
     card.since_ms = since_ms;
     return card;
 }
@@ -63,6 +64,88 @@ int main()
     check(above.y + above.height + HUD_VIEW_GAP == bottom.y, "two cards: the older one right above, a gap apart");
     check(!overlap(bottom, above), "two cards: no overlap");
 
+    // A held key's line fits the card; a line too wide for it doesn't.
+    check(hud_view_card_fits(&first), "fits: [START]o REMAP");
+    HudCard wide = first;
+    std::snprintf(wide.before, sizeof(wide.before), "%s", "AAAAAAAAAAAA");
+    std::snprintf(wide.after, sizeof(wide.after), "%s", "AAAAAAAAAAAAAAAAAAAAAAA");
+    check(!hud_view_card_fits(&wide), "fits: a second line too wide");
+    HudCard ring_wide = first;   // [START] 41, the ring 7: 23 letters (137) fit only without it
+    std::snprintf(ring_wide.after, sizeof(ring_wide.after), "%s", "AAAAAAAAAAAAAAAAAAAAAAA");
+    HudCard no_ring = ring_wide;
+    no_ring.hold = false;
+    check(hud_view_card_fits(&no_ring) && !hud_view_card_fits(&ring_wide), "fits: the ring counts");
+
+    // The width is the link cable card's (Andrés, 2026-12-16): its title line
+    // and its second line with the longest keyboard key fit, unclipped.
+    HudCard link = {};
+    std::snprintf(link.chip, sizeof(link.chip), "%s", "GBA 1");
+    std::snprintf(link.title, sizeof(link.title), "%s", "REQUESTING LINK CABLE");
+    std::snprintf(link.corner, sizeof(link.corner), "%s", "10");
+    std::snprintf(link.key, sizeof(link.key), "%s", "RETURN");
+    link.hold = true;
+    std::snprintf(link.after, sizeof(link.after), "%s", "ACCEPT");
+    check(hud_view_card_fits(&link), "fits: GBA 1 REQUESTING LINK CABLE 10 / [RETURN]o ACCEPT");
+    HudCard touch = link;   // a finger's line: the words, then the ring
+    touch.key[0] = '\0';
+    std::snprintf(touch.before, sizeof(touch.before), "%s", "TAP AND HOLD HERE TO ACCEPT");
+    touch.after[0] = '\0';
+    check(hud_view_card_fits(&touch), "fits: TAP AND HOLD HERE TO ACCEPT o");
+
+    // A narrow screen: the cards narrow to it, never off its left edge.
+    HudArea narrow = screen;
+    narrow.right = 150.0f;
+    HudRect thin = hud_view_card_rect(stack, &narrow, 0);
+    check(thin.shown && thin.x == HUD_VIEW_MARGIN && thin.width < HUD_VIEW_CARD_WIDTH, "narrow screen: the card narrows");
+
+    // A finger (or the mouse) held on a card with a press_id holds it; lifted
+    // or slid off, it doesn't; one that went down elsewhere never does.
+    {
+        HudStack* held = new HudStack{};
+        HudCard pressable = first;
+        pressable.press_id = 7;
+        hud_view_add_card(held, &pressable);
+        HudRect on = hud_view_card_rect(held, &screen, 0);
+        float scale = 2.0f;   // display pixels per retro pixel
+        TouchFingers fingers = {};
+        fingers.count = 1;
+        TouchFinger* finger = &fingers.fingers[0];
+        finger->id = 1;
+        finger->x = (on.x + 10.0f) * scale;
+        finger->y = (on.y + 5.0f) * scale;
+        finger->began = true;
+        check(hud_view_finger_hold(held, &screen, &fingers, scale) == 7, "finger: down on the card holds it");
+        check(finger->owner != nullptr, "finger: the card's (the pads don't take it)");
+        finger->began = false;
+        check(hud_view_finger_hold(held, &screen, &fingers, scale) == 7, "finger: still down, still held");
+        finger->x = (on.x - 20.0f) * scale;
+        check(hud_view_finger_hold(held, &screen, &fingers, scale) == 0, "finger: slid off, let go");
+        finger->x = (on.x + 10.0f) * scale;
+        finger->lifted = true;
+        check(hud_view_finger_hold(held, &screen, &fingers, scale) == 0, "finger: lifted, let go");
+        TouchFinger elsewhere = {};
+        elsewhere.x = 10.0f;
+        elsewhere.y = 10.0f;
+        elsewhere.began = true;
+        fingers.fingers[0] = elsewhere;
+        check(hud_view_finger_hold(held, &screen, &fingers, scale) == 0 && fingers.fingers[0].owner == nullptr,
+              "finger: down elsewhere, the card doesn't take it");
+        fingers.fingers[0].began = false;
+        fingers.fingers[0].x = (on.x + 10.0f) * scale;
+        fingers.fingers[0].y = (on.y + 5.0f) * scale;
+        check(hud_view_finger_hold(held, &screen, &fingers, scale) == 0, "finger: slid onto the card, no hold");
+        HudStack* plain = new HudStack{};
+        hud_view_add_card(plain, &first);   // no press_id
+        fingers.fingers[0] = TouchFinger{};
+        fingers.fingers[0].x = (on.x + 10.0f) * scale;
+        fingers.fingers[0].y = (on.y + 5.0f) * scale;
+        fingers.fingers[0].began = true;
+        check(hud_view_finger_hold(plain, &screen, &fingers, scale) == 0 && fingers.fingers[0].owner == nullptr,
+              "finger: a card without an action doesn't take it");
+        delete plain;
+        delete held;
+    }
+
     // One line only: a shorter card.
     HudCard short_card = {};
     std::snprintf(short_card.title, sizeof(short_card.title), "%s", "REWIND: NOTHING RECORDED YET");
@@ -70,9 +153,9 @@ int main()
 
     // A long message wraps at a space onto the second line, each part fitting.
     HudCard wrapped = {};
-    hud_view_card_text(&wrapped, "REWIND IS OFF (SETTINGS > GENERAL)");
-    check(std::strcmp(wrapped.title, "REWIND IS OFF") == 0, "wrap: the first words on the title line");
-    check(std::strcmp(wrapped.before, "(SETTINGS > GENERAL)") == 0, "wrap: the rest on the second line");
+    hud_view_card_text(&wrapped, "REWIND IS OFF: TURN IT ON IN SETTINGS > GENERAL");
+    check(std::strcmp(wrapped.title, "REWIND IS OFF: TURN IT ON IN") == 0, "wrap: the first words on the title line");
+    check(std::strcmp(wrapped.before, "SETTINGS > GENERAL") == 0, "wrap: the rest on the second line");
     check(hud_view_card_height(&wrapped) == hud_view_card_height(&first), "wrap: a two-line card");
     HudCard fits = {};
     hud_view_card_text(&fits, "PAUSED");
