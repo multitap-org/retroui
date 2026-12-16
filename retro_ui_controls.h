@@ -53,6 +53,8 @@ struct RetroUiRow
     bool        end_button_hidden = false; // drawn greyed out, not pressable: the controls
                                            // keep their width and every row ends at the edge
     const char* end_button_help = nullptr;
+    float       end_button_hold = 0.0f;    // seconds: held this long it's another action
+                                           // (retro_ui_row_end_held), with the hold's ring; 0: none
 };
 
 // The row starts: marker, label, then the controls follow on the same line.
@@ -68,6 +70,9 @@ void retro_ui_set_rows_stacked(bool on);
 // The row ends: the end button, when it has one, isn't hidden and the row is
 // enabled. True when it was pressed.
 bool retro_ui_row_end(const RetroUiRow* row);
+// After retro_ui_row_end: its end button was held its end_button_hold (once a
+// hold; letting go of it after that isn't a press).
+bool retro_ui_row_end_held();
 
 // The next control leaves room after it for a button with this label (drawn
 // with retro_ui_row_button). Inside or outside a row.

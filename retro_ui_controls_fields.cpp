@@ -27,6 +27,13 @@
 // control in the row) and a reserved button (for the next control only).
 static float g_row_reserved = 0.0f;
 static float g_next_reserved = 0.0f;
+// The end button held now (RetroUiRow::end_button_hold) and how far, for its
+// ring; the one whose hold went off (letting go of it isn't a press); the
+// row just ended was held.
+static ImGuiID g_end_hold_id = 0;
+static float   g_end_hold_progress = 0.0f;
+static ImGuiID g_end_hold_spent = 0;
+static bool    g_end_held = false;
 // The next control's width set by retro_ui_next_width (0: none).
 static float g_next_width = 0.0f;
 
@@ -76,6 +83,69 @@ bool retro_ui_row_focused()
     return g_row_focused;
 }
 
+// The end button's width; one with a hold has room for the ring too.
+static float end_button_width(const RetroUiRow* row)
+{
+    if (row->end_button_hold <= 0.0f)
+    {
+        return retro_ui_button_width(row->end_button);
+    }
+    char shown[160] = {};
+    retro_ui_hold_label(row->end_button, 1.0f, shown, sizeof(shown));
+    return retro_ui_button_width(shown);
+}
+
+// The end button with a hold: the ring while it's held. True when pressed
+// (not the let-go after a hold); g_end_held when the hold went off.
+static bool end_button_with_hold(const RetroUiRow* row, bool usable, float width)
+{
+    ImGuiID id = ImGui::GetID("###hold");   // the button's own id (the label's "###hold")
+    char shown[160] = {};
+    if (g_end_hold_id == id && g_end_hold_progress > 0.0f)
+    {
+        retro_ui_hold_label(row->end_button, g_end_hold_progress, shown, sizeof(shown));
+    }
+    else
+    {
+        std::snprintf(shown, sizeof(shown), "%s", row->end_button);
+    }
+    char label[200] = {};
+    std::snprintf(label, sizeof(label), "%s###hold", shown);   // (the id stays while the ring turns)
+    bool pressed = retro_ui_button_sized(label, width, 0.0f) && usable;
+    if (!usable)
+    {
+        return false;
+    }
+    bool done = false;
+    float progress = retro_ui_item_hold(row->end_button_hold, &done);
+    if (progress > 0.0f)
+    {
+        g_end_hold_id = id;
+        g_end_hold_progress = progress;
+    }
+    else if (g_end_hold_id == id)
+    {
+        g_end_hold_id = 0;
+        g_end_hold_progress = 0.0f;
+    }
+    if (done)
+    {
+        g_end_held = true;
+        g_end_hold_spent = id;
+    }
+    if (g_end_hold_spent == id && (pressed || !ImGui::IsItemActive()))
+    {
+        g_end_hold_spent = done ? id : 0;
+        pressed = false;   // the let-go after the hold
+    }
+    return pressed;
+}
+
+bool retro_ui_row_end_held()
+{
+    return g_end_held;
+}
+
 void retro_ui_row_begin(const RetroUiRow* row)
 {
     g_focus_before_row = ImGui::GetCurrentContext()->NavIdIsAlive;
@@ -85,7 +155,7 @@ void retro_ui_row_begin(const RetroUiRow* row)
     g_row_corner = ImGui::GetCursorScreenPos();
     retro_ui_internal_set_label(row->label);
     retro_ui_internal_help_row_begin();
-    g_row_reserved = row->end_button != nullptr ? retro_ui_button_width(row->end_button) + retro_ui_item_spacing() : 0.0f;
+    g_row_reserved = row->end_button != nullptr ? end_button_width(row) + retro_ui_item_spacing() : 0.0f;
     g_next_reserved = 0.0f;
     if (row->marker_column)
     {
@@ -149,6 +219,7 @@ void retro_ui_row_begin(const RetroUiRow* row)
 bool retro_ui_row_end(const RetroUiRow* row)
 {
     bool pressed = false;
+    g_end_held = false;
     if (!row->enabled)
     {
         // A disabled item needs AllowWhenDisabled for its tooltip.
@@ -163,13 +234,21 @@ bool retro_ui_row_end(const RetroUiRow* row)
     if (row->end_button != nullptr)
     {
         bool usable = row->enabled && !row->end_button_hidden;
-        ImGui::SameLine(ImGui::GetContentRegionMax().x - retro_ui_button_width(row->end_button));
+        float width = end_button_width(row);
+        ImGui::SameLine(ImGui::GetContentRegionMax().x - width);
         ImGui::PushID("end");
         if (row->enabled && !usable)
         {
             ImGui::BeginDisabled();
         }
-        pressed = retro_ui_button(row->end_button) && usable;
+        if (row->end_button_hold > 0.0f)
+        {
+            pressed = end_button_with_hold(row, usable, width);
+        }
+        else
+        {
+            pressed = retro_ui_button(row->end_button) && usable;
+        }
         if (row->enabled && !usable)
         {
             ImGui::EndDisabled();
