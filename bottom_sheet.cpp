@@ -23,7 +23,10 @@ void bottom_sheet_place(BottomSheet* sheet, float needed, float bottom_room, int
 {
     const ImGuiIO& io = ImGui::GetIO();
     float block = static_cast<float>(scale > 0 ? scale : 1);
-    float screen_height = io.DisplaySize.y - bottom_room * block;   // the button guide's line stays under it, uncovered
+    // The button guide's line stays under it, uncovered (and its help line above that: retro_ui_help_floor).
+    float screen_height = io.DisplaySize.y - bottom_room * block;
+    float floor = retro_ui_help_floor(block);
+    screen_height = screen_height < floor ? screen_height : floor;
     float height = needed * block;
     height = height < SHEET_SHARE * screen_height ? SHEET_SHARE * screen_height : height;
     height = height > SHEET_SHARE_MAX * screen_height ? SHEET_SHARE_MAX * screen_height : height;
@@ -85,7 +88,7 @@ void bottom_sheet_draw_card(float x, float y, float width, float height, bool pi
     }
 }
 
-void bottom_sheet_begin_window(const char* id, const BottomSheetPlace* place, RetroUiFont* pixel_font, int32_t scale,
+void bottom_sheet_begin_window(const char* id, BottomSheetPlace* place, RetroUiFont* pixel_font, int32_t scale,
                                bool focus)
 {
     ImGui::SetNextWindowPos(ImVec2(0.0f, place->top), ImGuiCond_Always);
@@ -100,14 +103,21 @@ void bottom_sheet_begin_window(const char* id, const BottomSheetPlace* place, Re
                              ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollWithMouse;
     ImGui::Begin(id, nullptr, flags);
     ImGui::PopStyleVar(2);
-    retro_ui_internal_push_pixel_font(pixel_font, static_cast<float>(scale > 0 ? scale : 1));
+    float block = static_cast<float>(scale > 0 ? scale : 1);
+    retro_ui_push_theme(pixel_font, scale > 0 ? scale : 1);   // (its cards' tooltips in the theme's look)
     retro_ui_internal_use_nearest_sampler();
+    // The help line (a pad or the keys): its own row at the sheet's bottom,
+    // which ends above the button guide's line; the cards end above it.
+    float help = retro_ui_internal_help_height(id, block);
+    place->content_height = place->content_height > help ? place->content_height - help : 0.0f;
+    retro_ui_internal_help_begin(id, block, true, false);
 }
 
 void bottom_sheet_end_window()
 {
+    retro_ui_internal_help_end();
     retro_ui_internal_use_linear_sampler();
-    ImGui::PopFont();
+    retro_ui_pop_theme();
     ImGui::End();
 }
 

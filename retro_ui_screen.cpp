@@ -83,6 +83,29 @@ float retro_ui_bottom_reserved()
     return g_bottom_reserved;
 }
 
+float retro_ui_help_floor_for(float screen_height, float bottom_reserved, float guide_height, float block)
+{
+    float guide = guide_height * block;
+    float kept = bottom_reserved > guide ? bottom_reserved : guide;
+    float floor = screen_height - kept;
+    return floor > 0.0f ? floor : 0.0f;
+}
+
+float retro_ui_help_floor(float block)
+{
+    return retro_ui_help_floor_for(ImGui::GetIO().DisplaySize.y, g_bottom_reserved, g_guide_height, block);
+}
+
+float retro_ui_keep_above(float top, float height, float floor)
+{
+    if (top + height <= floor)
+    {
+        return top;
+    }
+    float moved = floor - height;
+    return moved > 0.0f ? moved : 0.0f;
+}
+
 bool retro_ui_page_mode()
 {
     return g_page_mode;

@@ -78,8 +78,12 @@ void bottom_sheet_draw_card(float x, float y, float width, float height, bool pi
 // A window over the sheet with no frame: its cards (bottom_sheet_card) take
 // the keyboard's and a pad's focus and the clicks. `focus`: it takes the
 // focus now (it opens). Draw in it with the layer functions (retro_ui.h).
-// Pair with bottom_sheet_end_window.
-void bottom_sheet_begin_window(const char* id, const BottomSheetPlace* place, RetroUiFont* pixel_font, int32_t scale,
+// Pair with bottom_sheet_end_window. With the help bar on (a pad or the keys,
+// retro_ui_set_help_bar), the cards' help (retro_ui_item_help after
+// bottom_sheet_card) is its help line: a row of its own at the sheet's
+// bottom, above the button guide's line; `place`'s content_height ends above
+// it. With the mouse, the help is a tooltip.
+void bottom_sheet_begin_window(const char* id, BottomSheetPlace* place, RetroUiFont* pixel_font, int32_t scale,
                                bool focus);
 void bottom_sheet_end_window();
 

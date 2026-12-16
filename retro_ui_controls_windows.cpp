@@ -149,11 +149,14 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     // The help bar's two lines on top of a fixed height (a window the user
     // resizes keeps its own: the bar takes them from its contents).
     float block = static_cast<float>(scale);
+    float help_height = retro_ui_internal_help_height(title, block);
+    // Its help bar ends above the button guide's line (retro_ui_help_floor).
+    float floor = retro_ui_help_floor(block);
     float height = window->height;
     if (height > 0.0f && !window->resizable)
     {
-        height += retro_ui_internal_help_height(title, block);
-        height = height < io.DisplaySize.y ? height : io.DisplaySize.y;
+        height += help_height;
+        height = height < floor ? height : floor;
     }
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoCollapse | ImGuiWindowFlags_NoSavedSettings;
     if (window->width > 0.0f || window->height > 0.0f)
@@ -198,7 +201,7 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     if (strip)
     {
         // Along the bottom (over the help bar's room only), edge to edge; its height follows its contents.
-        ImGui::SetNextWindowPos(ImVec2(0.0f, io.DisplaySize.y - retro_ui_bottom_reserved()), ImGuiCond_Always, ImVec2(0.0f, 1.0f));
+        ImGui::SetNextWindowPos(ImVec2(0.0f, floor), ImGuiCond_Always, ImVec2(0.0f, 1.0f));
         ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x, 0.0f), ImGuiCond_Always);
         flags |= ImGuiWindowFlags_AlwaysAutoResize | ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize;
     }
@@ -217,14 +220,29 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     if (page)
     {
         ImGui::SetNextWindowPos(ImVec2(window->page_left, window->page_top), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x - window->page_left,
-                                        io.DisplaySize.y - retro_ui_bottom_reserved() - window->page_top), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x - window->page_left, floor - window->page_top), ImGuiCond_Always);
         flags &= ~ImGuiWindowFlags_AlwaysAutoResize;
         flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize;
         header_padding = std::floor((PAGE_HEADER * static_cast<float>(scale) - ImGui::GetFontSize()) * 0.5f);
         header_padding = header_padding > 0.0f ? header_padding : 0.0f;
         // (ImGui sizes the title bar from FramePadding when the window begins.)
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, header_padding));
+    }
+    if (!strip && !page && help_height > 0.0f)
+    {
+        // Anywhere else, a window with a help bar that would reach the guide's
+        // line goes up (by last frame's size; a centered one from the middle).
+        const ImGuiWindow* last = ImGui::FindWindowByName(title);
+        if (last != nullptr && last->WasActive)
+        {
+            float x = window->centered ? std::floor((io.DisplaySize.x - last->Size.x) * 0.5f) : last->Pos.x;
+            float y = window->centered ? std::floor((io.DisplaySize.y - last->Size.y) * 0.5f) : last->Pos.y;
+            float top = retro_ui_keep_above(y, last->Size.y, floor);
+            if (top != y)
+            {
+                ImGui::SetNextWindowPos(ImVec2(x, top), ImGuiCond_Always);
+            }
+        }
     }
     if (window->focus)
     {
@@ -659,7 +677,7 @@ bool retro_ui_internal_begin_page_popup(const char* title, bool closable, bool* 
     const ImGuiIO& io = ImGui::GetIO();
     float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f), ImGuiCond_Always);
-    ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x, io.DisplaySize.y - retro_ui_bottom_reserved()), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x, retro_ui_help_floor(block)), ImGuiCond_Always);
     float padding = std::floor((PAGE_HEADER * block - ImGui::GetFontSize()) * 0.5f);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, padding > 0.0f ? padding : 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(MODAL_PADDING * block, MODAL_PADDING * block));

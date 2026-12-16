@@ -85,6 +85,19 @@ int main()
     }
     check(distinct, "palette: every color index its own field");
 
+    // The help line's floor: above the button guide's line, or what's kept
+    // free at the bottom, whichever is taller; nothing shown: the screen's bottom.
+    check(retro_ui_help_floor_for(720.0f, 0.0f, 0.0f, 2.0f) == 720.0f, "help floor: no guide, the screen's bottom");
+    check(retro_ui_help_floor_for(720.0f, 0.0f, 13.0f, 2.0f) == 694.0f, "help floor: above the guide's line");
+    check(retro_ui_help_floor_for(720.0f, 0.0f, 26.0f, 3.0f) == 642.0f, "help floor: above the guide's two lines");
+    check(retro_ui_help_floor_for(720.0f, 40.0f, 13.0f, 2.0f) == 680.0f, "help floor: the room kept, when taller");
+    check(retro_ui_help_floor_for(20.0f, 0.0f, 13.0f, 2.0f) == 0.0f, "help floor: never under the screen's top");
+    // A window above it: moved up only when it reaches it, never past the top.
+    check(retro_ui_keep_above(100.0f, 200.0f, 694.0f) == 100.0f, "keep above: clear of it, it stays");
+    check(retro_ui_keep_above(600.0f, 200.0f, 694.0f) == 494.0f, "keep above: it ends at the floor");
+    check(retro_ui_keep_above(494.0f, 200.0f, 694.0f) == 494.0f, "keep above: just there, it stays");
+    check(retro_ui_keep_above(300.0f, 800.0f, 694.0f) == 0.0f, "keep above: taller than the room, at the top");
+
     if (g_failures != 0)
     {
         return 1;

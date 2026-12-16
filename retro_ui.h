@@ -275,6 +275,17 @@ float retro_ui_guide_height();
 // 0 (the default): none. Set before the frame's first window.
 void retro_ui_set_bottom_reserved(float pixels);
 float retro_ui_bottom_reserved();
+// The help line's floor, window pixels: every help line (a window's help bar,
+// the bottom sheet's) ends here, on a row of its own above the button guide's
+// line, never sharing it or drawn over it, at any screen size (Andrés,
+// 2026-12-16). The screen's height less the larger of what's kept free at the
+// bottom (retro_ui_bottom_reserved) and the guide's line (retro_ui_guide_height,
+// `block` window pixels per retro pixel). No guide and nothing kept: the screen's bottom.
+float retro_ui_help_floor_for(float screen_height, float bottom_reserved, float guide_height, float block);
+float retro_ui_help_floor(float block);   // this frame's, for ImGui's screen
+// A window `height` tall at `top`: its top, moved up only as far as it takes
+// to end at `floor` (never above the screen's top).
+float retro_ui_keep_above(float top, float height, float floor);
 // Page mode on a screen taller than wide: panes that sit side by side on the
 // desktop go one above the other (rows already stack by themselves).
 bool retro_ui_page_upright();
