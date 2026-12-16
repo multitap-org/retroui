@@ -394,6 +394,21 @@ bool retro_ui_button_sized(const char* label, float width, float height);
 bool retro_ui_grey_button_sized(const char* label, float width, float height);      // drawn greyed (a disabled one of a page's modal)
 bool retro_ui_primary_button_sized(const char* label, float width, float height);   // in the highlight color
 
+// Items: the side panel's look in a window (the desktop's QUICK MENU window,
+// whose sections hold what the panel's pages hold). Between begin and end,
+// items are as far apart as the panel's (SIDE_PANEL_GAP, both ways); an item
+// is a button as tall as the panel's (SIDE_PANEL_ROW) with its label at the
+// left (SIDE_PANEL_TEXT_INSET in), `width` across (0: the rest of the line);
+// `primary`: in the highlight color (RESUME). Greyed inside
+// retro_ui_begin_disabled. A held one's label carries its ring
+// (retro_ui_hold_label). The separator is the panel's line between groups.
+void  retro_ui_begin_items();
+void  retro_ui_end_items();
+bool  retro_ui_item_button(const char* label, float width, bool primary);
+void  retro_ui_item_separator();
+float retro_ui_item_height();   // an item's height
+float retro_ui_item_step();     // ...and the gap under it (between begin and end): rows of items are this far apart
+
 // A countdown (e.g. "REVERT (12)" until it acts by itself): the seconds left
 // of `total_ms` started at `started_ms`, rounded up; all of them while
 // now_ms is before started_ms (the clock went back: nothing acts yet, as

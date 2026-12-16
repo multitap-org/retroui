@@ -12,6 +12,7 @@
 
 #include "pixel_font_imgui.h"
 #include "retro_ui_internal.h"
+#include "side_panel.h"   // the items' measures
 
 // --- Raised edges and the pixel ---------------------------------------------
 
@@ -53,6 +54,8 @@ static void draw_raised(ImVec2 min, ImVec2 max, float block)
 static bool g_primary_face = false;   // the button being drawn is in the highlight color
 
 static bool g_dim_label = false;   // the button being drawn is greyed
+
+static bool g_label_left = false;   // the button being drawn is an item: its label at the left
 
 static void draw_button_face(ImVec2 min, ImVec2 max, bool pressed)
 {
@@ -131,11 +134,15 @@ bool retro_ui_button_sized(const char* label, float width, float height)
     {
         draw_raised(min, max, block);   // pressed: flat
     }
-    // The label, centered like ImGui's; down a pixel while pressed.
+    // The label, centered like ImGui's (an item's at the left); down a pixel while pressed.
     const char* end = ImGui::FindRenderedTextEnd(label);
     ImVec2 text = ImGui::CalcTextSize(label, end);
     // (Centered on its ink: the measured width counts the last letter's 1-pixel gap.)
     float x = static_cast<float>(static_cast<int32_t>(min.x + (max.x - min.x - (text.x - block)) * 0.5f));
+    if (g_label_left)
+    {
+        x = std::floor(min.x + SIDE_PANEL_TEXT_INSET * block);
+    }
     float y = static_cast<float>(static_cast<int32_t>(min.y + (max.y - min.y - text.y) * 0.5f)) + (held ? block : 0.0f);
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     bool disabled = g_dim_label || (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
@@ -148,6 +155,51 @@ bool retro_ui_button_sized(const char* label, float width, float height)
 bool retro_ui_button(const char* label)
 {
     return retro_ui_button_sized(label, 0.0f, 0.0f);
+}
+
+// --- Items (the side panel's look in a window) ------------------------------
+
+void retro_ui_begin_items()
+{
+    float gap = SIDE_PANEL_GAP * retro_pixel();
+    ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(gap, gap));
+}
+
+void retro_ui_end_items()
+{
+    ImGui::PopStyleVar();
+}
+
+float retro_ui_item_height()
+{
+    return SIDE_PANEL_ROW * retro_pixel();
+}
+
+float retro_ui_item_step()
+{
+    return retro_ui_item_height() + ImGui::GetStyle().ItemSpacing.y;
+}
+
+bool retro_ui_item_button(const char* label, float width, bool primary)
+{
+    float shown_width = width > 0.0f ? width : ImGui::GetContentRegionAvail().x;
+    g_label_left = true;
+    g_primary_face = primary;
+    bool pressed = retro_ui_button_sized(label, shown_width, retro_ui_item_height());
+    g_primary_face = false;
+    g_label_left = false;
+    return pressed;
+}
+
+void retro_ui_item_separator()
+{
+    // One retro pixel of the panel's light, across the line (side_panel's line before the widgets).
+    float block = retro_pixel();
+    ImVec2 at = ImGui::GetCursorScreenPos();
+    float width = ImGui::GetContentRegionAvail().x;
+    ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + width, at.y + block),
+                                              retro_ui_color_imgui(retro_ui_palette()->panel_light));
+    ImGui::Dummy(ImVec2(width, block));
 }
 
 int retro_ui_seconds_left(uint64_t now_ms, uint64_t started_ms, uint64_t total_ms)

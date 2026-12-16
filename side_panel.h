@@ -57,6 +57,7 @@ constexpr float SIDE_PANEL_MARGIN = 8.0f;    // inside the panel's edges
 constexpr float SIDE_PANEL_ROW    = 20.0f;   // an item's height
 constexpr float SIDE_PANEL_VALUE_ROW = 30.0f;   // an item with its value under its label
 constexpr float SIDE_PANEL_GAP    = 4.0f;    // between items
+constexpr float SIDE_PANEL_TEXT_INSET = 8.0f;   // a label from the item's left edge (a window's items too: retro_ui_item_button)
 constexpr float SIDE_PANEL_GUIDE  = 16.0f;   // the row under the help bar (the button guide's, B6; on touch only with SidePanel::touch_guide)
 constexpr uint32_t SIDE_PANEL_WHY = 0xFFE8B840u;   // a greyed item's help: why it's greyed (amber)
 
