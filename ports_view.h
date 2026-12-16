@@ -46,6 +46,7 @@
 #include <string>
 #include <vector>
 
+#include "bottom_sheet.h"
 #include "retro_ui_font.h"
 
 constexpr uint32_t PORTS_VIEW_MAX_PORTS = 8;
@@ -152,9 +153,8 @@ struct PortsView
     int32_t  picked_port = -1;           // ...and its column (-1 OUT): a linked device has a copy in several
     float    scroll = -1.0f;             // window pixels (-1: placed at once next draw)
     float    scroll_target = 0.0f;
-    float    board_rise = 0.0f;           // how far the sheet has slid up (0..1; animated)
+    BottomSheet sheet;                    // the board's sheet (bottom_sheet.h: SCREEN MANAGER's too)
     bool     done_focus = false;          // UP / DOWN reached DONE (a pad's A takes it; the pick isn't lit)
-    uint64_t board_last_ms = 0;
 };
 
 // No game: nothing shown, nothing remembered.

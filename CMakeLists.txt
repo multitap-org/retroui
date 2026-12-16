@@ -63,6 +63,7 @@ add_library(retroui STATIC
     continue_view_phone.cpp
     pad_picture.cpp
     ports_view.cpp
+    bottom_sheet.cpp
     port_indicators.cpp
     dvr_view.cpp
     dvr_view_phone.cpp

@@ -27,16 +27,14 @@ constexpr float LINKED_LINE  = 2.0f;    // under a linked device's copies
 constexpr float GAP          = 3.0f;
 constexpr float PEEK         = CARD_PADDING + HEADER;   // risen this far, only the first line shows
 
-// The board.
-constexpr float BOARD_MARGIN = 8.0f;
-constexpr float BOARD_HEADER = 15.0f;
+// The board (its sheet, title band and cards: bottom_sheet.h).
+constexpr float BOARD_MARGIN = BOTTOM_SHEET_MARGIN;
+constexpr float BOARD_HEADER = BOTTOM_SHEET_HEADER;
 constexpr float BOARD_HINT   = 11.0f;
-constexpr float BOARD_GAP    = 4.0f;
+constexpr float BOARD_GAP    = BOTTOM_SHEET_GAP;
 constexpr float DONE_WIDTH   = 40.0f;
 constexpr float BAR_BUTTON_PADDING = 6.0f;   // a title bar button's word, from its sides
 constexpr float ARROW_WIDTH  = 12.0f;
-constexpr float BOARD_SHEET     = 0.4f;   // the share of the screen the board takes from the bottom...
-constexpr float BOARD_SHEET_MAX = 0.7f;   // ...more only if a column needs it, up to this
 constexpr uint32_t ROW_CHIPS    = 2;      // rows (upright): chips side by side in a port's row
 
 // Over the game: cards the game shows through (piccoletto's). The frontend
@@ -664,8 +662,7 @@ void ports_view_draw_tabs(PortsView* view, ImFont* pixel_font, int32_t scale, co
 
 void ports_view_open_board(PortsView* view)
 {
-    view->board_rise = 0.0f;
-    view->board_last_ms = 0;
+    bottom_sheet_open(&view->sheet);
     view->scroll = -1.0f;
     view->done_focus = false;
 }
@@ -775,12 +772,8 @@ static void draw_rows(PortsView* view, const PortsViewText* text, float x, float
         const PortsViewColumn* column = board_column(view, r, &port);
         float card = row_card_height(view, column) * block;
         bool target = has_pick && port != picked_port && !column_has(column, view->picked);   // (a port that has it takes no copy)
-        retro_ui_layer_face(x, row_y, width, card, retro_ui_color_set_alpha(palette->panel_face, CARD_ALPHA));
-        if (has_pick && port == picked_port)
-        {
-            // The picked chip's own port: the theme's edge (the others say MOVE HERE).
-            retro_ui_layer_outline(x, row_y, width, card, block, palette->edge);
-        }
+        // The picked chip's own port outlined (the others say MOVE HERE).
+        bottom_sheet_draw_card(x, row_y, width, card, has_pick && port == picked_port, block);
         float line_x = x + CARD_PADDING * block;
         float line_y = row_y + CARD_PADDING * block;
         float right = x + width - CARD_PADDING * block;
@@ -857,10 +850,7 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
         return;
     }
     const RetroUiPalette* palette = retro_ui_palette();
-    const ImGuiIO& io = ImGui::GetIO();
     float block = static_cast<float>(scale);
-    float screen_width = io.DisplaySize.x;
-    float screen_height = io.DisplaySize.y;
 
     // A sheet from the bottom (where the tabs are): 40% of the screen, taller
     // (up to 70%) only if the tallest column needs it; it slides up.
@@ -877,28 +867,19 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     float content_needed = view->rows ? stacked : tallest;
     bool hint_row = text->help != nullptr && text->help[0] != '\0';   // (piccolo's is in the hint bar)
     float hint_room = hint_row ? BOARD_HINT + BOARD_GAP : 0.0f;
-    float needed = (2.0f * BOARD_MARGIN + BOARD_HEADER + hint_room + BOARD_GAP + content_needed) * block;
-    screen_height -= view->bottom_room * block;   // the button guide's line stays under it, uncovered
-    float sheet_height = needed < BOARD_SHEET * screen_height ? BOARD_SHEET * screen_height : needed;
-    sheet_height = sheet_height > BOARD_SHEET_MAX * screen_height ? BOARD_SHEET_MAX * screen_height : sheet_height;
-    float dt = view->board_last_ms == 0 || now_ms < view->board_last_ms
-                   ? 0.0f
-                   : static_cast<float>(now_ms - view->board_last_ms) / 1000.0f;
-    view->board_last_ms = now_ms;
-    dt = dt > 0.1f ? 0.1f : dt;
-    view->board_rise += (1.0f - view->board_rise) * (1.0f - std::exp(-EASE_RATE * dt));
-    view->board_rise = view->board_rise > 0.995f ? 1.0f : view->board_rise;
-    float sheet_top = std::floor(screen_height - sheet_height * view->board_rise);
+    float needed = 2.0f * BOARD_MARGIN + BOARD_HEADER + hint_room + BOARD_GAP + content_needed;
+    BottomSheetPlace place;
+    bottom_sheet_place(&view->sheet, needed, view->bottom_room, scale, now_ms, &place);
     retro_ui_begin_layer("##ports_board", pixel_font, scale, true);
     retro_ui_layer_is_popup();   // over the button guide
-    retro_ui_layer_rect(0.0f, sheet_top, screen_width, sheet_height, retro_ui_widget_backdrop());   // every widget's (r2a073)
+    bottom_sheet_draw_backdrop(&place);
 
     // The title bar with DONE, and the hint under it (piccoletto's).
-    float margin = BOARD_MARGIN * block;
-    float gap = BOARD_GAP * block;
-    float inner_width = screen_width - 2.0f * margin;
-    float header_y = sheet_top + margin;
-    float header_height = BOARD_HEADER * block;
+    float margin = place.margin;
+    float gap = place.gap;
+    float inner_width = place.inner_width;
+    float header_y = place.header_y;
+    float header_height = place.header_height;
     float done_width = DONE_WIDTH * block;
     float text_offset = std::floor((BOARD_HEADER - LINE) * 0.5f) * block;
     // Touch: REMAP, LINK (ADD MAPPING on a chip that adds), UNLINK and GUI
@@ -930,21 +911,7 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     // A narrow screen (a phone upright, a long word): the buttons keep their
     // room and the title is cut at the bar's end, never drawn under them.
     float bar_width = inner_width - buttons_width > 0.0f ? inner_width - buttons_width : 0.0f;
-    retro_ui_layer_rect(margin, header_y, bar_width, header_height, retro_ui_color_set_alpha(palette->panel_dark, CARD_ALPHA));
-    retro_ui_layer_clip(margin, header_y, bar_width, header_height);
-    retro_ui_layer_text(margin + 6.0f * block, header_y + text_offset, text->title, palette->text_highlight);
-    // A hint at the bar's right (the help line under it is full already).
-    if (text->header_hint != nullptr && text->header_hint[0] != '\0')
-    {
-        float bar_right = margin + bar_width;
-        float hint_width = retro_ui_layer_text_width(text->header_hint);
-        float hint_x = bar_right - 6.0f * block - hint_width;
-        if (hint_x > margin + 6.0f * block + retro_ui_layer_text_width(text->title) + 12.0f * block)
-        {
-            retro_ui_layer_text(hint_x, header_y + text_offset, text->header_hint, palette->text_disabled);
-        }
-    }
-    retro_ui_layer_unclip();
+    bottom_sheet_draw_title(&place, bar_width, text->title, text->header_hint);
     float done_x = margin + inner_width - done_width;
     if (view->touch)
     {
@@ -1013,7 +980,7 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
 
     // The columns side by side; scrolled when they don't fit.
     float content_y = hint_y + hint_height;
-    float content_height = sheet_top + sheet_height - content_y - margin;   // (down to the sheet's bottom)
+    float content_height = place.top + place.height - content_y - margin;   // (down to the sheet's bottom)
     content_height = content_height < 0.0f ? 0.0f : content_height;
     if (view->rows)
     {
@@ -1062,13 +1029,9 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
         {
             continue;
         }
-        retro_ui_layer_face(x, content_y, column_width, card, retro_ui_color_set_alpha(palette->panel_face, CARD_ALPHA));
-        if (has_pick && port == picked_port)
-        {
-            // The picked chip's own port, in the theme's edge (Andrés: the active one, not the targets; the
-            // other columns still take the tap that moves it there, r2a047).
-            retro_ui_layer_outline(x, content_y, column_width, card, block, palette->edge);
-        }
+        // The picked chip's own port outlined (Andrés: the active one, not the targets; the
+        // other columns still take the tap that moves it there, r2a047).
+        bottom_sheet_draw_card(x, content_y, column_width, card, has_pick && port == picked_port, block);
         retro_ui_layer_clip(x, content_y, column_width, card);   // (a narrow column cuts its own text, never the next one's)
         float line_x = x + CARD_PADDING * block;
         float line_y = content_y + CARD_PADDING * block;

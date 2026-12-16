@@ -1,0 +1,132 @@
+#include "bottom_sheet.h"
+
+#include <cmath>
+
+#include "imgui.h"
+#include "retro_ui.h"
+#include "retro_ui_internal.h"
+
+constexpr float SHEET_SHARE     = 0.4f;   // the share of the screen it takes from the bottom...
+constexpr float SHEET_SHARE_MAX = 0.7f;   // ...more only if its contents need it, up to this
+constexpr float EASE_RATE       = 14.0f;  // per second: how fast it closes in on where it's going
+constexpr float LINE            = 7.0f;   // a line of the pixel font
+constexpr float TITLE_INSET     = 6.0f;   // the title from the band's left, the hint from its right
+
+void bottom_sheet_open(BottomSheet* sheet)
+{
+    sheet->rise = 0.0f;
+    sheet->last_ms = 0;
+}
+
+void bottom_sheet_place(BottomSheet* sheet, float needed, float bottom_room, int32_t scale, uint64_t now_ms,
+                        BottomSheetPlace* place)
+{
+    const ImGuiIO& io = ImGui::GetIO();
+    float block = static_cast<float>(scale > 0 ? scale : 1);
+    float screen_height = io.DisplaySize.y - bottom_room * block;   // the button guide's line stays under it, uncovered
+    float height = needed * block;
+    height = height < SHEET_SHARE * screen_height ? SHEET_SHARE * screen_height : height;
+    height = height > SHEET_SHARE_MAX * screen_height ? SHEET_SHARE_MAX * screen_height : height;
+    float dt = sheet->last_ms == 0 || now_ms < sheet->last_ms ? 0.0f : static_cast<float>(now_ms - sheet->last_ms) / 1000.0f;
+    sheet->last_ms = now_ms;
+    dt = dt > 0.1f ? 0.1f : dt;
+    sheet->rise += (1.0f - sheet->rise) * (1.0f - std::exp(-EASE_RATE * dt));
+    sheet->rise = sheet->rise > 0.995f ? 1.0f : sheet->rise;
+
+    *place = BottomSheetPlace{};
+    place->block = block;
+    place->width = io.DisplaySize.x;
+    place->height = height;
+    place->top = std::floor(screen_height - height * sheet->rise);
+    place->margin = BOTTOM_SHEET_MARGIN * block;
+    place->gap = BOTTOM_SHEET_GAP * block;
+    place->inner_width = place->width - 2.0f * place->margin;
+    place->header_y = place->top + place->margin;
+    place->header_height = BOTTOM_SHEET_HEADER * block;
+    place->content_y = place->header_y + place->header_height + place->gap;
+    place->content_height = place->top + height - place->content_y - place->margin;   // (down to the sheet's bottom)
+    place->content_height = place->content_height < 0.0f ? 0.0f : place->content_height;
+}
+
+void bottom_sheet_draw_backdrop(const BottomSheetPlace* place)
+{
+    retro_ui_layer_rect(0.0f, place->top, place->width, place->height, retro_ui_widget_backdrop());   // every widget's (r2a073)
+}
+
+void bottom_sheet_draw_title(const BottomSheetPlace* place, float width, const char* title, const char* hint)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    float block = place->block;
+    float x = place->margin;
+    float y = place->header_y;
+    float text_y = y + std::floor((BOTTOM_SHEET_HEADER - LINE) * 0.5f) * block;
+    retro_ui_layer_rect(x, y, width, place->header_height, retro_ui_color_set_alpha(palette->panel_dark, RETRO_UI_CARD_ALPHA));
+    // A narrow screen (a phone upright, a long word): the title is cut at the band's end.
+    retro_ui_layer_clip(x, y, width, place->header_height);
+    retro_ui_layer_text(x + TITLE_INSET * block, text_y, title, palette->text_highlight);
+    if (hint != nullptr && hint[0] != '\0')
+    {
+        float hint_x = x + width - TITLE_INSET * block - retro_ui_layer_text_width(hint);
+        if (hint_x > x + TITLE_INSET * block + retro_ui_layer_text_width(title) + 12.0f * block)
+        {
+            retro_ui_layer_text(hint_x, text_y, hint, palette->text_disabled);
+        }
+    }
+    retro_ui_layer_unclip();
+}
+
+void bottom_sheet_draw_card(float x, float y, float width, float height, bool picked, float block)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    retro_ui_layer_face(x, y, width, height, retro_ui_color_set_alpha(palette->panel_face, RETRO_UI_CARD_ALPHA));
+    if (picked)
+    {
+        retro_ui_layer_outline(x, y, width, height, block, palette->edge);
+    }
+}
+
+void bottom_sheet_begin_window(const char* id, const BottomSheetPlace* place, RetroUiFont* pixel_font, int32_t scale,
+                               bool focus)
+{
+    ImGui::SetNextWindowPos(ImVec2(0.0f, place->top), ImGuiCond_Always);
+    ImGui::SetNextWindowSize(ImVec2(place->width, place->height), ImGuiCond_Always);
+    if (focus)
+    {
+        ImGui::SetNextWindowFocus();
+    }
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(0.0f, 0.0f));
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowBorderSize, 0.0f);   // (ImGui would clip a pixel off at the screen's edges)
+    ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoSavedSettings |
+                             ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoScrollWithMouse;
+    ImGui::Begin(id, nullptr, flags);
+    ImGui::PopStyleVar(2);
+    retro_ui_internal_push_pixel_font(pixel_font, static_cast<float>(scale > 0 ? scale : 1));
+    retro_ui_internal_use_nearest_sampler();
+}
+
+void bottom_sheet_end_window()
+{
+    retro_ui_internal_use_linear_sampler();
+    ImGui::PopFont();
+    ImGui::End();
+}
+
+void bottom_sheet_card(const char* id, float x, float y, float width, float height, bool focus_now,
+                       BottomSheetCardInput* input)
+{
+    *input = BottomSheetCardInput{};
+    if (width < 1.0f || height < 1.0f)
+    {
+        return;
+    }
+    if (focus_now)
+    {
+        ImGui::SetKeyboardFocusHere();
+    }
+    ImGui::SetCursorScreenPos(ImVec2(x, y));
+    // (The picked card's outline is the focus: ImGui's own cursor would be a second one.)
+    ImGui::PushStyleColor(ImGuiCol_NavCursor, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+    input->pressed = ImGui::InvisibleButton(id, ImVec2(width, height), ImGuiButtonFlags_EnableNav);
+    ImGui::PopStyleColor();
+    input->focused = ImGui::IsItemFocused();
+}

@@ -99,7 +99,7 @@ int main()
     float full = board_bottom(&view);
     check(full >= 269.0f, "no room kept: down to the screen's bottom");
     view.bottom_room = 16.0f;
-    view.board_rise = 0.0f;
+    view.sheet.rise = 0.0f;
     float kept = board_bottom(&view);
     check(kept <= 270.0f - 16.0f + 0.5f, "16 kept: the sheet ends above the guide's line");
 
