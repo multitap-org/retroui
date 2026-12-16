@@ -33,6 +33,7 @@
 // in retro pixels and needs no ImGui (tests/hud_view_test.cpp); nothing is
 // allocated.
 
+#include <cstddef>
 #include <cstdint>
 
 #include "retro_ui_font.h"
@@ -65,7 +66,12 @@ enum class HudIcon
 // countdown) and an optional second line "before [key] after" (a key chip in
 // the middle when `key` isn't empty). Texts are copied in (UTF-8, cut to fit).
 // Every card (Andrés, 2026-12-16): the title line says what happened, the
-// second line, if any, is its action. An action that acts when held
+// second line, if any, is its action. A title too wide for its line wraps
+// (Andrés, 2026-12-16), the same on every card: at the last space that fits
+// (inside a word when none does) onto a line of its own below, the card's
+// full width, cut with "…" when that is too wide too; the chip and the corner
+// stay on the first line, the action moves down to the last. At most two
+// title lines, so three in all. An action that acts when held
 // (`hold`) has the hold ring right after its key chip, as every held action
 // (it was "HOLD [START] TO ..."): "[START]o ACCEPT", an outline at rest that
 // fills with `key_fill`; without a key (a finger's line, "TAP AND HOLD HERE
@@ -80,7 +86,7 @@ enum class HudIcon
 struct HudCard
 {
     char     chip[16] = {};      // the title chip ("PORT 1"); empty: no chip
-    char     title[48] = {};     // after it ("SN30 PRO")
+    char     title[96] = {};     // after it ("SN30 PRO"); wraps onto a second line when too wide
     char     corner[16] = {};    // right of the title line ("5", "SILENCIO")
     char     before[48] = {};    // the second line; all three empty: one line only
     char     key[16] = {};
@@ -140,11 +146,16 @@ bool hud_view_add_icon(HudStack* stack, HudIcon icon, const char* label);
 // space onto the second line when it's wider than the card.
 void hud_view_card_text(HudCard* card, const char* text);
 
-// A card's height in retro pixels (one or two lines).
+// A card's height in retro pixels (one to three lines: the title's one or
+// two, then the second line).
 float hud_view_card_height(const HudCard* card);
 
-// Whether a card's title line and second line fit its width unclipped
-// (tests check every card's text with it).
+// The title as the card draws it: the first line's part and the wrapped rest
+// ("" when it fits one line; ending in "…" when cut). Returns its lines, 1 or 2.
+uint32_t hud_view_card_title_lines(const HudCard* card, char* first, size_t first_size, char* second, size_t second_size);
+
+// Whether a card's title (on its one or two lines, not cut) and second line
+// fit its width unclipped (tests check every card's text with it).
 bool hud_view_card_fits(const HudCard* card);
 
 // The fingers (the mouse's left button is one) on the cards with a

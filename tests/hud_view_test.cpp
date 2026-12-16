@@ -161,6 +161,61 @@ int main()
     hud_view_card_text(&fits, "PAUSED");
     check(fits.before[0] == '\0', "wrap: a short message stays on one line");
 
+    // A title too wide for its line wraps (Andrés, 2026-12-16), the same on
+    // every card: the chip and the corner stay on the first line, the rest of
+    // the title gets a line of its own, the action moves to the last.
+    {
+        char first_line[sizeof(HudCard::title)] = {};
+        char second_line[sizeof(HudCard::title) + 4] = {};
+        HudCard one = first;   // [PORT 1] SN30 PRO / [START]o REMAP
+        std::snprintf(one.corner, sizeof(one.corner), "%s", "5");
+        check(hud_view_card_title_lines(&one, first_line, sizeof(first_line), second_line, sizeof(second_line)) == 1,
+              "title wrap: a short title, one line");
+        check(std::strcmp(first_line, "SN30 PRO") == 0 && second_line[0] == '\0', "title wrap: kept whole");
+
+        HudCard two = one;
+        std::snprintf(two.title, sizeof(two.title), "%s", "NEW: 8BITDO ULTIMATE 2.4G WIRELESS CONTROLLER");
+        check(hud_view_card_title_lines(&two, first_line, sizeof(first_line), second_line, sizeof(second_line)) == 2,
+              "title wrap: a long name, two lines");
+        check(std::strcmp(first_line, "NEW: 8BITDO ULTIMATE") == 0, "title wrap: the words that fit beside chip and corner");
+        check(std::strcmp(second_line, "2.4G WIRELESS CONTROLLER") == 0, "title wrap: the rest below, whole");
+        check(hud_view_card_fits(&two), "title wrap: two lines fit");
+        check(hud_view_card_height(&two) > hud_view_card_height(&one), "title wrap: three lines, taller");
+        HudCard info = two;   // no action: the title's two lines only
+        info.key[0] = '\0';
+        info.after[0] = '\0';
+        info.hold = false;
+        check(hud_view_card_height(&info) == hud_view_card_height(&one), "title wrap: two lines without an action");
+
+        HudCard three = one;
+        std::snprintf(three.title, sizeof(three.title), "%s",
+                      "NEW: A CONTROLLER WITH A NAME FAR TOO LONG FOR TWO LINES OF THIS CARD");
+        check(hud_view_card_title_lines(&three, first_line, sizeof(first_line), second_line, sizeof(second_line)) == 2,
+              "title cut: two lines at most");
+        size_t length = std::strlen(second_line);
+        check(length >= 3 && std::strcmp(second_line + length - 3, "\xE2\x80\xA6") == 0, "title cut: ends in an ellipsis");
+        check(!hud_view_card_fits(&three), "title cut: doesn't fit");
+        check(hud_view_card_height(&three) == hud_view_card_height(&two), "title cut: still three lines");
+
+        HudCard word = one;   // no space that fits: cut inside the word
+        std::snprintf(word.title, sizeof(word.title), "%s", "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJ");
+        check(hud_view_card_title_lines(&word, first_line, sizeof(first_line), second_line, sizeof(second_line)) == 2 &&
+                  std::strlen(first_line) + std::strlen(second_line) == std::strlen(word.title),
+              "title wrap: one long word breaks");
+
+        // Stacked: a three-line card and a two-line one, apart.
+        HudStack* tall = new HudStack{};
+        two.since_ms = 1;
+        one.since_ms = 2;
+        hud_view_add_card(tall, &two);
+        hud_view_add_card(tall, &one);
+        HudRect tall_rect = hud_view_card_rect(tall, &screen, 0);
+        HudRect low_rect = hud_view_card_rect(tall, &screen, 1);
+        check(tall_rect.height == hud_view_card_height(&two) && tall_rect.y + tall_rect.height + HUD_VIEW_GAP == low_rect.y,
+              "title wrap: stacked right above, a gap apart");
+        delete tall;
+    }
+
     // A small area: the oldest cards don't fit and aren't shown; the newest is.
     HudArea small = screen;
     small.top = 344.0f - 40.0f;
