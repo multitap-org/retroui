@@ -2,7 +2,9 @@
 // wrap around the chips (no DONE to stop at without touch) and stop at DONE
 // with touch; the sheet ends above the room kept for the button guide's line.
 // MULTIPORT: a device on several ports is picked copy by copy (UP / DOWN,
-// CYCLE LINKED PORT), each copy its own pick.
+// CYCLE LINKED PORT), each copy its own pick. LINK CABLE: the console
+// cards' row above the ports, reached with UP from a column's first chip;
+// LEFT / RIGHT go card to card there; the board's sheet makes room for it.
 
 #include <cstdint>
 #include <cstdio>
@@ -59,6 +61,30 @@ static float board_bottom(PortsView* view)
         ImGui::Render();
     }
     return lowest;
+}
+
+// The board drawn for a while; returns its highest drawn pixel (the sheet's top).
+static float board_top(PortsView* view)
+{
+    float highest = 0.0f;
+    for (uint64_t frame = 1; frame <= 40; frame++)
+    {
+        ImGui::GetIO().DeltaTime = 0.016f;
+        ImGui::NewFrame();
+        PortsViewText text;
+        text.help = "";
+        PortsViewBoardInput input;
+        ports_view_draw_board(view, ImGui::GetFont(), 1, &text, frame * 50, &input);
+        ImGuiWindow* board = ImGui::FindWindowByName("##ports_board");
+        highest = 100000.0f;
+        for (int v = 0; board != nullptr && v < board->DrawList->VtxBuffer.Size; v++)
+        {
+            float y = board->DrawList->VtxBuffer[v].pos.y;
+            highest = y < highest ? y : highest;
+        }
+        ImGui::Render();
+    }
+    return highest;
 }
 
 int main()
@@ -130,6 +156,75 @@ int main()
     linked.ports[0].chips.clear();
     linked.ports[2].chips.clear();
     check(!ports_view_picked_column(&linked, &column), "copies: gone everywhere: no pick");
+
+    // LINK CABLE: GBA 1 over port 1 (no chip), START over 2, dimmed START
+    // over 3, nothing over port 4 (DISABLED).
+    PortsView cable;
+    cable.port_count = 4;
+    cable.show_out = true;
+    cable.ports[0].chips.push_back(chip(1));
+    cable.ports[0].chips.push_back(chip(4));
+    cable.ports[1].chips.push_back(chip(2));
+    cable.ports[2].chips.push_back(chip(3));
+    cable.ports[0].console = PortsViewConsole::main;
+    cable.ports[1].console = PortsViewConsole::start;
+    cable.ports[2].console = PortsViewConsole::waiting;
+    check(!ports_view_console_focusable(&cable, 0) && ports_view_console_focusable(&cable, 1) &&
+              ports_view_console_focusable(&cable, 2) && !ports_view_console_focusable(&cable, 3) &&
+              !ports_view_console_focusable(&cable, -1),
+          "cards: a chip only on START (dimmed too) and STOP");
+    ports_view_pick(&cable, 1, 0);
+    ports_view_cursor_updown(&cable, -1);
+    check(cable.has_pick && cable.picked == 1 && !cable.console_focus, "cards: UP over GBA 1 (no chip): stays");
+    ports_view_cursor_updown(&cable, 1);
+    ports_view_cursor_updown(&cable, 1);
+    check(cable.has_pick && cable.picked == 4, "cards: DOWN past the last chip: stays (no console under it any more)");
+    ports_view_pick(&cable, 2, 1);
+    ports_view_cursor_updown(&cable, -1);
+    check(cable.cursor_free && cable.console_focus && cable.cursor_port == 1 && !cable.has_pick,
+          "cards: UP from the first chip: its console card");
+    ports_view_cursor_updown(&cable, -1);
+    check(cable.console_focus && cable.cursor_port == 1 && !cable.done_focus, "cards: UP on a card, no touch: stays");
+    ports_view_cursor_across(&cable, 1);
+    check(cable.console_focus && cable.cursor_port == 2, "cards: RIGHT: the next card (dimmed START)");
+    ports_view_cursor_across(&cable, 1);
+    check(cable.console_focus && cable.cursor_port == 2, "cards: RIGHT at the last card: stays (none over port 4)");
+    ports_view_cursor_across(&cable, -1);
+    ports_view_cursor_across(&cable, -1);
+    check(cable.console_focus && cable.cursor_port == 1, "cards: LEFT stops at GBA 2 (GBA 1 has no chip)");
+    ports_view_cursor_updown(&cable, 1);
+    check(cable.has_pick && cable.picked == 2 && !cable.console_focus, "cards: DOWN: back to the first chip");
+    // An empty column with a card: UP reaches it, DOWN back to the column.
+    cable.ports[1].chips.clear();
+    ports_view_pick(&cable, 3, 2);
+    ports_view_cursor_across(&cable, -1);
+    check(cable.cursor_free && !cable.console_focus && cable.cursor_port == 1, "cards: the empty column holds the cursor");
+    ports_view_cursor_updown(&cable, -1);
+    check(cable.console_focus && cable.cursor_port == 1, "cards: UP from an empty column: its card");
+    ports_view_cursor_updown(&cable, 1);
+    check(cable.cursor_free && !cable.console_focus && cable.cursor_port == 1, "cards: DOWN: the empty column again");
+    // Touch: UP from a card reaches DONE, DOWN comes back to the card.
+    cable.touch = true;
+    ports_view_cursor_updown(&cable, -1);
+    ports_view_cursor_updown(&cable, -1);
+    check(cable.done_focus, "cards, touch: UP from a card: DONE");
+    ports_view_cursor_updown(&cable, 1);
+    check(!cable.done_focus && cable.console_focus && cable.cursor_port == 1, "cards, touch: DOWN from DONE: the card");
+    cable.touch = false;
+    // The sheet: taller by the row of cards (the same columns without it).
+    PortsView plain = cable;
+    for (uint32_t p = 0; p < PORTS_VIEW_MAX_PORTS; p++)
+    {
+        plain.ports[p].console = PortsViewConsole::none;
+    }
+    cable.port_count = 4;
+    cable.sheet.rise = 0.0f;
+    plain.sheet.rise = 0.0f;
+    io.DisplaySize = ImVec2(480.0f, 200.0f);   // (short: 40% fits neither, each sheet is as tall as it needs)
+    float with_row = board_top(&cable);
+    float without_row = board_top(&plain);
+    check(with_row < without_row - 10.0f, "cards: the sheet makes room for their row");
+    io.DisplaySize = ImVec2(480.0f, 270.0f);
 
     ImGui::DestroyContext();
     if (g_failures == 0)

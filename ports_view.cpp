@@ -253,7 +253,17 @@ static uint32_t live_key(const PortsViewColumn* column, int32_t row)
     return 0;
 }
 
-// The cursor off every chip, on `port`'s column (its console button: `console`).
+bool ports_view_console_focusable(const PortsView* view, int32_t port)
+{
+    if (port < 0 || port >= static_cast<int32_t>(shown_ports(view)))
+    {
+        return false;
+    }
+    PortsViewConsole console = view->ports[port].console;
+    return console == PortsViewConsole::waiting || console == PortsViewConsole::start || console == PortsViewConsole::owned;
+}
+
+// The cursor off every chip, on `port`'s column (its console card: `console`).
 static void cursor_free_on(PortsView* view, int32_t port, bool console)
 {
     view->has_pick = false;
@@ -307,8 +317,22 @@ void ports_view_cursor_across(PortsView* view, int32_t direction)
         cursor_land(view, first_column(view), 0);
         return;
     }
+    if (view->cursor_free && view->console_focus)
+    {
+        // The console cards' row: to the next card that has a chip.
+        int32_t shown = static_cast<int32_t>(shown_ports(view));
+        for (int32_t port = from + direction; port >= 0 && port < shown; port += direction)
+        {
+            if (ports_view_console_focusable(view, port))
+            {
+                cursor_free_on(view, port, true);
+                return;
+            }
+        }
+        return;   // (the ends stop it)
+    }
     const PortsViewColumn* column = column_of(view, from);
-    int32_t row = view->cursor_free ? (view->console_focus ? live_count(column) - 1 : 0) : live_index(column, view->picked);
+    int32_t row = view->cursor_free ? 0 : live_index(column, view->picked);
     int32_t index = from + (view->show_out ? 1 : 0) + direction;
     if (index < 0 || index >= static_cast<int32_t>(board_columns(view)))
     {
@@ -325,34 +349,54 @@ void ports_view_cursor_updown(PortsView* view, int32_t direction)
     bool placed = ports_view_cursor_column(view, &at);
     if (view->done_focus || !placed)
     {
-        // From DONE (or nowhere) DOWN goes back to the cursor's column.
+        // From DONE (or nowhere) DOWN goes back to the cursor's column: its
+        // console card first (the top), then its chips.
         if (direction > 0 || !placed)
         {
-            cursor_land(view, placed ? at : first_column(view), 0);
+            int32_t column = placed ? at : first_column(view);
+            if (placed && view->console_focus && ports_view_console_focusable(view, column))
+            {
+                cursor_free_on(view, column, true);
+            }
+            else
+            {
+                cursor_land(view, column, 0);
+            }
+        }
+        return;
+    }
+    if (view->console_focus)
+    {
+        // On a console card (the top row): DOWN to its column's first chip;
+        // UP only to DONE (touch).
+        if (direction > 0)
+        {
+            cursor_land(view, at, 0);
+        }
+        else if (view->touch)
+        {
+            view->done_focus = true;
         }
         return;
     }
     const PortsViewColumn* column = column_of(view, at);
     int32_t count = live_count(column);
-    int32_t row = view->cursor_free ? (view->console_focus ? count : -1) : live_index(column, view->picked);
+    // A free cursor sits above the column's chips (it was empty when it came).
+    int32_t row = view->cursor_free ? -1 : live_index(column, view->picked);
     int32_t next = row + direction;
     if (next >= count)
     {
-        if (at >= 0 && column->console != PortsViewConsole::none && !view->console_focus)
-        {
-            cursor_free_on(view, at, true);
-        }
-        return;
+        return;   // (the bottom stops it)
     }
     if (next < 0)
     {
-        if (view->touch)
+        if (ports_view_console_focusable(view, at))
+        {
+            cursor_free_on(view, at, true);
+        }
+        else if (view->touch)
         {
             view->done_focus = true;
-        }
-        else if (view->console_focus)
-        {
-            cursor_free_on(view, at, false);   // (an empty column with a button: back to the column)
         }
         return;
     }
@@ -582,33 +626,17 @@ static void draw_chip(const PortsView* view, const PortsViewChip* chip, const Po
 
 // How tall a column's card is: padding, its first line, its chips (or
 // NOBODY), padding.
-// The console button under the chips (the link cable's), retro pixels: START
-// is a button; a console that runs has its name, then STOP.
-static float console_height(const PortsView* view, const PortsViewColumn* column)
-{
-    if (column->console == PortsViewConsole::start)
-    {
-        return GAP + view->chip_height;
-    }
-    if (column->console == PortsViewConsole::owned)
-    {
-        return GAP + LINE + GAP + view->chip_height;
-    }
-    return 0.0f;
-}
-
 static float card_height(const PortsView* view, const PortsViewColumn* column)
 {
     size_t rows = column->chips.size();
     float content = rows == 0 ? LINE : static_cast<float>(rows) * (view->chip_height + GAP) - GAP;
-    return CARD_PADDING + HEADER + GAP + content + console_height(view, column) + CARD_PADDING;
+    return CARD_PADDING + HEADER + GAP + content + CARD_PADDING;
 }
 
-// A port's tab: its card without the console button, which only the board
-// draws (a tab has no room to press it).
+// A port's tab: its card (the console cards are the board's only).
 static float tab_height(const PortsView* view, const PortsViewColumn* column)
 {
-    return card_height(view, column) - console_height(view, column);
+    return card_height(view, column);
 }
 
 // Rows (upright): a port's card, its chips two a line.
@@ -616,7 +644,28 @@ static float row_card_height(const PortsView* view, const PortsViewColumn* colum
 {
     size_t lines = (column->chips.size() + ROW_CHIPS - 1) / ROW_CHIPS;
     float content = lines == 0 ? LINE : static_cast<float>(lines) * (view->chip_height + GAP) - GAP;
-    return CARD_PADDING + HEADER + GAP + content + console_height(view, column) + CARD_PADDING;
+    return CARD_PADDING + HEADER + GAP + content + CARD_PADDING;
+}
+
+// A console card (the link cable's), retro pixels: a port card with one
+// chip. The game's own (`main`) is as tall, so the row lines up.
+static float console_card_height(const PortsView* view)
+{
+    return CARD_PADDING + HEADER + GAP + view->chip_height + CARD_PADDING;
+}
+
+// The board has the console cards' row: a shown port has a console.
+static bool has_console_row(const PortsView* view)
+{
+    uint32_t shown = shown_ports(view);
+    for (uint32_t p = 0; p < shown; p++)
+    {
+        if (view->ports[p].console != PortsViewConsole::none)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 // The pointer is down inside the rect, and went down there (a held STOP,
@@ -635,46 +684,50 @@ static void draw_empty_cursor(const PortsView* view, float x, float y, float wid
     retro_ui_layer_outline(x, y, width, view->chip_height * block, block, retro_ui_palette()->edge);
 }
 
-// A port's console button, from `y` (the line under its chips), `width` wide.
-// START: `▶ GBA 2` in the highlight; owned: the console's name, then STOP with
-// its hold ring (filling while it's held). A tap (or a held STOP) goes to `input`
-// when `clicks` (inside the board's view).
-static void draw_console(const PortsView* view, const PortsViewColumn* column, const PortsViewText* text, int32_t port,
-                         float x, float y, float width, float block, bool clicks, PortsViewBoardInput* input)
+// Port `port`'s console card at (x, y), `width` x `height` (window pixels):
+// the console's name, then its chip. START in the highlight (greyed while
+// the console can't start: `waiting`); STOP with its hold ring, filling while
+// it's held; the game's own console (`main`) has none. A tap on START (or a
+// held STOP) goes to `input` when `clicks` (inside the board's view).
+static void draw_console_card(const PortsView* view, const PortsViewColumn* column, const PortsViewText* text, int32_t port,
+                              float x, float y, float width, float height, float block, bool clicks,
+                              PortsViewBoardInput* input)
 {
-    bool focused = view->cursor_free && view->console_focus && view->cursor_port == port && !view->done_focus;
     if (column->console == PortsViewConsole::none || port < 0)
     {
         return;
     }
+    bool focused = view->cursor_free && view->console_focus && view->cursor_port == port && !view->done_focus;
     const RetroUiPalette* palette = retro_ui_palette();
-    float height = view->chip_height * block;
-    float lip = CHIP_LIP * block;
-    float button_y = y + GAP * block;
-    if (column->console == PortsViewConsole::owned)
+    bottom_sheet_draw_card(x, y, width, height, focused, block);
+    retro_ui_layer_clip(x, y, width, height);   // (a narrow card cuts its own text)
+    float line_x = x + CARD_PADDING * block;
+    float line_y = y + CARD_PADDING * block;
+    retro_ui_layer_text(line_x, line_y, column->console_name.c_str(), palette->text_disabled);
+    retro_ui_layer_unclip();
+    if (column->console == PortsViewConsole::main)
     {
-        retro_ui_layer_text(x, button_y, column->console_name.c_str(), palette->text_highlight);
-        button_y += (LINE + GAP) * block;
+        return;
     }
+    float chip_x = line_x;
+    float chip_y = line_y + (HEADER + GAP) * block;
+    float chip_width = width - 2.0f * CARD_PADDING * block;
+    float chip_height = view->chip_height * block;
     bool start = column->console == PortsViewConsole::start;
-    uint32_t face = start ? palette->highlight : rest_face(palette);
-    uint32_t color = start ? palette->text_highlight : rest_text(palette);
-    retro_ui_layer_lipped_face(x, button_y, width, height, lip, face, retro_ui_color_darker(face));
+    bool waiting = column->console == PortsViewConsole::waiting;
+    uint32_t face = start ? palette->highlight : (waiting ? palette->field_face : rest_face(palette));
+    uint32_t color = start ? palette->text_highlight : (waiting ? palette->text_disabled : rest_text(palette));
+    retro_ui_layer_lipped_face(chip_x, chip_y, chip_width, chip_height, CHIP_LIP * block, face, retro_ui_color_darker(face));
     if (focused)
     {
         // A pad's cursor on it: the focus outline (ACCEPT presses it).
-        retro_ui_layer_outline(x - block, button_y - block, width + 2.0f * block, height + 2.0f * block, block, palette->edge);
+        retro_ui_layer_outline(chip_x - block, chip_y - block, chip_width + 2.0f * block, chip_height + 2.0f * block, block,
+                               palette->edge);
     }
-    float text_y = button_y + std::floor((view->chip_height - CHIP_LIP - LINE) * 0.5f) * block;
-    float left = x + CHIP_PADDING * block;
-    retro_ui_layer_clip(left, button_y, width - 2.0f * CHIP_PADDING * block, height);
-    if (start)
-    {
-        retro_ui_layer_text(left, text_y, PIXEL_FONT_UTF8_ARROW_RIGHT, color);
-        left += retro_ui_layer_text_width(PIXEL_FONT_UTF8_ARROW_RIGHT) + 3.0f * block;
-        retro_ui_layer_text(left, text_y, column->console_name.c_str(), color);
-    }
-    else
+    float text_y = chip_y + std::floor((view->chip_height - CHIP_LIP - LINE) * 0.5f) * block;
+    float left = chip_x + CHIP_PADDING * block;
+    retro_ui_layer_clip(left, chip_y, chip_width - 2.0f * CHIP_PADDING * block, chip_height);
+    if (column->console == PortsViewConsole::owned)
     {
         retro_ui_layer_text(left, text_y, text->stop, color);
         // STOP acts when held: its ring after it, as every held action's, filling while held.
@@ -683,17 +736,21 @@ static void draw_console(const PortsView* view, const PortsViewColumn* column, c
         left += retro_ui_layer_text_width(text->stop) + 3.0f * block;
         retro_ui_layer_text(left, text_y, ring, column->console_held > 0.0f ? palette->check : color);
     }
+    else
+    {
+        retro_ui_layer_text(left, text_y, text->start, color);
+    }
     retro_ui_layer_unclip();
-    if (!clicks)
+    if (!clicks || waiting)
     {
         return;
     }
-    if (retro_ui_internal_clicked_in(x, button_y, width, height))
+    if (retro_ui_internal_clicked_in(chip_x, chip_y, chip_width, chip_height))
     {
         input->console = true;
         input->port = port;
     }
-    if (!start && held_in(x, button_y, width, height))
+    if (!start && held_in(chip_x, chip_y, chip_width, chip_height))
     {
         input->console_down = true;
         input->port = port;
@@ -899,10 +956,22 @@ static bool bar_button(float x, float y, float width, float height, float block,
     return usable && retro_ui_internal_clicked_in(x, y, width, height);
 }
 
+// A row's console card above it (rows, upright: the console cards' row
+// laid out the same way as the ports), window pixels with the gap after it;
+// 0: none.
+static float row_console_height(const PortsView* view, const PortsViewColumn* column, int32_t port, float block)
+{
+    if (port < 0 || column->console == PortsViewConsole::none)
+    {
+        return 0.0f;
+    }
+    return (console_card_height(view) + BOARD_GAP) * block;
+}
+
 // Rows (a phone held upright): a card per port across the width, under each
-// other, scrolled up and down to keep the pick in view. A tap on a chip
-// picks it (again: puts it down); a tap on another port's row moves it there
-// (those rows say MOVE HERE meanwhile).
+// other, scrolled up and down to keep the pick in view; a port's console
+// card over its own. A tap on a chip picks it (again: puts it down); a tap
+// on another port's row moves it there (those rows say MOVE HERE meanwhile).
 static void draw_rows(PortsView* view, const PortsViewText* text, float x, float y, float width, float height, float block,
                       PortsViewBoardInput* input)
 {
@@ -922,13 +991,14 @@ static void draw_rows(PortsView* view, const PortsViewText* text, float x, float
     {
         int32_t port = 0;
         const PortsViewColumn* column = board_column(view, r, &port);
+        float console = row_console_height(view, column, port, block);
         float card = row_card_height(view, column) * block;
         if (cursor_placed && port == cursor_port)
         {
             pick_top = total;
-            pick_bottom = total + card;
+            pick_bottom = total + console + card;
         }
-        total += card + gap;
+        total += console + card + gap;
     }
     total -= gap;
     float max_scroll = total > height ? total - height : 0.0f;
@@ -961,9 +1031,17 @@ static void draw_rows(PortsView* view, const PortsViewText* text, float x, float
         int32_t port = 0;
         const PortsViewColumn* column = board_column(view, r, &port);
         float card = row_card_height(view, column) * block;
+        bool in_view = retro_ui_internal_clicked_in(x, y, width, height) || held_in(x, y, width, height);
+        float console = row_console_height(view, column, port, block);
+        if (console > 0.0f)
+        {
+            draw_console_card(view, column, text, port, x, row_y, width, console - gap, block, in_view, input);
+            row_y += console;
+        }
         bool target = has_pick && port != picked_port && !column_has(column, view->picked);   // (a port that has it takes no copy)
         // The picked chip's own port outlined (the others say MOVE HERE).
-        bool cursor_here = (has_pick && port == picked_port) || (view->cursor_free && port == view->cursor_port);
+        bool cursor_here = (has_pick && port == picked_port) ||
+                           (view->cursor_free && !view->console_focus && port == view->cursor_port);
         bottom_sheet_draw_card(x, row_y, width, card, cursor_here, block);
         float line_x = x + CARD_PADDING * block;
         float line_y = row_y + CARD_PADDING * block;
@@ -1015,16 +1093,6 @@ static void draw_rows(PortsView* view, const PortsViewText* text, float x, float
                 chip_clicked = true;
             }
         }
-        size_t chip_lines = (column->chips.size() + ROW_CHIPS - 1) / ROW_CHIPS;
-        float console_y = chip_y + (chip_lines == 0 ? LINE : static_cast<float>(chip_lines) * (view->chip_height + GAP) - GAP) * block;
-        bool in_view = retro_ui_internal_clicked_in(x, y, width, height) || held_in(x, y, width, height);
-        float console_height_px = console_height(view, column) * block;
-        draw_console(view, column, text, port, line_x, console_y, width - 2.0f * CARD_PADDING * block, block, in_view, input);
-        chip_clicked = chip_clicked || (input->console && input->port == port);
-        if (console_height_px > 0.0f && retro_ui_internal_clicked_in(line_x, console_y, width, console_height_px))
-        {
-            chip_clicked = true;   // (the button's room never moves the pick here)
-        }
         if (!chip_clicked && target && retro_ui_internal_clicked_in(x, row_y, width, card) && retro_ui_internal_clicked_in(x, y, width, height))
         {
             input->move = true;
@@ -1059,8 +1127,12 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
         float height = card_height(view, column);
         tallest = height > tallest ? height : tallest;
         stacked += row_card_height(view, column) + (c > 0 ? BOARD_GAP : 0.0f);
+        stacked += row_console_height(view, column, port, 1.0f);
     }
-    float content_needed = view->rows ? stacked : tallest;
+    // The console cards' row over the columns (the link cable).
+    bool console_row = has_console_row(view);
+    float console_row_height = console_row ? console_card_height(view) + BOARD_GAP : 0.0f;
+    float content_needed = view->rows ? stacked : console_row_height + tallest;
     bool hint_row = text->help != nullptr && text->help[0] != '\0';   // (piccolo's is in the hint bar)
     float hint_room = hint_row ? BOARD_HINT + BOARD_GAP : 0.0f;
     float needed = 2.0f * BOARD_MARGIN + BOARD_HEADER + hint_room + BOARD_GAP + content_needed;
@@ -1209,9 +1281,14 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     {
         view->scroll = view->scroll_target;
     }
-    // Cards as tall as the tallest (measured above), so they line up.
+    // Cards as tall as the tallest (measured above), so they line up; the
+    // console cards' row above them.
+    float console_card = console_row ? console_card_height(view) * block : 0.0f;
+    float ports_y = content_y + (console_row ? console_card + gap : 0.0f);
+    float ports_height = content_y + content_height - ports_y;
+    ports_height = ports_height < 0.0f ? 0.0f : ports_height;
     float card = tallest * block;
-    card = card > content_height ? content_height : card;
+    card = card > ports_height ? ports_height : card;
 
     retro_ui_layer_clip(margin, content_y, inner_width, content_height);
     // Clicks count only inside the clip, as the drawing: not in the side
@@ -1226,13 +1303,19 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
         {
             continue;
         }
+        if (console_row)
+        {
+            bool console_clicks = click_in_view || held_in(margin, content_y, inner_width, content_height);
+            draw_console_card(view, column, text, port, x, content_y, column_width, console_card, block, console_clicks, input);
+        }
         // The picked chip's own port outlined (Andrés: the active one, not the targets; the
         // other columns still take the tap that moves it there, r2a047).
-        bool cursor_here = (has_pick && port == picked_port) || (view->cursor_free && port == view->cursor_port);
-        bottom_sheet_draw_card(x, content_y, column_width, card, cursor_here, block);
-        retro_ui_layer_clip(x, content_y, column_width, card);   // (a narrow column cuts its own text, never the next one's)
+        bool cursor_here = (has_pick && port == picked_port) ||
+                           (view->cursor_free && !view->console_focus && port == view->cursor_port);
+        bottom_sheet_draw_card(x, ports_y, column_width, card, cursor_here, block);
+        retro_ui_layer_clip(x, ports_y, column_width, card);   // (a narrow column cuts its own text, never the next one's)
         float line_x = x + CARD_PADDING * block;
-        float line_y = content_y + CARD_PADDING * block;
+        float line_y = ports_y + CARD_PADDING * block;
         if (port < 0)
         {
             retro_ui_layer_text(line_x, line_y, text->out, palette->text_disabled);
@@ -1271,17 +1354,10 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
             }
             chip_y += (view->chip_height + GAP) * block;
         }
-        float console_y = chip_y - (column->chips.empty() ? -LINE : GAP) * block;
-        bool console_clicks = click_in_view || held_in(margin, content_y, inner_width, content_height);
-        draw_console(view, column, text, port, line_x, console_y, chip_width, block, console_clicks, input);
-        float console_height_px = console_height(view, column) * block;
-        if (console_height_px > 0.0f && retro_ui_internal_clicked_in(line_x, console_y, chip_width, console_height_px))
-        {
-            chip_clicked = true;   // (the button's room never moves the pick here)
-        }
         retro_ui_layer_unclip();
+        // A click on the column (its port card, under the console cards) moves the pick there.
         if (!chip_clicked && has_pick && port != picked_port && !column_has(column, view->picked) && click_in_view &&
-            retro_ui_internal_clicked_in(x, content_y, column_width, content_height))
+            retro_ui_internal_clicked_in(x, ports_y, column_width, ports_height))
         {
             input->move = true;
             input->key = view->picked;
@@ -1293,16 +1369,16 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
 
     // Arrows where there are more columns (the pixel font's triangles).
     float arrow_width = ARROW_WIDTH * block;
-    float arrow_y = content_y + std::floor((card - LINE * block) * 0.5f);
+    float arrow_y = ports_y + std::floor((card - LINE * block) * 0.5f);
     if (view->scroll > 0.5f)
     {
-        retro_ui_layer_rect(margin, content_y, arrow_width, card, retro_ui_color_set_alpha(palette->panel_dark, LIT_ALPHA));
+        retro_ui_layer_rect(margin, ports_y, arrow_width, card, retro_ui_color_set_alpha(palette->panel_dark, LIT_ALPHA));
         retro_ui_layer_text(margin + 3.0f * block, arrow_y, PIXEL_FONT_UTF8_ARROW_LEFT, palette->text_highlight);
     }
     if (view->scroll < max_scroll - 0.5f)
     {
         float arrow_x = margin + inner_width - arrow_width;
-        retro_ui_layer_rect(arrow_x, content_y, arrow_width, card, retro_ui_color_set_alpha(palette->panel_dark, LIT_ALPHA));
+        retro_ui_layer_rect(arrow_x, ports_y, arrow_width, card, retro_ui_color_set_alpha(palette->panel_dark, LIT_ALPHA));
         retro_ui_layer_text(arrow_x + 3.0f * block, arrow_y, PIXEL_FONT_UTF8_ARROW_RIGHT, palette->text_highlight);
     }
     retro_ui_end_layer();

@@ -29,18 +29,22 @@
 // gets a GUI button in the title bar, after UNLINK: lit when the pick is in
 // GUI, greyed where it can't change (the frontend says which).
 //
-// LINK CABLE CONSOLES (Andrés, 2026-12-08): a port can carry a console
-// button under its chips. START (`▶ GBA 2`) starts that console; once it
-// runs the port belongs to it: its name over the chips and STOP, held to stop
-// (the hold's ring fills on it). The frontend names the console, says which
-// state the button shows and how far STOP is held; the view draws it and
-// reports a tap on it (touch). A pad presses it from the frontend's side
-// (ACCEPT, by that port's own controller).
+// LINK CABLE CONSOLES (Andrés, 2026-12-08; cards 2026-12-16): a row of
+// console cards above the ports, one over each port that has a console:
+// the port cards' look, shorter. Its title is the console's name (GBA 2) and
+// it has one chip: START (dimmed while the console can't start yet), or STOP
+// once it runs, held to stop (the hold's ring fills on it). Over the game's
+// own port a card with its name and no chip (`main`: the columns line up).
+// No console anywhere: no row. The frontend names the consoles, says what
+// each card shows and how far STOP is held; the view draws them and reports
+// a tap on a chip (touch). A pad presses one from the frontend's side
+// (ACCEPT, by that port's own controller, or the cursor's).
 //
 // A PAD'S CURSOR (Andrés, 2026-12-16): the pad's D-pad moves a cursor over
 // a grid: LEFT / RIGHT between the columns (OUT too), UP / DOWN between a
-// column's chips and onto its console button. The cursor is the pick when
-// it's on a chip; an empty column, or a console button, can hold it too
+// column's chips; UP from the first one reaches its console card (DOWN
+// comes back), where LEFT / RIGHT go card to card. The cursor is the pick
+// when it's on a chip; an empty column, or a console card, can hold it too
 // (`cursor_free`). A grabbed chip (`grabbed`, the frontend's to set) is drawn
 // lifted: raised over its shadow, outlined, the same in every theme.
 //
@@ -78,19 +82,21 @@ struct PortsViewChip
     uint32_t    ping_ms = 0;
 };
 
-// A port's console button (the link cable's consoles).
+// A port's console card (the link cable's consoles).
 enum class PortsViewConsole
 {
     none,
-    start,   // `▶ GBA 2`: starts the console this port will play
-    owned,   // the port plays that console: its name, and STOP (held)
+    main,      // the game's own console (GBA 1): its name, no chip
+    waiting,   // START, dimmed: the console can't start yet (the one before it isn't running)
+    start,     // START: starts the console this port will play
+    owned,     // the port plays that console: STOP (held)
 };
 
 struct PortsViewColumn
 {
     std::vector<PortsViewChip> chips;
     PortsViewConsole console = PortsViewConsole::none;
-    std::string      console_name;        // the console's short name: GBA 2
+    std::string      console_name;        // the console's short name: GBA 2 (its card's title)
     float            console_held = 0.0f; // owned: how far STOP is held (0 .. 1; the ring)
 };
 
@@ -114,7 +120,8 @@ struct PortsViewText
     const char* link = "LINK";     // ...LINK: a copy of it on another port
     const char* unlink = "UNLINK"; // ...UNLINK: this copy off its port
     const char* add_mapping = "ADD MAPPING";   // ...LINK's place on a chip that `adds`
-    const char* stop = "STOP";     // a console's button once it runs (held)
+    const char* start = "START";   // a console card's chip while it doesn't run
+    const char* stop = "STOP";     // ...once it runs (held)
     const char* gui = "GUI";       // touch: GUI in or out for the picked chip
 };
 
@@ -163,7 +170,7 @@ struct PortsView
     BottomSheet sheet;                    // the board's sheet (bottom_sheet.h: SCREEN MANAGER's too)
     bool     done_focus = false;          // UP / DOWN reached DONE (a pad's A takes it; the pick isn't lit)
     // A pad's cursor off any chip (has_pick false): on column `cursor_port`
-    // (-1 OUT), empty, or on its console button (`console_focus`).
+    // (-1 OUT), empty, or on its console card (`console_focus`).
     bool     cursor_free = false;
     int32_t  cursor_port = 0;
     bool     console_focus = false;
@@ -207,13 +214,14 @@ bool ports_view_cursor_column(const PortsView* view, int32_t* column);
 
 // A pad's LEFT / RIGHT (`direction` -1 / 1): the cursor to the next column,
 // on its chip in the same row (its last one when it has fewer; none: the
-// column itself). It stops at the ends. Nothing on the board yet: the first
-// column's first chip.
+// column itself); on a console card, to the next console card. It stops at
+// the ends. Nothing on the board yet: the first column's first chip.
 void ports_view_cursor_across(PortsView* view, int32_t direction);
 
-// A pad's UP / DOWN: the column's chip above or below; DOWN from the last one
-// reaches its console button, when it has one. It stops at the ends, except
-// that with `touch` UP from the top reaches DONE (done_focus; DOWN leaves it).
+// A pad's UP / DOWN: the column's chip above or below; UP from the first one
+// (or an empty column) reaches its console card, when it has one with a chip,
+// DOWN from the card the first chip again. It stops at the ends, except that
+// with `touch` UP from the top reaches DONE (done_focus; DOWN leaves it).
 void ports_view_cursor_updown(PortsView* view, int32_t direction);
 
 // UP / DOWN on a pad (before the cursor): the next chip in the board's order; with `touch`,
@@ -229,7 +237,7 @@ struct PortsViewBoardInput
     bool     link = false;     // touch: LINK (or ADD MAPPING) for `key` on `from`
     bool     unlink = false;   // touch: UNLINK, `key`'s copy on `from`
     bool     gui = false;      // touch: GUI in / out for `key`
-    bool     console = false;  // touch: `port`'s console button (START: start it; STOP: the frontend holds it)
+    bool     console = false;  // touch: `port`'s console chip (START: start it; STOP: the frontend holds it)
     bool     console_down = false;   // ...STOP pressed now (the mouse / finger held on it)
     uint32_t key = 0;
     int32_t  port = -1;
@@ -238,6 +246,10 @@ struct PortsViewBoardInput
 
 // The board opens: it slides up from the bottom again (and scrolls to the pick).
 void ports_view_open_board(PortsView* view);
+
+// A console card that has a chip (START, dimmed or not, or STOP): the
+// cursor can stop on it.
+bool ports_view_console_focusable(const PortsView* view, int32_t port);
 
 // The board, above everything: a sheet from the bottom (40% of the screen,
 // more only if a column needs it); a click on a chip picks it.
