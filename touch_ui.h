@@ -184,6 +184,11 @@ constexpr float TOUCH_UI_LAMP = 5.0f;
 constexpr uint32_t TOUCH_UI_LAMP_ONLINE = 0xFF3AD15Au;
 void touch_ui_lamp(const TouchUi* ui, float x, float y, uint32_t argb);
 
+// A palette indicator before a theme's name, as the desktop's theme lists
+// draw it (retro_ui_palette_swatches' colors, `count` of them): chips as tall
+// as a letter of `size`, from (x, y) at the letters' top. Returns their width.
+float touch_ui_swatches(const TouchUi* ui, float x, float y, const uint32_t* colors, uint32_t count, TouchText size);
+
 // Where text of `size` goes to look centered in a box `height` tall at `y`.
 float touch_ui_centered_text_y(const TouchUi* ui, float y, float height, TouchText size);
 

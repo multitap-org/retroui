@@ -23,6 +23,16 @@ ImFont* retro_ui_internal_font(ImFont* pixel_font);   // the HD font while the p
 // Every place that begins a draw list for text (or goes back to text after a
 // picture) calls one of these, never the nearest callback itself.
 void retro_ui_internal_text_sampler(ImDrawList* draw_list);
+
+// A palette indicator (a theme's key colors, retro_ui_palette_swatches): the
+// chips side by side from (x, y), window pixels, each `block` * 6 wide and
+// `height` tall, with a one-block edge around them in the disabled text's
+// color so a color like the window's own still shows. The desktop's choice
+// lists (retro_ui_next_choice_swatches) and the touch UI's
+// (touch_ui_swatches) draw it this one way. Returns the width, edge left out.
+constexpr float RETRO_UI_SWATCH_WIDTH = 6.0f;   // retro pixels each
+float retro_ui_internal_swatches(ImDrawList* draw_list, float x, float y, float block, float height, const uint32_t* colors,
+                                 uint32_t count);
 void retro_ui_internal_use_nearest_sampler();   // = retro_ui_internal_text_sampler on the window's draw list
 void retro_ui_internal_use_linear_sampler();
 

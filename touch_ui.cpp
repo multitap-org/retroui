@@ -47,6 +47,14 @@ static float px(const TouchUi* ui, float retro)
     return std::floor(retro * static_cast<float>(ui->scale));
 }
 
+float touch_ui_swatches(const TouchUi* ui, float x, float y, const uint32_t* colors, uint32_t count, TouchText size)
+{
+    float block = static_cast<float>(ui->scale);
+    float height = std::floor(touch_ui_text_height(ui, size) * block);
+    float drawn = retro_ui_internal_swatches(ImGui::GetWindowDrawList(), px(ui, x), px(ui, y), block, height, colors, count);
+    return drawn / block;
+}
+
 int32_t touch_ui_scale_for(float width, float height)
 {
     float short_side = width < height ? width : height;

@@ -51,6 +51,7 @@ add_library(retroui STATIC
     retro_ui_widgets.cpp
     retro_ui_frame_end.cpp
     retro_ui_help_bar.cpp
+    guide_bar.cpp
     retro_ui_controls_fields.cpp
     retro_ui_controls_lists.cpp
     retro_ui_controls_buttons.cpp

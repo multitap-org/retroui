@@ -27,6 +27,8 @@
 #include <cstddef>
 #include <cstdint>
 
+struct ImGuiInputTextCallbackData;   // (imgui.h: retro_ui_max_characters_callback)
+
 #if defined(__GNUC__) || defined(__clang__)
 #define RETRO_UI_PRINTF(format_index, first_argument) __attribute__((format(printf, format_index, first_argument)))
 #else
@@ -121,6 +123,16 @@ bool retro_ui_color_field(const char* id, uint32_t* argb);
 // A text field showing `value` (or `hint` while empty). True once, when an
 // edit ends; the new text is then in `edited`.
 bool retro_ui_text_field(const char* id, const char* hint, const char* value, char* edited, size_t edited_size);
+// The same keeping at most `max_characters` UTF-8 characters (0: as many as
+// `edited` holds): what is typed or pasted past them is cut. A value already
+// longer is shown whole until it is edited.
+bool retro_ui_text_field_max(const char* id, const char* hint, const char* value, char* edited, size_t edited_size,
+                             uint32_t max_characters);
+
+// For a frontend's own ImGui text field: ImGuiInputTextFlags_CallbackEdit's
+// callback that cuts the text to *(const uint32_t*)UserData UTF-8 characters
+// (the same rule as max_characters above).
+int retro_ui_max_characters_callback(ImGuiInputTextCallbackData* data);
 
 // A text field that edits `buffer` in place (the caller keeps the text while
 // it's typed). True when Enter was pressed in it (the caller acts on the text:

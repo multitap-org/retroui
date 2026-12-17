@@ -528,17 +528,7 @@ bool retro_ui_color_field(const char* id, uint32_t* argb)
 
 bool retro_ui_text_field(const char* id, const char* hint, const char* value, char* edited, size_t edited_size)
 {
-    // ImGui keeps its own copy of the text while the field is being edited;
-    // `edited` only seeds it, and holds the result when editing ends.
-    ImGui::PushID(id);
-    std::snprintf(edited, edited_size, "%s", value);
-    ImGui::SetNextItemWidth(take_control_width());
-    retro_ui_push_field_text();
-    ImGui::InputTextWithHint("##text", hint != nullptr ? hint : "", edited, edited_size);
-    retro_ui_pop_field_text();
-    bool done = ImGui::IsItemDeactivatedAfterEdit();
-    ImGui::PopID();
-    return done;
+    return retro_ui_text_field_max(id, hint, value, edited, edited_size, 0);
 }
 
 // --- The edit field ---------------------------------------------------------
@@ -592,6 +582,37 @@ static int edit_field_callback(ImGuiInputTextCallbackData* data)
         data->DeleteChars(cut, data->BufTextLen - cut);
     }
     return 0;
+}
+
+int retro_ui_max_characters_callback(ImGuiInputTextCallbackData* data)
+{
+    const uint32_t* max_characters = static_cast<const uint32_t*>(data->UserData);
+    if (data->EventFlag == ImGuiInputTextFlags_CallbackEdit && max_characters != nullptr && *max_characters > 0 &&
+        character_count(data->Buf, data->BufTextLen) > *max_characters)
+    {
+        int32_t cut = offset_of_character(data->Buf, data->BufTextLen, *max_characters);
+        data->DeleteChars(cut, data->BufTextLen - cut);
+    }
+    return 0;
+}
+
+bool retro_ui_text_field_max(const char* id, const char* hint, const char* value, char* edited, size_t edited_size,
+                             uint32_t max_characters)
+{
+    // ImGui keeps its own copy of the text while the field is being edited;
+    // `edited` only seeds it, and holds the result when editing ends.
+    ImGui::PushID(id);
+    std::snprintf(edited, edited_size, "%s", value);
+    ImGui::SetNextItemWidth(take_control_width());
+    retro_ui_push_field_text();
+    // (Dear ImGui only takes a void*; the limit isn't changed through it.)
+    void* user_data = const_cast<uint32_t*>(&max_characters);
+    ImGui::InputTextWithHint("##text", hint != nullptr ? hint : "", edited, edited_size, ImGuiInputTextFlags_CallbackEdit,
+                             retro_ui_max_characters_callback, user_data);
+    retro_ui_pop_field_text();
+    bool done = ImGui::IsItemDeactivatedAfterEdit();
+    ImGui::PopID();
+    return done;
 }
 
 // The code boxes' field: an edit field's filtering, and its caret kept at
@@ -822,7 +843,7 @@ static bool begin_page_choice(const char* preview)
 
 // --- Swatches before a choice item (retro_ui_next_choice_swatches) ---
 
-constexpr float SWATCH_WIDTH = 6.0f;   // retro pixels each, as tall as the text
+constexpr float SWATCH_WIDTH = RETRO_UI_SWATCH_WIDTH;   // retro pixels each, as tall as the text
 constexpr float SWATCH_GAP = 5.0f;     // ... between them and the name
 static uint32_t g_swatches[RETRO_UI_SWATCHES] = {};
 static uint32_t g_swatch_count = 0;
@@ -869,16 +890,22 @@ static void draw_swatches(ImDrawList* draw_list, ImVec2 corner)
         draw_list->AddRectFilled(ImVec2(corner.x, top), ImVec2(corner.x + size, top + size), retro_ui_color_imgui(g_swatches[0]));
         return;
     }
-    float width = SWATCH_WIDTH * block;
-    float height = std::floor(ImGui::GetFontSize());
-    ImVec2 end(corner.x + static_cast<float>(g_swatch_count) * width, corner.y + height);
-    draw_list->AddRectFilled(ImVec2(corner.x - block, corner.y - block), ImVec2(end.x + block, end.y + block),
+    retro_ui_internal_swatches(draw_list, corner.x, corner.y, block, std::floor(ImGui::GetFontSize()), g_swatches, g_swatch_count);
+}
+
+float retro_ui_internal_swatches(ImDrawList* draw_list, float x, float y, float block, float height, const uint32_t* colors,
+                                 uint32_t count)
+{
+    float width = RETRO_UI_SWATCH_WIDTH * block;
+    ImVec2 end(x + static_cast<float>(count) * width, y + height);
+    draw_list->AddRectFilled(ImVec2(x - block, y - block), ImVec2(end.x + block, end.y + block),
                              retro_ui_color_imgui(retro_ui_palette()->text_disabled));
-    for (uint32_t i = 0; i < g_swatch_count; i++)
+    for (uint32_t i = 0; i < count; i++)
     {
-        float left = corner.x + static_cast<float>(i) * width;
-        draw_list->AddRectFilled(ImVec2(left, corner.y), ImVec2(left + width, end.y), retro_ui_color_imgui(g_swatches[i]));
+        float left = x + static_cast<float>(i) * width;
+        draw_list->AddRectFilled(ImVec2(left, y), ImVec2(left + width, end.y), retro_ui_color_imgui(colors[i]));
     }
+    return end.x - x;
 }
 
 // A combo's row with its swatches: the name after them, the whole row picks.
