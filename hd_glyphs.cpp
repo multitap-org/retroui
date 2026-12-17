@@ -235,7 +235,9 @@ static const HdGlyphPicture HD_GLYPHS[] = {
                               "##......##", "##......##", "##......##", "##########", ".########." } },
     { PIXEL_FONT_PS_TRIANGLE, { "....##....", "...####...", "..##..##..", "..##..##..", ".##....##.",
                                 ".##....##.", "##......##", "##......##", "##########", "##########" } },
-    // The hold ring: thin at rest, filled thick clockwise from the top.
+    // The hold ring. These pictures only stand for it (tables, previews of the
+    // grid): hd_glyph_shape.cpp draws it as a round shape, faint at rest and
+    // filled solid clockwise from the top.
     { PIXEL_FONT_HOLD_RING, { "....##....", "...#..#...", "..#....#..", ".#......#.", ".#......#.",
                               ".#......#.", ".#......#.", "..#....#..", "...#..#...", "....##...." } },
     { PIXEL_FONT_SPINNER_FIRST + 0, { "....##....", "...#..#...", "..#....#..", ".#......#.", ".#......#.",

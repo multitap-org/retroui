@@ -277,6 +277,39 @@ int main()
             check(hd_glyph_drawn(PIXEL_FONT_SPINNER_FIRST + frame), "every spinner frame is hand-drawn");
         }
         check(!hd_glyph_drawn(0x4E2D), "an unknown character is not hand-drawn");
+        // The ring is a shape: at rest faint all round, each frame the same ring
+        // with more of it solid; the same pixels lit in every frame.
+        {
+            constexpr int32_t RING_BLOCK = 4;
+            constexpr int32_t W = PIXEL_FONT_GLYPH_WIDTH * RING_BLOCK;
+            constexpr int32_t H = PIXEL_FONT_CELL_HEIGHT * RING_BLOCK;
+            unsigned char rest[W * H] = {};
+            hd_glyph_shape_draw(PIXEL_FONT_HOLD_RING, static_cast<float>(RING_BLOCK), W, H, rest);
+            int32_t rest_lit = 0;
+            int32_t rest_solid = 0;
+            for (int32_t i = 0; i < W * H; i++)
+            {
+                rest_lit += rest[i] > 0 ? 1 : 0;
+                rest_solid += rest[i] > 200 ? 1 : 0;
+            }
+            check(rest_lit > 0 && rest_solid == 0, "the ring at rest is drawn, faint");
+            int32_t previous_solid = 0;
+            for (uint32_t frame = 0; frame < PIXEL_FONT_SPINNER_FRAMES; frame++)
+            {
+                unsigned char ring[W * H] = {};
+                hd_glyph_shape_draw(PIXEL_FONT_SPINNER_FIRST + frame, static_cast<float>(RING_BLOCK), W, H, ring);
+                int32_t solid = 0;
+                bool same_place = true;
+                for (int32_t i = 0; i < W * H; i++)
+                {
+                    solid += ring[i] > 200 ? 1 : 0;
+                    same_place = same_place && (ring[i] > 0) == (rest[i] > 0);
+                }
+                check(same_place, "every ring frame lights the same pixels as the ring at rest");
+                check(solid > previous_solid, "each ring frame fills more of the ring");
+                previous_solid = solid;
+            }
+        }
         // The spinner fills: each frame has every half pixel of the one before, and one more sector.
         uint16_t previous[HD_CELL_ROWS] = {};
         int32_t previous_lit = 0;

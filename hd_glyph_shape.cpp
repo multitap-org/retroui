@@ -264,8 +264,79 @@ static void fill_loops(const std::vector<HdShapeLoop>* loops, float square, int3
     }
 }
 
+// The hold ring is drawn as a shape, not from its picture: a 10 x 10 picture
+// can only hold a ring one half pixel thin, which the smoothing turns into a
+// thin slanted diamond. Every frame is the same ring, the HD O's size and
+// stroke (5 half pixels of radius, 2 thick): the part not filled yet is
+// faint, the part filled (clockwise from the top) solid. At rest nothing is
+// filled. -1 for a code point that is not the ring.
+constexpr float HD_RING_OUTER = 5.0f;    // half pixels
+constexpr float HD_RING_STROKE = 2.0f;   // half pixels, the letters' stroke
+constexpr float HD_RING_FAINT = 0.45f;   // coverage of the part not filled
+
+static float ring_progress(uint32_t codepoint)
+{
+    if (codepoint == PIXEL_FONT_HOLD_RING)
+    {
+        return 0.0f;
+    }
+    if (codepoint >= PIXEL_FONT_SPINNER_FIRST && codepoint < PIXEL_FONT_SPINNER_FIRST + PIXEL_FONT_SPINNER_FRAMES)
+    {
+        // Frame n of 11 fills n + 1 twelfths: the last is almost closed.
+        return static_cast<float>(codepoint - PIXEL_FONT_SPINNER_FIRST + 1) /
+               static_cast<float>(PIXEL_FONT_SPINNER_FRAMES + 1);
+    }
+    return -1.0f;
+}
+
+// The ring in the letter's place of the cell, anti-aliased with the same
+// samples as the letters.
+static void draw_ring(float progress, float square, int32_t width, int32_t height, unsigned char* pixels)
+{
+    constexpr int32_t SAMPLE_COUNT = HD_SHAPE_SAMPLES * HD_SHAPE_SAMPLES;
+    constexpr float TURN = 6.28318530718f;
+    float center_x = HD_RING_OUTER * square;
+    float center_y = (static_cast<float>(HD_MARK_ROWS) + HD_RING_OUTER) * square;
+    float outer = HD_RING_OUTER * square;
+    float inner = (HD_RING_OUTER - HD_RING_STROKE) * square;
+    float filled_angle = progress * TURN;
+    for (int32_t py = 0; py < height; py++)
+    {
+        for (int32_t px = 0; px < width; px++)
+        {
+            float covered = 0.0f;
+            for (int32_t sy = 0; sy < HD_SHAPE_SAMPLES; sy++)
+            {
+                for (int32_t sx = 0; sx < HD_SHAPE_SAMPLES; sx++)
+                {
+                    float x = static_cast<float>(px) + (static_cast<float>(sx) + 0.5f) / HD_SHAPE_SAMPLES - center_x;
+                    float y = static_cast<float>(py) + (static_cast<float>(sy) + 0.5f) / HD_SHAPE_SAMPLES - center_y;
+                    float distance = std::sqrt(x * x + y * y);
+                    if (distance < inner || distance > outer)
+                    {
+                        continue;
+                    }
+                    // Clockwise from the top (y grows downwards).
+                    float angle = std::atan2(x, -y);
+                    angle = angle < 0.0f ? angle + TURN : angle;
+                    covered += angle < filled_angle ? 1.0f : HD_RING_FAINT;
+                }
+            }
+            pixels[py * width + px] = static_cast<unsigned char>(std::lround(covered * 255.0f / SAMPLE_COUNT));
+        }
+    }
+}
+
 void hd_glyph_shape_draw(uint32_t codepoint, float block, int32_t width, int32_t height, unsigned char* pixels)
 {
+    float progress = ring_progress(codepoint);
+    if (progress >= 0.0f)
+    {
+        // Half pixels at every size: the ring keeps its shape at a block of 1 too.
+        draw_ring(progress, block / 2.0f, width, height, pixels);
+        return;
+    }
+
     HdShapeGrid grid;
     bool smooth = block >= HD_SHAPE_MIN_ROUNDED_BLOCK;
     float square = block;

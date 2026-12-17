@@ -287,6 +287,8 @@ static int write_hd_preview(const char* output, int32_t scale)
         "SETTINGS",
         "ABCDEFGHIJKLMNOPQRSTUVWXYZ",
         "\xC2\xBFQU\xC3\x89 TAL? A\xC3\x91O 50% (3:2) @#&",
+        // The hold ring: at rest, then its frames (U+E00C, U+E000..U+E00A).
+        "LOAD \xEE\x80\x8C \xEE\x80\x80\xEE\x80\x82\xEE\x80\x85\xEE\x80\x88\xEE\x80\x8A O",
     };
     constexpr int32_t LINE_COUNT = static_cast<int32_t>(sizeof(LINES) / sizeof(LINES[0]));
     int32_t margin = 4 * scale;
