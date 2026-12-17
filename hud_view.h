@@ -60,6 +60,7 @@ enum class HudIcon
     rewind,
     fast_forward,
     no_input,       // the traffic NO sign: no input is taken (piccolo's MEASURE AGAIN)
+    gamepad,        // a pad: trying a remap (piccolo's remapper TEST)
 };
 
 // A notification card: a title line (a chip, a title, a corner note such as a
@@ -106,7 +107,7 @@ struct HudCard
 struct HudIconChip
 {
     HudIcon icon = HudIcon::pause;
-    char    label[8] = {};       // after the icon ("x4"); empty: a square chip
+    char    label[16] = {};      // after the icon ("x4", "START" and the ring); empty: a square chip
 };
 
 struct HudStack

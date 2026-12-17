@@ -464,6 +464,23 @@ static void draw_icon_glyph(HudIcon icon, float x, float y, float block, uint32_
                 }
             }
             break;
+        case HudIcon::gamepad:
+        {
+            // A pad: its D-pad and a button cut out, two grips.
+            static const char* const ROWS[7] = {".......", ".#####.", "##.##.#", "#...###", "##.####", "##...##", "#.....#"};
+            for (int32_t row = 0; row < 7; row++)
+            {
+                for (int32_t column = 0; column < 7; column++)
+                {
+                    if (ROWS[row][column] == '#')
+                    {
+                        retro_ui_layer_rect(x + static_cast<float>(column) * block, y + static_cast<float>(row) * block,
+                                            block, block, color);
+                    }
+                }
+            }
+            break;
+        }
         case HudIcon::no_input:
         {
             // A ring with a bar across it.

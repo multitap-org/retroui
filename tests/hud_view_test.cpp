@@ -264,11 +264,11 @@ int main()
     check(!overlap(hud_view_icon_rect(stack, &screen, 0), hud_view_card_rect(stack, &screen, 0)), "icons and cards apart");
 
     // A label cut to fit stops before a UTF-8 character that doesn't fit
-    // whole (half of one would draw as an extra box): 6 letters and an "é"
-    // into 7 bytes.
+    // whole (half of one would draw as an extra box): 14 letters and an "é"
+    // into 15 bytes.
     hud_view_clear(stack);
-    hud_view_add_icon(stack, HudIcon::pause, "ABCDEF\xC3\xA9");
-    check(std::strcmp(stack->icons[0].label, "ABCDEF") == 0, "a cut label keeps whole characters");
+    hud_view_add_icon(stack, HudIcon::pause, "ABCDEFGHIJKLMN\xC3\xA9");
+    check(std::strcmp(stack->icons[0].label, "ABCDEFGHIJKLMN") == 0, "a cut label keeps whole characters");
     hud_view_add_icon(stack, HudIcon::pause, "ABCDE\xC3\xA9");
     check(std::strcmp(stack->icons[1].label, "ABCDE\xC3\xA9") == 0, "a label that fits is kept whole");
 
