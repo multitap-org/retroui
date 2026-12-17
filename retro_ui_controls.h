@@ -66,6 +66,8 @@ struct RetroUiRow
 
 // The row starts: marker, label, then the controls follow on the same line.
 void retro_ui_row_begin(const RetroUiRow* row);
+// The C F G box (0..2) a click on the row just begun asked to clear, once; -1: none.
+int retro_ui_row_box_clicked();
 // After its end: the keys' focus was on something in it.
 bool retro_ui_row_focused();
 // Rows one retro pixel apart, so that more of them are seen.

@@ -142,8 +142,18 @@ bool retro_ui_row_end_held()
 // The marker column: three boxes, C F G (core, folder, game), a letter in each
 // whose layer holds a value; rows without boxes keep their room (and a single
 // `marker` goes in the first). Each box's tooltip says what its layer is.
+static int g_box_clicked = -1;   // the box a click cleared on the last row begun (-1: none)
+
+int retro_ui_row_box_clicked()
+{
+    int box = g_box_clicked;
+    g_box_clicked = -1;
+    return box;
+}
+
 static void draw_marker_boxes(const RetroUiRow* row)
 {
+    g_box_clicked = -1;
     float text = ImGui::GetTextLineHeight();
     float pixel = std::floor(text / 8.0f) > 1.0f ? std::floor(text / 8.0f) : 1.0f;   // a retro pixel
     float box_width = ImGui::CalcTextSize("W").x + 2.0f * pixel;
@@ -178,10 +188,16 @@ static void draw_marker_boxes(const RetroUiRow* row)
         ImVec2 size = ImGui::CalcTextSize(letters[i]);
         ImVec2 at(min.x + std::floor((box_width - size.x) * 0.5f), min.y + std::floor((box_height - size.y) * 0.5f));
         draw->AddText(at, retro_ui_color_imgui(colors[i]), letters[i]);
-        if (helps[i] != nullptr && ImGui::IsMouseHoveringRect(min, ImVec2(min.x + box_width, min.y + box_height)) &&
-            ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
+        bool over = ImGui::IsMouseHoveringRect(min, ImVec2(min.x + box_width, min.y + box_height)) &&
+                    ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
+        if (over && helps[i] != nullptr)
         {
             retro_ui_tooltip(helps[i]);
+        }
+        // A click on a lit box clears that layer's value (Andrés, 2026-12-17).
+        if (over && row->marker_boxes && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && ImGui::GetActiveID() == 0)
+        {
+            g_box_clicked = i;
         }
     }
     ImGui::Dummy(ImVec2(total, ImGui::GetFrameHeight()));
