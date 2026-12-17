@@ -93,9 +93,11 @@ struct DvrViewHint
     DvrViewAction action = DvrViewAction::none;
 };
 
-// A hint's words as drawn: a held one's with the hold's ring after them
-// (every held action's sign, filling with `fill`).
-const char* dvr_view_hint_words(const DvrViewHint* hint, char* out, size_t out_size);
+// A held hint's ring sits inside the chip naming its button: the key chip
+// (dvr_view_hint_key) when one is shown, else the button, after its words.
+const char* dvr_view_hint_key(const DvrViewHint* hint, char* out, size_t out_size);
+const char* dvr_view_hint_words(const DvrViewHint* hint, bool key_shown, char* out, size_t out_size);
+float dvr_view_chip_fill(bool hold, float fill);
 
 struct DvrViewText
 {

@@ -13,7 +13,6 @@ constexpr float CHIP = 11.0f;             // the title chip
 constexpr float CHIP_LIP = 2.0f;          // a chip's bottom rows, darker (piccoletto's buttons)
 constexpr float CHIP_PADDING = 4.0f;
 constexpr float KEY = 10.0f;              // the key chip on the second line
-constexpr float RING_GAP = 2.0f;          // a held key's chip to its ring
 constexpr float WORD_GAP = 4.0f;          // between the second line's parts, the title line's
 constexpr float PAD_LEFT = 6.0f;          // inside a card, after its coloured edge
 constexpr float PAD_RIGHT = 5.0f;
@@ -284,9 +283,24 @@ float hud_view_card_height(const HudCard* card)
 }
 
 // The second line's parts, left to right, as draw_card lays them out.
+// A held key's chip holds its ring, right after the key (Andrés, 2026-12-16:
+// "el ring puede ir dentro del chip"): "[START o] ACCEPT".
+static void key_text(const HudCard* card, char* out, size_t out_size)
+{
+    char ring[4] = {};
+    if (card->hold)
+    {
+        float fill = card->key_fill < 0.0f ? 0.0f : (card->key_fill > 1.0f ? 1.0f : card->key_fill);
+        pixel_font_imgui_hold_ring(fill, ring);
+    }
+    std::snprintf(out, out_size, "%s%s", card->key, ring);
+}
+
 static float key_width(const HudCard* card)
 {
-    return text_width(card->key) + 2.0f * CHIP_PADDING;
+    char key[32] = {};
+    key_text(card, key, sizeof(key));
+    return text_width(key) + 2.0f * CHIP_PADDING;
 }
 
 static float second_line_width(const HudCard* card)
@@ -298,15 +312,11 @@ static float second_line_width(const HudCard* card)
     }
     if (card->key[0] != '\0')
     {
-        width += key_width(card) + RING_GAP;
+        width += key_width(card) + WORD_GAP;   // (a held key's ring inside it)
     }
-    if (card->hold && (card->key[0] != '\0' || card->before[0] != '\0'))
+    else if (card->hold && card->before[0] != '\0')
     {
-        width += text_width(PIXEL_FONT_UTF8_HOLD_RING) + WORD_GAP;
-    }
-    else if (card->key[0] != '\0')
-    {
-        width += WORD_GAP - RING_GAP;
+        width += text_width(PIXEL_FONT_UTF8_HOLD_RING) + WORD_GAP;   // no key: after the words
     }
     if (card->after[0] != '\0')
     {
@@ -611,23 +621,22 @@ static void draw_card(const HudCard* card, HudRect rect, float block, uint64_t n
             }
             retro_ui_layer_rect(second_x, second_y + (KEY - CHIP_LIP) * block, chip_width, CHIP_LIP * block,
                                 retro_ui_color_darker(face));
-            retro_ui_layer_text(second_x + CHIP_PADDING * block, second_y, card->key,
+            // A held key's ring inside its chip, in the key's color: filling while held.
+            char key[32] = {};
+            key_text(card, key, sizeof(key));
+            retro_ui_layer_text(second_x + CHIP_PADDING * block, second_y, key,
                                 retro_ui_color_with_alpha(card->hold && lit > 0.0f ? palette->text_highlight : palette->button_text, fade));
-            second_x += chip_width + RING_GAP * block;
+            second_x += chip_width + WORD_GAP * block;
         }
-        if (card->hold && (card->key[0] != '\0' || card->before[0] != '\0'))
+        else if (card->hold && card->before[0] != '\0')
         {
-            // After the key (or the finger's words): at rest in the text's color; filling, lit, while held.
+            // No key (a finger's line): the ring after the words, filling, lit, while held.
             float fill = card->key_fill < 0.0f ? 0.0f : (card->key_fill > 1.0f ? 1.0f : card->key_fill);
             char ring[4] = {};
             pixel_font_imgui_hold_ring(fill, ring);
-            uint32_t ring_color = fill > 0.0f ? palette->check : palette->text;   // at rest as clear as the text
+            uint32_t ring_color = fill > 0.0f ? palette->check : palette->text;
             retro_ui_layer_text(second_x, second_y + block, ring, retro_ui_color_with_alpha(ring_color, fade));
             second_x += (text_width(ring) + WORD_GAP) * block;
-        }
-        else if (card->key[0] != '\0')
-        {
-            second_x += (WORD_GAP - RING_GAP) * block;
         }
         if (card->after[0] != '\0')
         {

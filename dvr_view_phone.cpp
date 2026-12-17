@@ -275,7 +275,7 @@ static void draw_strip(const TouchUi* ui, const DvrView* view, const DvrViewText
 
 // A key and what it does, on one line of `height` starting at `top`. The key
 // is a chip like the button guide's: a face button in its color, any other
-// key in the buttons' plain face; then the words (a held one's with its ring).
+// key in the buttons' plain face (a held one's ring inside it); then the words.
 static void draw_line(const TouchUi* ui, const DvrViewHint* hint, float x, float top, float height, bool lit)
 {
     const RetroUiPalette* palette = &ui->palette;
@@ -286,15 +286,17 @@ static void draw_line(const TouchUi* ui, const DvrViewHint* hint, float x, float
         uint32_t color = dvr_view_face_color(hint->face);
         uint32_t label = face_button ? retro_ui_color_on(color) : palette->button_text;
         // The key's ink (less the last letter's gap) and the padding: centred exactly.
-        float width = touch_ui_text_width(ui, hint->key, TouchText::normal) - 1.0f + 2.0f * KEY_PAD;
+        char key[48] = {};
+        const char* key_label = dvr_view_hint_key(hint, key, sizeof(key));   // a held one's ring inside
+        float width = touch_ui_text_width(ui, key_label, TouchText::normal) - 1.0f + 2.0f * KEY_PAD;
         float chip_y = std::floor(top + (height - KEY_CHIP) * 0.5f);
         touch_ui_rect(ui, x, chip_y, width, KEY_CHIP, color);
         touch_ui_rect(ui, x, chip_y + KEY_CHIP - KEY_LIP, width, KEY_LIP, retro_ui_color_darker(color));
-        touch_ui_text(ui, x + KEY_PAD, text_y, hint->key, label, TouchText::normal);
+        touch_ui_text(ui, x + KEY_PAD, text_y, key_label, label, TouchText::normal);
         x += width + KEY_GAP;
     }
     char words[160] = {};
-    touch_ui_text(ui, x, text_y, dvr_view_hint_words(hint, words, sizeof(words)), lit ? palette->text_highlight : palette->text, TouchText::normal);
+    touch_ui_text(ui, x, text_y, dvr_view_hint_words(hint, true, words, sizeof(words)), lit ? palette->text_highlight : palette->text, TouchText::normal);
 }
 
 static void draw_rule(const TouchUi* ui, float x, float y, float width)
