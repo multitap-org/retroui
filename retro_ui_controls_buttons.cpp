@@ -177,14 +177,23 @@ static void draw_tile_picture(const RetroUiTile* tile, const char* label)
                                   std::floor(top + (tile->picture_height - text.y) * 0.5f)),
                            retro_ui_color_imgui(palette->text_disabled), tile->empty);
     }
-    // The label in the room left under the picture, centered.
+    // The label in the room left under the picture, centered; one too wide
+    // for the tile cut with "..." (a game's name is long, a tile is narrow).
     const char* end = ImGui::FindRenderedTextEnd(label);
     ImVec2 text = ImGui::CalcTextSize(label, end);
     float below = top + tile->picture_height;
-    float x = std::floor(min.x + (max.x - min.x - text.x) * 0.5f);
     float y = std::floor(below + (max.y - pad - below - text.y) * 0.5f);
-    draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(disabled ? palette->text_disabled : palette->button_text),
-                       label, end);
+    ImU32 color = retro_ui_color_imgui(disabled ? palette->text_disabled : palette->button_text);
+    if (text.x <= area_width)
+    {
+        float x = std::floor(min.x + (max.x - min.x - text.x) * 0.5f);
+        draw_list->AddText(ImVec2(x, y), color, label, end);
+        return;
+    }
+    ImGui::PushStyleColor(ImGuiCol_Text, color);
+    ImGui::RenderTextEllipsis(draw_list, ImVec2(left, y), ImVec2(left + area_width, y + text.y), left + area_width,
+                              label, end, &text);
+    ImGui::PopStyleColor();
 }
 
 bool retro_ui_tile(const char* id, const char* label, const RetroUiTile* tile)
@@ -202,12 +211,12 @@ bool retro_ui_tile(const char* id, const char* label, const RetroUiTile* tile)
     if (tile->picture_height > 0.0f)
     {
         // The button without its label: the picture and the label go over it.
-        chosen = retro_ui_button_sized("##tile", tile->width, tile->height) || ImGui::IsItemFocused();
+        chosen = retro_ui_button_sized("##tile", tile->width, tile->height) || (tile->pick_on_focus && ImGui::IsItemFocused());
         draw_tile_picture(tile, label);
     }
     else
     {
-        chosen = retro_ui_button_sized(label, tile->width, tile->height) || ImGui::IsItemFocused();
+        chosen = retro_ui_button_sized(label, tile->width, tile->height) || (tile->pick_on_focus && ImGui::IsItemFocused());
     }
     if (tile->chosen && tile->edge > 0.0f)
     {

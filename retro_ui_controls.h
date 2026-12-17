@@ -303,6 +303,9 @@ struct RetroUiTile
     bool     chosen = false;   // edged, `edge` pixels wide, in the theme's light color (over the picture)
     float    edge   = 0.0f;
     bool     focus  = false;   // the keyboard focus goes to it now (one chosen otherwise: 1-9, opening)
+    // The focus on it picks it, as a click does (a grid of slots). False: only
+    // a click or A (a tile that moves what's shown, RECENT GAMES' shelf).
+    bool     pick_on_focus = true;
 
     float       picture_height = 0.0f;
     uint64_t    texture        = 0;
