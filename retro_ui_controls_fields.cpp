@@ -139,6 +139,54 @@ bool retro_ui_row_end_held()
     return g_end_held;
 }
 
+// The marker column: three boxes, C F G (core, folder, game), a letter in each
+// whose layer holds a value; rows without boxes keep their room (and a single
+// `marker` goes in the first). Each box's tooltip says what its layer is.
+static void draw_marker_boxes(const RetroUiRow* row)
+{
+    float text = ImGui::GetTextLineHeight();
+    float pixel = std::floor(text / 8.0f) > 1.0f ? std::floor(text / 8.0f) : 1.0f;   // a retro pixel
+    float box_width = ImGui::CalcTextSize("W").x + 2.0f * pixel;
+    float box_height = text + 2.0f * pixel;
+    float gap = pixel;
+    float total = 3.0f * box_width + 2.0f * gap;
+    ImVec2 corner = ImGui::GetCursorScreenPos();
+    float top = corner.y + std::floor((ImGui::GetFrameHeight() - box_height) * 0.5f);
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    const char* letters[3] = {row->box_letter[0], row->box_letter[1], row->box_letter[2]};
+    uint32_t colors[3] = {row->box_color[0], row->box_color[1], row->box_color[2]};
+    const char* helps[3] = {row->box_help[0], row->box_help[1], row->box_help[2]};
+    if (!row->marker_boxes && row->marker != nullptr)
+    {
+        letters[0] = row->marker;
+        colors[0] = row->marker_color;
+        helps[0] = row->marker_help;
+    }
+    for (int i = 0; i < 3 && row->marker_boxes; i++)
+    {
+        ImVec2 min(corner.x + static_cast<float>(i) * (box_width + gap), top);
+        ImVec2 max(min.x + box_width, top + box_height);
+        draw->AddRectFilled(min, max, retro_ui_color_imgui(retro_ui_palette()->field_face));
+    }
+    for (int i = 0; i < 3; i++)
+    {
+        if (letters[i] == nullptr)
+        {
+            continue;
+        }
+        ImVec2 min(corner.x + static_cast<float>(i) * (box_width + gap), top);
+        ImVec2 size = ImGui::CalcTextSize(letters[i]);
+        ImVec2 at(min.x + std::floor((box_width - size.x) * 0.5f), min.y + std::floor((box_height - size.y) * 0.5f));
+        draw->AddText(at, retro_ui_color_imgui(colors[i]), letters[i]);
+        if (helps[i] != nullptr && ImGui::IsMouseHoveringRect(min, ImVec2(min.x + box_width, min.y + box_height)) &&
+            ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
+        {
+            retro_ui_tooltip(helps[i]);
+        }
+    }
+    ImGui::Dummy(ImVec2(total, ImGui::GetFrameHeight()));
+}
+
 void retro_ui_row_begin(const RetroUiRow* row)
 {
     g_focus_before_row = ImGui::GetCurrentContext()->NavIdIsAlive;
@@ -152,18 +200,7 @@ void retro_ui_row_begin(const RetroUiRow* row)
     g_next_reserved = 0.0f;
     if (row->marker_column)
     {
-        if (row->marker == nullptr)
-        {
-            ImGui::Dummy(ImGui::CalcTextSize("C"));
-        }
-        else
-        {
-            ImGui::TextColored(retro_ui_color_vec4(row->marker_color), "%s", row->marker);
-            if (row->marker_help != nullptr)
-            {
-                retro_ui_item_tooltip(row->marker_help);
-            }
-        }
+        draw_marker_boxes(row);
         ImGui::SameLine();
     }
     // Only when it is: ImGui counts BeginDisabled(false) too, and its color

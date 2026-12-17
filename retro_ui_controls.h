@@ -14,9 +14,9 @@
 //
 //   M LABEL           [ control                         ] [END]
 //
-//   M      a marker of one glyph in its own color (e.g. "C" / "G" for a
-//          value set per core / per game), with a tooltip. Its space is
-//          kept when there's none, so rows line up.
+//   M      the override boxes, C F G: one per layer, its letter while that
+//          layer holds a value (or one glyph, `marker`), with tooltips. Its
+//          space is kept when there's none, so rows line up.
 //   LABEL  in a column `label_width` wide, so the controls line up.
 //   END    a button at the right edge (e.g. RESET). The controls leave room
 //          for it when the row has one, shown or hidden.
@@ -42,6 +42,13 @@ struct RetroUiRow
     const char* marker        = nullptr;   // nullptr: none
     uint32_t    marker_color  = 0;         // 0xAARRGGBB
     const char* marker_help   = nullptr;
+    // Or the override boxes (Andres, 2026-12-17): three small boxes, one per layer
+    // (core, folder, game), each with its letter while that layer holds a value.
+    // The marker column is always their width, so every row lines up.
+    bool        marker_boxes          = false;
+    const char* box_letter[3]         = {};   // nullptr: the box empty
+    uint32_t    box_color[3]          = {};
+    const char* box_help[3]           = {};
     const char* label         = nullptr;   // nullptr: none (a checkbox carries its own)
     const char* help          = nullptr;   // the label's tooltip; nullptr: none
     float       label_width   = 0.0f;      // the label column; 0: the control follows the label
