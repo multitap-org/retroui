@@ -495,30 +495,6 @@ static void draw_ping_bars(float right, float y, float block, bool known, uint32
                               retro_ui_palette()->panel_dark);
 }
 
-// The bars and "12 MS" ending at `right`: the first linked chip's.
-static void draw_ping(const PortsViewColumn* column, const PortsViewText* text, float right, float y, float block)
-{
-    for (size_t i = 0; i < column->chips.size(); i++)
-    {
-        const PortsViewChip* chip = &column->chips[i];
-        if (!chip->has_ping || chip->gone)
-        {
-            continue;
-        }
-        float x = right;
-        if (chip->ping_known)
-        {
-            char number[24];
-            std::snprintf(number, sizeof(number), text->ping, static_cast<unsigned>(chip->ping_ms));
-            x -= retro_ui_layer_text_width(number);
-            retro_ui_layer_text(x, y, number, ping_color(chip->ping_ms));
-            x -= 3.0f * block;
-        }
-        draw_ping_bars(x, y, block, chip->ping_known, chip->ping_ms);
-        return;
-    }
-}
-
 // A resting button's face and text, as every other button's (retro_ui_widgets:
 // the theme's button_idle when it has one), and the one disabled look
 // (field_face, text_disabled).
@@ -601,6 +577,15 @@ static void draw_chip(const PortsView* view, const PortsViewChip* chip, const Po
     }
     else if (chip->has_ping)
     {
+        // Its latency on its own line, once (Andrés, 2026-12-17): "41 MS" and the bars.
+        if (chip->ping_known)
+        {
+            char number[24];
+            std::snprintf(number, sizeof(number), text->ping, static_cast<unsigned>(chip->ping_ms));
+            right -= retro_ui_layer_text_width(number);
+            retro_ui_layer_text(right, text_y, number, ping_color(chip->ping_ms));
+            right -= 3.0f * block;
+        }
         draw_ping_bars(right, text_y, block, chip->ping_known, chip->ping_ms);
         right -= port_indicators_ping_width(block) + 3.0f * block;
     }
@@ -800,7 +785,6 @@ static void draw_tab(const PortsView* view, uint32_t port, const PortsViewText* 
     char name[16];
     std::snprintf(name, sizeof(name), text->tab, static_cast<unsigned>(port + 1));
     retro_ui_layer_text(line_x + leds + 4.0f * block, line_y, name, lit ? palette->text_highlight : palette->text_disabled);
-    draw_ping(column, text, x + width - CARD_PADDING * block, line_y, block);
 
     // Who is on it.
     float chip_y = line_y + (HEADER + GAP) * block;
@@ -1060,10 +1044,6 @@ static void draw_rows(PortsView* view, const PortsViewText* text, float x, float
         if (target)
         {
             retro_ui_layer_text(right - retro_ui_layer_text_width(text->move_here), line_y, text->move_here, palette->edge);
-        }
-        else if (port >= 0)
-        {
-            draw_ping(column, text, right, line_y, block);
         }
         float chip_y = line_y + (HEADER + GAP) * block;
         float chip_width = std::floor((width - 2.0f * CARD_PADDING * block - gap * static_cast<float>(ROW_CHIPS - 1)) /
@@ -1326,7 +1306,6 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
             float leds = draw_leds(line_x, line_y, block, view->port_count, static_cast<uint32_t>(port), has_live(column));
             std::snprintf(title, sizeof(title), text->port, static_cast<unsigned>(port + 1));
             retro_ui_layer_text(line_x + leds + 4.0f * block, line_y, title, palette->text_disabled);
-            draw_ping(column, text, x + column_width - CARD_PADDING * block, line_y, block);
         }
         float chip_y = line_y + (HEADER + GAP) * block;
         float chip_width = column_width - 2.0f * CARD_PADDING * block;

@@ -77,7 +77,7 @@ struct PortsViewChip
     // every frame (ports_view keeps nothing of it).
     bool        shows_activity = false;
     bool        active = false;
-    bool        has_ping = false;   // played over a link: ping bars (the number on the first line)
+    bool        has_ping = false;   // played over a link: its line shows "41 MS" and the bars
     bool        ping_known = false;
     uint32_t    ping_ms = 0;
 };
