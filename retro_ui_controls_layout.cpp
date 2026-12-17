@@ -9,6 +9,7 @@
 #include <string>
 
 #include <cstdio>
+#include <cstring>
 
 #include "imgui.h"
 #include "imgui_internal.h"   // what the keys took
@@ -196,12 +197,16 @@ void retro_ui_label_colored(uint32_t argb, const char* text)
     retro_ui_text_colored(argb, text);
 }
 
-void retro_ui_text_fit(const char* text, float width)
+bool retro_ui_internal_fit(const char* text, float width, char* out, size_t out_size)
 {
+    if (out_size == 0)
+    {
+        return false;
+    }
     if (ImGui::CalcTextSize(text).x <= width)
     {
-        ImGui::TextUnformatted(text);
-        return;
+        std::snprintf(out, out_size, "%s", text);
+        return false;
     }
     const char* ellipsis = "\xE2\x80\xA6";
     std::string cut = text;
@@ -213,7 +218,19 @@ void retro_ui_text_fit(const char* text, float width)
             cut.pop_back();   // the rest of a UTF-8 character
         }
     }
-    ImGui::TextUnformatted((cut + ellipsis).c_str());
+    std::snprintf(out, out_size, "%s%s", cut.c_str(), ellipsis);
+    return true;
+}
+
+void retro_ui_text_fit(const char* text, float width)
+{
+    std::string shown(std::strlen(text) + 4, '\0');
+    if (!retro_ui_internal_fit(text, width, shown.data(), shown.size()))
+    {
+        ImGui::TextUnformatted(text);
+        return;
+    }
+    ImGui::TextUnformatted(shown.c_str());
     retro_ui_item_tooltip(text);
 }
 

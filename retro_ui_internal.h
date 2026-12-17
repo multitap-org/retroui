@@ -68,6 +68,9 @@ bool retro_ui_internal_modal_header();           // a popup's: draws it; true wh
 // retro_ui_controls_layout.cpp: the text of the label last drawn (a page's list is named after it), taken once
 const char* retro_ui_internal_take_label();
 void retro_ui_internal_set_label(const char* label);
+// `text` in `out`, cut short with "…" (whole UTF-8 characters) when it's wider
+// than `width` in the current font. True when it was cut.
+bool retro_ui_internal_fit(const char* text, float width, char* out, size_t out_size);
 
 // retro_ui_help_bar.cpp: A window's help bar (retro_ui_set_help_bar). The
 // window's begin / end call height, begin and end; the tooltip calls and the
