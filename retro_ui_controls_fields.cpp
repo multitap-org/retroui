@@ -337,29 +337,69 @@ float retro_ui_number_field_width(const char* widest)
     return ImGui::CalcTextSize(widest).x + ImGui::GetFrameHeight() * 2.0f + ImGui::GetStyle().FramePadding.x * 4.0f;
 }
 
-bool retro_ui_slider(const char* id, float* value, float min, float max, const char* format)
+// The keyboard's LEFT and RIGHT on a slider that has the focus (not taken): -1,
+// 0 or 1, repeating while held (Andrés, 2026-12-17: the arrows slide it, as the
+// pad does; ENTER still types a value). The slider owns those keys while it has
+// the focus, so they don't move the focus off it.
+static int arrow_slide(ImGuiID slider)
+{
+    const ImGuiContext* context = ImGui::GetCurrentContext();
+    if (context->NavId != slider || context->ActiveId == slider || context->TempInputId == slider)
+    {
+        return 0;
+    }
+    ImGui::SetKeyOwner(ImGuiKey_LeftArrow, slider);
+    ImGui::SetKeyOwner(ImGuiKey_RightArrow, slider);
+    int direction = 0;
+    direction -= ImGui::IsKeyPressed(ImGuiKey_LeftArrow, ImGuiInputFlags_Repeat, slider) ? 1 : 0;
+    direction += ImGui::IsKeyPressed(ImGuiKey_RightArrow, ImGuiInputFlags_Repeat, slider) ? 1 : 0;
+    return direction;
+}
+
+// `step`: what an arrow moves it; `arrowed`: it was an arrow.
+static bool slider_float(const char* id, float* value, float min, float max, const char* format, float step, bool* arrowed)
 {
     ImGui::PushID(id);
     ImGui::SetNextItemWidth(take_control_width());
     float before = *value;
+    int direction = arrow_slide(ImGui::GetID("##slider"));
     bool changed = ImGui::SliderFloat("##slider", value, min, max, format);
     if (changed && retro_ui_internal_finger_waits())
     {
         *value = before;   // a finger that may be scrolling
         changed = false;
     }
+    *arrowed = false;
+    if (!changed && direction != 0)
+    {
+        float moved = before + static_cast<float>(direction) * step;
+        *value = moved < min ? min : moved > max ? max : moved;
+        changed = *value != before;
+        *arrowed = changed;
+    }
     ImGui::PopID();
     return changed;
+}
+
+bool retro_ui_slider(const char* id, float* value, float min, float max, const char* format)
+{
+    bool arrowed = false;
+    return slider_float(id, value, min, max, format, (max - min) / 100.0f, &arrowed);
 }
 
 bool retro_ui_slider_steps(const char* id, float* value, float min, float max, float step, const char* text)
 {
     float before = *value;
-    if (!retro_ui_slider(id, value, min, max, text))
+    bool arrowed = false;
+    if (!slider_float(id, value, min, max, text, step > 0.0f ? step : (max - min) / 100.0f, &arrowed))
     {
         return false;
     }
-    if (step > 0.0f)
+    if (step > 0.0f && arrowed)
+    {
+        *value = min + std::round((*value - min) / step) * step;
+    }
+    else if (step > 0.0f)
     {
         // (The keys move ImGui's slider by a part of its range.)
         ImGuiInputSource source = ImGui::GetCurrentContext()->ActiveIdSource;
@@ -377,10 +417,18 @@ bool retro_ui_slider_int(const char* id, int32_t* value, int32_t min, int32_t ma
     ImGui::PushID(id);
     ImGui::SetNextItemWidth(take_control_width());
     int number = static_cast<int>(*value);
+    int direction = arrow_slide(ImGui::GetID("##slider"));
     bool changed = ImGui::SliderInt("##slider", &number, static_cast<int>(min), static_cast<int>(max), format);
     if (changed && retro_ui_internal_finger_waits())
     {
         changed = false;   // a finger that may be scrolling (as retro_ui_slider)
+    }
+    else if (!changed && direction != 0)
+    {
+        int32_t moved = *value + direction;   // an arrow: one
+        moved = moved < min ? min : moved > max ? max : moved;
+        changed = moved != *value;
+        *value = moved;
     }
     else
     {

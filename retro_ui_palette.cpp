@@ -861,7 +861,7 @@ void retro_ui_danger_palette(const RetroUiPalette* base, RetroUiPalette* out)
                          &out->panel_face,    &out->panel_light,  &out->panel_dark,   &out->field_face,
                          &out->field_hover,   &out->highlight,    &out->title_top,    &out->title_bottom,
                          &out->section,       &out->button_face,  &out->button_light, &out->button_dark,
-                         &out->button_bottom, &out->check};
+                         &out->button_bottom, &out->check,        &out->button_idle};   // (a button at rest paints button_idle when the theme has one)
     for (size_t i = 0; i < sizeof(faces) / sizeof(faces[0]); i++)
     {
         *faces[i] = red_twin(*faces[i]);

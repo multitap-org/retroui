@@ -269,6 +269,10 @@ void retro_ui_down_to(float y)
 {
     if (ImGui::GetCursorPosY() < y)
     {
+        // An empty item there, the cursor back on it: ImGui only lets a cursor
+        // move grow the window or a group with an item at its end.
+        ImGui::SetCursorPosY(y);
+        ImGui::Dummy(ImVec2(0.0f, 0.0f));
         ImGui::SetCursorPosY(y);
     }
 }
