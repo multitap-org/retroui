@@ -643,6 +643,8 @@ void retro_ui_dim_label(const char* text, const char* help);
 // left corner, until the next canvas. Its corner is on a whole pixel. Colors
 // are ARGB (alpha used).
 void retro_ui_canvas(float width, float height);
+// The canvas over the last item instead (a button with a picture drawn over it), taking no room.
+void retro_ui_canvas_on_item();
 void retro_ui_canvas_rect(float x, float y, float width, float height, uint32_t argb);
 // A rectangle's outline, `thickness` pixels wide.
 void retro_ui_canvas_outline(float x, float y, float width, float height, uint32_t argb, float thickness);

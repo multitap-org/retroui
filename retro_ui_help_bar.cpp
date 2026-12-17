@@ -60,6 +60,11 @@ void retro_ui_set_help_bar(bool on)
     g_on = on;
 }
 
+bool retro_ui_help_bar_on()
+{
+    return g_on;
+}
+
 static HelpWindow* window_of(ImGuiID id)
 {
     for (size_t i = 0; i < g_window_count; i++)

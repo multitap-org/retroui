@@ -25,6 +25,13 @@ void retro_ui_canvas(float width, float height)
     ImGui::Dummy(ImVec2(width, height));
 }
 
+void retro_ui_canvas_on_item()
+{
+    ImVec2 min = ImGui::GetItemRectMin();
+    g_canvas_x = std::floor(min.x);
+    g_canvas_y = std::floor(min.y);
+}
+
 void retro_ui_canvas_rect(float x, float y, float width, float height, uint32_t argb)
 {
     float left = g_canvas_x + x;
