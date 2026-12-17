@@ -58,7 +58,8 @@ static bool loader_load_glyph(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked
 {
     (void)loader_data;
     int32_t block = block_size(baked->Size);
-    float advance = static_cast<float>(PIXEL_FONT_ADVANCE * block);
+    uint32_t codepoint = static_cast<uint32_t>(glyph_index - 1);
+    float advance = static_cast<float>(pixel_font_advance(codepoint) * block);
 
     // "Advance only" requests (ImGui measuring text) need no bitmap.
     if (out_advance_x != nullptr)
@@ -69,7 +70,7 @@ static bool loader_load_glyph(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked
     out_glyph->AdvanceX = advance;
 
     uint8_t rows[PIXEL_FONT_CELL_HEIGHT] = {};
-    pixel_font_glyph_rows(static_cast<uint32_t>(glyph_index - 1), rows);
+    pixel_font_glyph_rows(codepoint, rows);
     bool any_pixel = false;
     for (int32_t y = 0; y < PIXEL_FONT_CELL_HEIGHT; y++)
     {
@@ -90,7 +91,7 @@ static bool loader_load_glyph(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked
         density = 1.0f;
     }
     float raster_block = static_cast<float>(block) * density;
-    int width = static_cast<int>(std::lround(static_cast<float>(PIXEL_FONT_GLYPH_WIDTH) * raster_block));
+    int width = static_cast<int>(std::lround(static_cast<float>(pixel_font_glyph_width(codepoint)) * raster_block));
     int height = static_cast<int>(std::lround(static_cast<float>(PIXEL_FONT_CELL_HEIGHT) * raster_block));
     ImFontAtlasRectId pack_id = ImFontAtlasPackAddRect(atlas, width, height);
     if (pack_id == ImFontAtlasRectId_Invalid)
@@ -101,13 +102,13 @@ static bool loader_load_glyph(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked
 
     ImVector<unsigned char>* pixels = &atlas->Builder->TempBuffer;
     pixels->resize(width * height);
-    hd_glyph_shape_draw(static_cast<uint32_t>(glyph_index - 1), raster_block, width, height, pixels->Data);
+    hd_glyph_shape_draw(codepoint, raster_block, width, height, pixels->Data);
 
     // Glyph quad relative to the text position: the whole cell, from the
     // line's top, in the UI's units (the bitmap's pixels / density).
     out_glyph->X0 = 0.0f;
     out_glyph->Y0 = 0.0f;
-    out_glyph->X1 = static_cast<float>(PIXEL_FONT_GLYPH_WIDTH * block);
+    out_glyph->X1 = static_cast<float>(pixel_font_glyph_width(codepoint) * block);
     out_glyph->Y1 = static_cast<float>(PIXEL_FONT_CELL_HEIGHT * block);
     out_glyph->Visible = true;
     out_glyph->PackId = pack_id;

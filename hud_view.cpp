@@ -617,11 +617,11 @@ static void draw_card(const HudCard* card, HudRect rect, float block, uint64_t n
         }
         if (card->hold && (card->key[0] != '\0' || card->before[0] != '\0'))
         {
-            // After the key (or the finger's words): at rest dimmer, still readable; filling, lit, while held.
+            // After the key (or the finger's words): at rest in the text's color; filling, lit, while held.
             float fill = card->key_fill < 0.0f ? 0.0f : (card->key_fill > 1.0f ? 1.0f : card->key_fill);
             char ring[4] = {};
             pixel_font_imgui_hold_ring(fill, ring);
-            uint32_t ring_color = fill > 0.0f ? palette->check : retro_ui_color_with_alpha(palette->text, 0.6f);
+            uint32_t ring_color = fill > 0.0f ? palette->check : palette->text;   // at rest as clear as the text
             retro_ui_layer_text(second_x, second_y + block, ring, retro_ui_color_with_alpha(ring_color, fade));
             second_x += (text_width(ring) + WORD_GAP) * block;
         }

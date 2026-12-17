@@ -55,7 +55,8 @@ static bool loader_load_glyph(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked
 {
     (void)loader_data;
     int32_t block = block_size(baked->Size);
-    float advance = static_cast<float>(PIXEL_FONT_ADVANCE * block);
+    uint32_t codepoint = static_cast<uint32_t>(glyph_index - 1);
+    float advance = static_cast<float>(pixel_font_advance(codepoint) * block);
 
     // "Advance only" requests (ImGui measuring text) need no bitmap.
     if (out_advance_x != nullptr)
@@ -66,7 +67,7 @@ static bool loader_load_glyph(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked
     out_glyph->AdvanceX = advance;
 
     uint8_t rows[PIXEL_FONT_CELL_HEIGHT] = {};
-    pixel_font_glyph_rows(static_cast<uint32_t>(glyph_index - 1), rows);
+    pixel_font_glyph_rows(codepoint, rows);
     bool any_pixel = false;
     for (int32_t y = 0; y < PIXEL_FONT_CELL_HEIGHT; y++)
     {
@@ -77,7 +78,7 @@ static bool loader_load_glyph(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked
         return true;   // space: advance only, nothing to draw
     }
 
-    int width = PIXEL_FONT_GLYPH_WIDTH * block;
+    int width = pixel_font_glyph_width(codepoint) * block;
     int height = PIXEL_FONT_CELL_HEIGHT * block;
     ImFontAtlasRectId pack_id = ImFontAtlasPackAddRect(atlas, width, height);
     if (pack_id == ImFontAtlasRectId_Invalid)
@@ -90,17 +91,21 @@ static bool loader_load_glyph(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked
     ImVector<unsigned char>* pixels = &atlas->Builder->TempBuffer;
     pixels->resize(width * height);
     std::memset(pixels->Data, 0, static_cast<size_t>(width * height));
+    bool ring = pixel_font_is_ring(codepoint);
     for (int32_t y = 0; y < PIXEL_FONT_CELL_HEIGHT; y++)
     {
-        for (int32_t x = 0; x < PIXEL_FONT_GLYPH_WIDTH; x++)
+        for (int32_t x = 0; x < pixel_font_glyph_width(codepoint); x++)
         {
-            if (((static_cast<uint32_t>(rows[y]) >> static_cast<uint32_t>(PIXEL_FONT_GLYPH_WIDTH - 1 - x)) & 1u) == 0)
+            // (The ring: solid or faint pixels, still whole blocks.)
+            uint8_t coverage = ring ? pixel_font_ring_pixel(codepoint, x, y)
+                                    : (((static_cast<uint32_t>(rows[y]) >> static_cast<uint32_t>(PIXEL_FONT_GLYPH_WIDTH - 1 - x)) & 1u) != 0 ? 255 : 0);
+            if (coverage == 0)
             {
                 continue;
             }
             for (int32_t by = 0; by < block; by++)
             {
-                std::memset(pixels->Data + (y * block + by) * width + x * block, 255, static_cast<size_t>(block));
+                std::memset(pixels->Data + (y * block + by) * width + x * block, coverage, static_cast<size_t>(block));
             }
         }
     }

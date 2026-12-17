@@ -52,6 +52,25 @@ constexpr uint32_t PIXEL_FONT_SPINNER_FIRST  = 0xE000;
 constexpr uint32_t PIXEL_FONT_SPINNER_FRAMES = 11;
 constexpr uint32_t PIXEL_FONT_HOLD_RING      = 0xE00C;
 
+// The hold ring (U+E00C at rest, the spinner's frames while held) is larger
+// than a letter, so it reads as the only sign of a hold (Andrés, 2026-12-16:
+// "el ring no es facil de ver"): a 7 x 7 circle, one pixel thick, from the
+// cell's second row to its last (centred on the capitals), as wide as 7
+// pixels plus the gap. At rest it is solid all round; while held the part
+// filled (clockwise from the top) is solid and the rest faint.
+constexpr int32_t PIXEL_FONT_RING_WIDTH = 7;
+constexpr uint8_t PIXEL_FONT_RING_FAINT = 90;   // coverage of a frame's part not filled yet
+bool pixel_font_is_ring(uint32_t codepoint);
+// A glyph's width and advance in pixels (the ring's are wider).
+int32_t pixel_font_glyph_width(uint32_t codepoint);
+int32_t pixel_font_advance(uint32_t codepoint);
+// The ring's pixel (x, y) of its 7 x PIXEL_FONT_CELL_HEIGHT cell: 255 solid,
+// PIXEL_FONT_RING_FAINT faint, 0 none.
+uint8_t pixel_font_ring_pixel(uint32_t codepoint, int32_t x, int32_t y);
+// The ring's fill for a code point: 1 at rest (solid all round), the frame's
+// share while held, -1 for anything else.
+float pixel_font_ring_progress(uint32_t codepoint);
+
 // One cell row as 5 bits: bit 4 = leftmost pixel, bit 0 = rightmost. Row 0 is
 // the top of the cell (accents), rows 2..6 the letter, row 7 below it.
 // Returns false if `codepoint` has no glyph (the crossed-out box is returned then).

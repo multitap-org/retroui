@@ -277,22 +277,25 @@ int main()
             check(hd_glyph_drawn(PIXEL_FONT_SPINNER_FIRST + frame), "every spinner frame is hand-drawn");
         }
         check(!hd_glyph_drawn(0x4E2D), "an unknown character is not hand-drawn");
-        // The ring is a shape: at rest faint all round, each frame the same ring
-        // with more of it solid; the same pixels lit in every frame.
+        // The ring is a shape, larger than a letter: at rest solid all round,
+        // each frame the same ring with more of it solid and the rest faint.
         {
             constexpr int32_t RING_BLOCK = 4;
-            constexpr int32_t W = PIXEL_FONT_GLYPH_WIDTH * RING_BLOCK;
+            constexpr int32_t W = PIXEL_FONT_RING_WIDTH * RING_BLOCK;
             constexpr int32_t H = PIXEL_FONT_CELL_HEIGHT * RING_BLOCK;
             unsigned char rest[W * H] = {};
             hd_glyph_shape_draw(PIXEL_FONT_HOLD_RING, static_cast<float>(RING_BLOCK), W, H, rest);
-            int32_t rest_lit = 0;
             int32_t rest_solid = 0;
+            int32_t rest_top = H;
+            int32_t rest_bottom = -1;
             for (int32_t i = 0; i < W * H; i++)
             {
-                rest_lit += rest[i] > 0 ? 1 : 0;
                 rest_solid += rest[i] > 200 ? 1 : 0;
+                rest_top = rest[i] > 0 && i / W < rest_top ? i / W : rest_top;
+                rest_bottom = rest[i] > 0 && i / W > rest_bottom ? i / W : rest_bottom;
             }
-            check(rest_lit > 0 && rest_solid == 0, "the ring at rest is drawn, faint");
+            check(rest_solid > 0, "the ring at rest is drawn, solid");
+            check(rest_bottom - rest_top + 1 > PIXEL_FONT_GLYPH_HEIGHT * RING_BLOCK, "the ring is taller than the capitals");
             int32_t previous_solid = 0;
             for (uint32_t frame = 0; frame < PIXEL_FONT_SPINNER_FRAMES; frame++)
             {
@@ -306,7 +309,7 @@ int main()
                     same_place = same_place && (ring[i] > 0) == (rest[i] > 0);
                 }
                 check(same_place, "every ring frame lights the same pixels as the ring at rest");
-                check(solid > previous_solid, "each ring frame fills more of the ring");
+                check(solid > previous_solid && solid < rest_solid, "each ring frame fills more of the ring");
                 previous_solid = solid;
             }
         }

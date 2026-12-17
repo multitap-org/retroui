@@ -1,5 +1,7 @@
 #include "pixel_font.h"
 
+#include <cmath>
+
 #include <cstdio>
 #include <cstring>
 
@@ -404,6 +406,58 @@ uint32_t pixel_font_to_capital(uint32_t codepoint)
     }
 }
 
+bool pixel_font_is_ring(uint32_t codepoint)
+{
+    return codepoint == PIXEL_FONT_HOLD_RING ||
+           (codepoint >= PIXEL_FONT_SPINNER_FIRST && codepoint < PIXEL_FONT_SPINNER_FIRST + PIXEL_FONT_SPINNER_FRAMES);
+}
+
+int32_t pixel_font_glyph_width(uint32_t codepoint)
+{
+    return pixel_font_is_ring(codepoint) ? PIXEL_FONT_RING_WIDTH : PIXEL_FONT_GLYPH_WIDTH;
+}
+
+int32_t pixel_font_advance(uint32_t codepoint)
+{
+    return pixel_font_glyph_width(codepoint) + (PIXEL_FONT_ADVANCE - PIXEL_FONT_GLYPH_WIDTH);
+}
+
+float pixel_font_ring_progress(uint32_t codepoint)
+{
+    if (codepoint == PIXEL_FONT_HOLD_RING)
+    {
+        return 1.0f;
+    }
+    if (!pixel_font_is_ring(codepoint))
+    {
+        return -1.0f;
+    }
+    // Frame n of 11 fills n + 1 twelfths: the last is almost closed.
+    return static_cast<float>(codepoint - PIXEL_FONT_SPINNER_FIRST + 1) / static_cast<float>(PIXEL_FONT_SPINNER_FRAMES + 1);
+}
+
+uint8_t pixel_font_ring_pixel(uint32_t codepoint, int32_t x, int32_t y)
+{
+    // The circle, rows 1..7 of the cell.
+    static const char* const CIRCLE[PIXEL_FONT_RING_WIDTH] = {
+        "..###..", ".#...#.", "#.....#", "#.....#", "#.....#", ".#...#.", "..###..",
+    };
+    float progress = pixel_font_ring_progress(codepoint);
+    int32_t row = y - 1;
+    if (progress < 0.0f || x < 0 || x >= PIXEL_FONT_RING_WIDTH || row < 0 || row >= PIXEL_FONT_RING_WIDTH ||
+        CIRCLE[row][x] != '#')
+    {
+        return 0;
+    }
+    // Clockwise from the top (y grows downwards), from the circle's centre.
+    float dx = static_cast<float>(x) - 3.0f;
+    float dy = static_cast<float>(row) - 3.0f;
+    constexpr float TURN = 6.28318530718f;
+    float angle = std::atan2(dx, -dy);
+    angle = angle < 0.0f ? angle + TURN : angle;
+    return angle < progress * TURN || progress >= 1.0f ? 255 : PIXEL_FONT_RING_FAINT;
+}
+
 bool pixel_font_glyph_rows(uint32_t codepoint, uint8_t rows[PIXEL_FONT_CELL_HEIGHT])
 {
     int32_t index = g_ready ? find_glyph(pixel_font_to_capital(codepoint)) : -1;
@@ -500,18 +554,21 @@ void pixel_font_draw_text(uint32_t* pixels, int32_t width, int32_t height, int32
 
         uint8_t rows[PIXEL_FONT_CELL_HEIGHT] = {};
         pixel_font_glyph_rows(codepoint, rows);
+        bool ring = pixel_font_is_ring(codepoint);
         for (int32_t row = 0; row < PIXEL_FONT_CELL_HEIGHT; row++)
         {
-            for (int32_t column = 0; column < PIXEL_FONT_GLYPH_WIDTH; column++)
+            for (int32_t column = 0; column < pixel_font_glyph_width(codepoint); column++)
             {
-                // Bit 4 is the leftmost pixel.
-                if ((static_cast<uint32_t>(rows[row]) >> static_cast<uint32_t>(PIXEL_FONT_GLYPH_WIDTH - 1 - column)) & 1u)
+                // Bit 4 is the leftmost pixel. (The ring: its solid pixels; one color, no faint.)
+                bool on = ring ? pixel_font_ring_pixel(codepoint, column, row) == 255
+                               : ((static_cast<uint32_t>(rows[row]) >> static_cast<uint32_t>(PIXEL_FONT_GLYPH_WIDTH - 1 - column)) & 1u) != 0;
+                if (on)
                 {
                     fill_block(pixels, width, height, pitch_pixels, pen_x + column * scale, pen_y + row * scale, scale, color);
                 }
             }
         }
-        pen_x += PIXEL_FONT_ADVANCE * scale;
+        pen_x += pixel_font_advance(codepoint) * scale;
         codepoint = pixel_font_next_codepoint(&cursor);
     }
 }
@@ -532,12 +589,12 @@ void pixel_font_measure(const char* text, int32_t scale, int32_t* width, int32_t
         }
         else
         {
-            current++;
+            current += pixel_font_advance(codepoint);
             longest = current > longest ? current : longest;
         }
         codepoint = pixel_font_next_codepoint(&cursor);
     }
     // The last character needs no gap after it.
-    *width = longest > 0 ? (longest * PIXEL_FONT_ADVANCE - 1) * scale : 0;
+    *width = longest > 0 ? (longest - 1) * scale : 0;
     *height = lines * PIXEL_FONT_LINE_HEIGHT * scale;
 }
