@@ -729,12 +729,12 @@ static void draw_console_card(const PortsView* view, const PortsViewColumn* colu
     retro_ui_layer_clip(left, chip_y, chip_width - 2.0f * CHIP_PADDING * block, chip_height);
     if (column->console == PortsViewConsole::owned)
     {
-        retro_ui_layer_text(left, text_y, text->stop, color);
-        // STOP acts when held: its ring after it, as every held action's, filling while held.
+        // STOP acts when held: its ring before it, as every held action's, in the accent color, filling while held.
         char ring[4] = {};
         pixel_font_imgui_hold_ring(column->console_held, ring);
-        left += retro_ui_layer_text_width(text->stop) + 3.0f * block;
-        retro_ui_layer_text(left, text_y, ring, column->console_held > 0.0f ? palette->check : color);
+        retro_ui_layer_text(left, text_y, ring, palette->check);
+        left += retro_ui_layer_text_width(ring) + 3.0f * block;
+        retro_ui_layer_text(left, text_y, text->stop, color);
     }
     else
     {

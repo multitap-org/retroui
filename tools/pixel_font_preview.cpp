@@ -253,7 +253,7 @@ static void draw_hd_line(uint32_t* pixels, int32_t width, int32_t height, int32_
     while (*cursor != '\0')
     {
         uint32_t codepoint = pixel_font_next_codepoint(&cursor);
-        int32_t glyph_width = pixel_font_glyph_width(codepoint) * scale;   // (the ring is wider)
+        int32_t glyph_width = pixel_font_glyph_width(codepoint) * scale;   // (the ring: a letter's width)
         hd_glyph_shape_draw(codepoint, static_cast<float>(scale), glyph_width, glyph_height, coverage);
         for (int32_t gy = 0; gy < glyph_height; gy++)
         {
@@ -392,7 +392,7 @@ int main(int argc, char** argv)
         "VIDEO MODE: 720X480 (3:2)\n"
         "SOUND: 48000 HZ STEREO\n"
         "\xE2\x96\xB2 \xE2\x96\xBC \xE2\x97\x80 \xE2\x96\xB6 \xE2\x9C\x94  ARROWS, CHECK  \xF0\x9F\x94\x97 LINK\n"
-        "[START]\xEE\x80\x8C ACCEPT  \xEE\x80\x80\xEE\x80\x82\xEE\x80\x85\xEE\x80\x88\xEE\x80\x8A  THE HOLD RING\n"
+        "\xEE\x80\x8C [START] ACCEPT  \xEE\x80\x80\xEE\x80\x82\xEE\x80\x85\xEE\x80\x88\xEE\x80\x8A  THE HOLD RING\n"
         "lowercase draws as capitals\n"
         "\n"
         "\xC2\xBFQU\xC3\x89 TAL? \xC2\xA1SE GUARD\xC3\x93 LA PARTIDA! A\xC3\x91O, PING\xC3\x9CINO\n"

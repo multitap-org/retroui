@@ -267,10 +267,10 @@ static void fill_loops(const std::vector<HdShapeLoop>* loops, float square, int3
 // The hold ring is drawn as a shape, not from its picture: a 10 x 10 picture
 // can only hold a ring one half pixel thin, which the smoothing turns into a
 // thin slanted diamond. It has the pixel font's ring's place and size
-// (pixel_font.h: 7 x 7 pixels from the cell's second row, centred on the
-// capitals) and the letters' stroke (2 half pixels): solid all round at rest;
+// (pixel_font.h: 5 x 5 pixels on the capitals' rows, like the O) and the
+// letters' stroke (2 half pixels): solid all round at rest;
 // while held, the part filled (clockwise from the top) solid and the rest faint.
-constexpr float HD_RING_OUTER = 0.5f * PIXEL_FONT_RING_WIDTH * 2.0f;   // half pixels: 7
+constexpr float HD_RING_OUTER = 0.5f * PIXEL_FONT_RING_WIDTH * 2.0f;   // half pixels: 5
 constexpr float HD_RING_STROKE = 2.0f;                                 // half pixels, the letters' stroke
 constexpr float HD_RING_FAINT = static_cast<float>(PIXEL_FONT_RING_FAINT) / 255.0f;
 
@@ -281,7 +281,7 @@ static void draw_ring(float progress, float square, int32_t width, int32_t heigh
     constexpr int32_t SAMPLE_COUNT = HD_SHAPE_SAMPLES * HD_SHAPE_SAMPLES;
     constexpr float TURN = 6.28318530718f;
     float center_x = HD_RING_OUTER * square;
-    float center_y = (2.0f + HD_RING_OUTER) * square;   // from the cell's second row (2 half pixels down)
+    float center_y = (static_cast<float>(HD_MARK_ROWS) + HD_RING_OUTER) * square;   // on the capitals, below the marks
     float outer = HD_RING_OUTER * square;
     float inner = (HD_RING_OUTER - HD_RING_STROKE) * square;
     float filled_angle = progress * TURN;

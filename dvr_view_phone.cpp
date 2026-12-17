@@ -275,11 +275,18 @@ static void draw_strip(const TouchUi* ui, const DvrView* view, const DvrViewText
 
 // A key and what it does, on one line of `height` starting at `top`. The key
 // is a chip like the button guide's: a face button in its color, any other
-// key in the buttons' plain face; then the words (a held one's with its ring).
+// key in the buttons' plain face; then the words. A held one's ring comes
+// first, in the accent color.
 static void draw_line(const TouchUi* ui, const DvrViewHint* hint, float x, float top, float height, bool lit)
 {
     const RetroUiPalette* palette = &ui->palette;
     float text_y = touch_ui_centered_text_y(ui, top, height, TouchText::normal);
+    char ring[4] = {};
+    if (dvr_view_hint_ring(hint, ring))
+    {
+        touch_ui_text(ui, x, text_y, ring, palette->check, TouchText::normal);
+        x += touch_ui_text_width(ui, ring, TouchText::normal) + KEY_GAP;
+    }
     if (hint->key[0] != '\0')
     {
         bool face_button = hint->face != DvrViewFace::none;
@@ -293,8 +300,7 @@ static void draw_line(const TouchUi* ui, const DvrViewHint* hint, float x, float
         touch_ui_text(ui, x + KEY_PAD, text_y, hint->key, label, TouchText::normal);
         x += width + KEY_GAP;
     }
-    char words[160] = {};
-    touch_ui_text(ui, x, text_y, dvr_view_hint_words(hint, words, sizeof(words)), lit ? palette->text_highlight : palette->text, TouchText::normal);
+    touch_ui_text(ui, x, text_y, hint->label, lit ? palette->text_highlight : palette->text, TouchText::normal);
 }
 
 static void draw_rule(const TouchUi* ui, float x, float y, float width)

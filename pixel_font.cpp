@@ -438,20 +438,20 @@ float pixel_font_ring_progress(uint32_t codepoint)
 
 uint8_t pixel_font_ring_pixel(uint32_t codepoint, int32_t x, int32_t y)
 {
-    // The circle, rows 1..7 of the cell.
+    // The circle, the O's shape on the capitals' rows (2..6 of the cell).
     static const char* const CIRCLE[PIXEL_FONT_RING_WIDTH] = {
-        "..###..", ".#...#.", "#.....#", "#.....#", "#.....#", ".#...#.", "..###..",
+        ".###.", "#...#", "#...#", "#...#", ".###.",
     };
     float progress = pixel_font_ring_progress(codepoint);
-    int32_t row = y - 1;
+    int32_t row = y - 2;
     if (progress < 0.0f || x < 0 || x >= PIXEL_FONT_RING_WIDTH || row < 0 || row >= PIXEL_FONT_RING_WIDTH ||
         CIRCLE[row][x] != '#')
     {
         return 0;
     }
     // Clockwise from the top (y grows downwards), from the circle's centre.
-    float dx = static_cast<float>(x) - 3.0f;
-    float dy = static_cast<float>(row) - 3.0f;
+    float dx = static_cast<float>(x) - 2.0f;
+    float dy = static_cast<float>(row) - 2.0f;
     constexpr float TURN = 6.28318530718f;
     float angle = std::atan2(dx, -dy);
     angle = angle < 0.0f ? angle + TURN : angle;

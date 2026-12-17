@@ -13,7 +13,7 @@ constexpr float CHIP = 11.0f;             // the title chip
 constexpr float CHIP_LIP = 2.0f;          // a chip's bottom rows, darker (piccoletto's buttons)
 constexpr float CHIP_PADDING = 4.0f;
 constexpr float KEY = 10.0f;              // the key chip on the second line
-constexpr float RING_GAP = 2.0f;          // a held key's chip to its ring
+constexpr float RING_GAP = 2.0f;          // a held key's ring to its chip
 constexpr float WORD_GAP = 4.0f;          // between the second line's parts, the title line's
 constexpr float PAD_LEFT = 6.0f;          // inside a card, after its coloured edge
 constexpr float PAD_RIGHT = 5.0f;
@@ -289,24 +289,31 @@ static float key_width(const HudCard* card)
     return text_width(card->key) + 2.0f * CHIP_PADDING;
 }
 
+static bool has_ring(const HudCard* card)
+{
+    return card->hold && (card->key[0] != '\0' || card->before[0] != '\0');
+}
+
+// The gap after the ring: a chip's when the key comes next, a word's before words.
+static float ring_gap(const HudCard* card)
+{
+    return card->before[0] == '\0' ? RING_GAP : WORD_GAP;
+}
+
 static float second_line_width(const HudCard* card)
 {
     float width = 0.0f;
+    if (has_ring(card))
+    {
+        width += text_width(PIXEL_FONT_UTF8_HOLD_RING) + ring_gap(card);
+    }
     if (card->before[0] != '\0')
     {
         width += text_width(card->before) + WORD_GAP;
     }
     if (card->key[0] != '\0')
     {
-        width += key_width(card) + RING_GAP;
-    }
-    if (card->hold && (card->key[0] != '\0' || card->before[0] != '\0'))
-    {
-        width += text_width(PIXEL_FONT_UTF8_HOLD_RING) + WORD_GAP;
-    }
-    else if (card->key[0] != '\0')
-    {
-        width += WORD_GAP - RING_GAP;
+        width += key_width(card) + WORD_GAP;
     }
     if (card->after[0] != '\0')
     {
@@ -602,12 +609,22 @@ static void draw_card(const HudCard* card, HudRect rect, float block, uint64_t n
         retro_ui_layer_text(corner_x, chip_y + 2.0f * block, card->corner, retro_ui_color_with_alpha(palette->text_disabled, fade));
     }
 
-    // The second line: before [key] after.
+    // The second line: (ring) before [key] after.
     if (has_second_line(card))
     {
         float second_y = action_y;
         float second_x = x + PAD_LEFT * block;
         retro_ui_layer_clip(second_x, y, width - (PAD_LEFT + PAD_RIGHT) * block, height);
+        if (has_ring(card))
+        {
+            // Before the key (or the finger's words), as every held action's (Andrés, 2026-12-17); in the
+            // accent color, at rest and filling while held: it stands out by its color, not its size.
+            float fill = card->key_fill < 0.0f ? 0.0f : (card->key_fill > 1.0f ? 1.0f : card->key_fill);
+            char ring[4] = {};
+            pixel_font_imgui_hold_ring(fill, ring);
+            retro_ui_layer_text(second_x, second_y + block, ring, retro_ui_color_with_alpha(palette->check, fade));
+            second_x += (text_width(ring) + ring_gap(card)) * block;
+        }
         if (card->before[0] != '\0')
         {
             retro_ui_layer_text(second_x, second_y + block, card->before, retro_ui_color_with_alpha(palette->text, fade));
@@ -630,21 +647,7 @@ static void draw_card(const HudCard* card, HudRect rect, float block, uint64_t n
                                 retro_ui_color_darker(face));
             retro_ui_layer_text(second_x + CHIP_PADDING * block, second_y, card->key,
                                 retro_ui_color_with_alpha(card->hold && lit > 0.0f ? palette->text_highlight : palette->button_text, fade));
-            second_x += chip_width + RING_GAP * block;
-        }
-        if (card->hold && (card->key[0] != '\0' || card->before[0] != '\0'))
-        {
-            // After the key (or the finger's words): at rest in the text's color; filling, lit, while held.
-            float fill = card->key_fill < 0.0f ? 0.0f : (card->key_fill > 1.0f ? 1.0f : card->key_fill);
-            char ring[4] = {};
-            pixel_font_imgui_hold_ring(fill, ring);
-            uint32_t ring_color = fill > 0.0f ? palette->check : palette->text;   // at rest as clear as the text
-            retro_ui_layer_text(second_x, second_y + block, ring, retro_ui_color_with_alpha(ring_color, fade));
-            second_x += (text_width(ring) + WORD_GAP) * block;
-        }
-        else if (card->key[0] != '\0')
-        {
-            second_x += (WORD_GAP - RING_GAP) * block;
+            second_x += chip_width + WORD_GAP * block;
         }
         if (card->after[0] != '\0')
         {

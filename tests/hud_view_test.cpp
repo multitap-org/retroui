@@ -25,7 +25,7 @@ static HudCard two_line_card(const char* chip, uint64_t since_ms)
     std::snprintf(card.chip, sizeof(card.chip), "%s", chip);
     std::snprintf(card.title, sizeof(card.title), "%s", "SN30 PRO");
     std::snprintf(card.key, sizeof(card.key), "%s", "START");
-    card.hold = true;   // "[START]o REMAP": the hold ring after the key
+    card.hold = true;   // "o [START] REMAP": the hold ring before the key
     std::snprintf(card.after, sizeof(card.after), "%s", "REMAP");
     card.since_ms = since_ms;
     return card;
@@ -65,12 +65,12 @@ int main()
     check(!overlap(bottom, above), "two cards: no overlap");
 
     // A held key's line fits the card; a line too wide for it doesn't.
-    check(hud_view_card_fits(&first), "fits: [START]o REMAP");
+    check(hud_view_card_fits(&first), "fits: o [START] REMAP");
     HudCard wide = first;
     std::snprintf(wide.before, sizeof(wide.before), "%s", "AAAAAAAAAAAA");
     std::snprintf(wide.after, sizeof(wide.after), "%s", "AAAAAAAAAAAAAAAAAAAAAAA");
     check(!hud_view_card_fits(&wide), "fits: a second line too wide");
-    HudCard ring_wide = first;   // [START] 41, the ring 7: 23 letters (137) fit only without it
+    HudCard ring_wide = first;   // [START] 41, the ring 7 (5 and its gap): 23 letters (137) fit only without it
     std::snprintf(ring_wide.after, sizeof(ring_wide.after), "%s", "AAAAAAAAAAAAAAAAAAAAAAA");
     HudCard no_ring = ring_wide;
     no_ring.hold = false;
@@ -85,12 +85,12 @@ int main()
     std::snprintf(link.key, sizeof(link.key), "%s", "RETURN");
     link.hold = true;
     std::snprintf(link.after, sizeof(link.after), "%s", "ACCEPT");
-    check(hud_view_card_fits(&link), "fits: GBA 1 REQUESTING LINK CABLE 10 / [RETURN]o ACCEPT");
-    HudCard touch = link;   // a finger's line: the words, then the ring
+    check(hud_view_card_fits(&link), "fits: GBA 1 REQUESTING LINK CABLE 10 / o [RETURN] ACCEPT");
+    HudCard touch = link;   // a finger's line: the ring, then the words
     touch.key[0] = '\0';
     std::snprintf(touch.before, sizeof(touch.before), "%s", "TAP AND HOLD HERE TO ACCEPT");
     touch.after[0] = '\0';
-    check(hud_view_card_fits(&touch), "fits: TAP AND HOLD HERE TO ACCEPT o");
+    check(hud_view_card_fits(&touch), "fits: o TAP AND HOLD HERE TO ACCEPT");
 
     // A narrow screen: the cards narrow to it, never off its left edge.
     HudArea narrow = screen;
@@ -167,7 +167,7 @@ int main()
     {
         char first_line[sizeof(HudCard::title)] = {};
         char second_line[sizeof(HudCard::title) + 4] = {};
-        HudCard one = first;   // [PORT 1] SN30 PRO / [START]o REMAP
+        HudCard one = first;   // [PORT 1] SN30 PRO / o [START] REMAP
         std::snprintf(one.corner, sizeof(one.corner), "%s", "5");
         check(hud_view_card_title_lines(&one, first_line, sizeof(first_line), second_line, sizeof(second_line)) == 1,
               "title wrap: a short title, one line");

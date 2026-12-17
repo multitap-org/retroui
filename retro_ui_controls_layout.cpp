@@ -461,5 +461,5 @@ void retro_ui_hold_label(const char* label, float progress, char* out, size_t ou
 {
     char ring[4] = {};
     pixel_font_imgui_hold_ring(progress, ring);
-    std::snprintf(out, out_size, "%s %s", label, ring);
+    std::snprintf(out, out_size, "%s %s", ring, label);   // the ring before, as every held action's
 }

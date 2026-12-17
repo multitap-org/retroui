@@ -88,14 +88,18 @@ struct DvrViewHint
     DvrViewFace   face   = DvrViewFace::none;   // the key's face button, if it is one
     const char*   label  = "";
     bool          lit    = false;   // on (PAUSE while it plays)
-    bool          hold   = false;   // held, not pressed: DvrViewInput::held, `fill` shown, the ring after the label
+    bool          hold   = false;   // held, not pressed: DvrViewInput::held, `fill` shown, the ring before the key
     float         fill   = 0.0f;    // how much of the hold is done (0..1)
     DvrViewAction action = DvrViewAction::none;
 };
 
-// A hint's words as drawn: a held one's with the hold's ring after them
-// (every held action's sign, filling with `fill`).
+// A hint's words as drawn in a button (touch): a held one's with the hold's
+// ring before them (every held action's sign, filling with `fill`).
 const char* dvr_view_hint_words(const DvrViewHint* hint, char* out, size_t out_size);
+// A held hint's ring (filling with `fill`), drawn on its own before the key
+// (or the words) in the accent color (Andrés, 2026-12-17); false (and
+// nothing) for a hint that isn't held.
+bool dvr_view_hint_ring(const DvrViewHint* hint, char out[4]);
 
 struct DvrViewText
 {
@@ -110,7 +114,7 @@ struct DvrViewText
     const char* resume_key = "";  // the header button's key: "HOLD A" ("" = none, touch)
     DvrViewFace resume_face = DvrViewFace::none;   // its face button, if it is one
     const char* resume    = "";   // "RESUME GAME"
-    bool        resume_held = true;   // held (the ring after its words); the keyboard's Escape is pressed
+    bool        resume_held = true;   // held (the ring before it); the keyboard's Escape is pressed
     const char* legend = "";   // the label over the phone's actions: "LEGEND"
 };
 

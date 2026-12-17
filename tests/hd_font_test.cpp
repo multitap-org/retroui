@@ -277,8 +277,9 @@ int main()
             check(hd_glyph_drawn(PIXEL_FONT_SPINNER_FIRST + frame), "every spinner frame is hand-drawn");
         }
         check(!hd_glyph_drawn(0x4E2D), "an unknown character is not hand-drawn");
-        // The ring is a shape, larger than a letter: at rest solid all round,
-        // each frame the same ring with more of it solid and the rest faint.
+        // The ring is a shape, a capital's size (on the capitals' rows): at rest
+        // solid all round, each frame the same ring with more of it solid and
+        // the rest faint.
         {
             constexpr int32_t RING_BLOCK = 4;
             constexpr int32_t W = PIXEL_FONT_RING_WIDTH * RING_BLOCK;
@@ -295,7 +296,9 @@ int main()
                 rest_bottom = rest[i] > 0 && i / W > rest_bottom ? i / W : rest_bottom;
             }
             check(rest_solid > 0, "the ring at rest is drawn, solid");
-            check(rest_bottom - rest_top + 1 > PIXEL_FONT_GLYPH_HEIGHT * RING_BLOCK, "the ring is taller than the capitals");
+            check(rest_top >= 2 * RING_BLOCK && rest_bottom < (2 + PIXEL_FONT_GLYPH_HEIGHT) * RING_BLOCK &&
+                      rest_bottom - rest_top + 1 > (PIXEL_FONT_GLYPH_HEIGHT - 1) * RING_BLOCK,
+                  "the ring is a capital's height, on the capitals' rows");
             int32_t previous_solid = 0;
             for (uint32_t frame = 0; frame < PIXEL_FONT_SPINNER_FRAMES; frame++)
             {

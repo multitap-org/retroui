@@ -404,7 +404,7 @@ void side_panel_strip_end(const TouchUi* ui, SidePanel* panel, SidePanelFrame* f
 }
 
 // The item's face, lip, label, detail and marks (touch_ui_button's look).
-// `hold`: how far a held item's hold is (0..1; the ring after its label).
+// `hold`: how far a held item's hold is (0..1; the ring before its label).
 static void draw_item(const TouchUi* ui, float x, float y, float width, float height, const SidePanelItem* item,
                       bool pressed, bool picked, float hold)
 {
@@ -522,15 +522,17 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
         touch_ui_rect(ui, bar_x + std::floor((bar_width - SLIDER_KNOB) * item->fraction), bar_y, SLIDER_KNOB, SLIDER_BAR,
                       item->enabled ? palette->highlight : palette->text_disabled);
     }
-    // An item that acts when held: its ring after the label, filling while held (every held action's sign).
+    // An item that acts when held: its ring before the label, filling while held (every held action's
+    // sign), in the accent color (Andrés, 2026-12-17).
     const char* label = item->label;
     char with_ring[256] = {};
+    char ring[8] = {};
     if (item->hold_ms > 0 && item->hold_ring)
     {
-        char ring[4] = {};
         pixel_font_imgui_hold_ring(hold, ring);
-        std::snprintf(with_ring, sizeof(with_ring), "%s %s", item->label, ring);
+        std::snprintf(with_ring, sizeof(with_ring), "%s %s", ring, item->label);
         label = with_ring;
+        std::snprintf(ring + std::strlen(ring), sizeof(ring) - std::strlen(ring), " ");   // the ring and its space
     }
     // The label: centered when asked (half of a pair, a slot number), at the left otherwise.
     float label_width = touch_ui_text_width(ui, label, TouchText::normal);
@@ -540,7 +542,16 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
     if (!item->slider || height <= SIDE_PANEL_SLIDER_ROW)
     {
         touch_ui_push_clip(ui, x, y, label_right - x, height);
-        touch_ui_text(ui, label_x, text_y, label, text, TouchText::normal);
+        if (ring[0] != '\0')
+        {
+            touch_ui_text(ui, label_x, text_y, ring, item->enabled ? palette->check : text, TouchText::normal);
+            touch_ui_text(ui, label_x + touch_ui_text_width(ui, ring, TouchText::normal), text_y, item->label, text,
+                          TouchText::normal);
+        }
+        else
+        {
+            touch_ui_text(ui, label_x, text_y, label, text, TouchText::normal);
+        }
         touch_ui_pop_clip();
     }
 

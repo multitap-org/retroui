@@ -81,8 +81,19 @@ const char* dvr_view_hint_words(const DvrViewHint* hint, char* out, size_t out_s
     }
     char ring[4] = {};
     pixel_font_imgui_hold_ring(hint->fill, ring);
-    std::snprintf(out, out_size, "%s %s", hint->label, ring);
+    std::snprintf(out, out_size, "%s %s", ring, hint->label);
     return out;
+}
+
+bool dvr_view_hint_ring(const DvrViewHint* hint, char out[4])
+{
+    out[0] = '\0';
+    if (!hint->hold)
+    {
+        return false;
+    }
+    pixel_font_imgui_hold_ring(hint->fill, out);
+    return true;
 }
 
 static float draw_chip(float x, float y, float height, float pad, const char* label, uint32_t face, uint32_t color,
@@ -139,21 +150,13 @@ float dvr_view_height(const DvrView* view, int32_t scale)
 }
 
 // RESUME GAME at the right end of the header, held: its key in a chip that
-// fills, its words after. Returns its left edge.
+// fills, its words after; held, the hold's ring before it all. Returns its
+// left edge.
 static float draw_resume(const DvrView* view, const DvrViewText* text, float right, float y, float block, DvrViewInput* input)
 {
     const RetroUiPalette* palette = retro_ui_palette();
     bool has_key = text->resume_key[0] != '\0';
-    // Held: its ring after the words, as every held action's.
-    char words[160] = {};
     const char* resume = text->resume;
-    if (text->resume_held)
-    {
-        char ring[4] = {};
-        pixel_font_imgui_hold_ring(view->resume_fill, ring);
-        std::snprintf(words, sizeof(words), "%s %s", text->resume, ring);
-        resume = words;
-    }
     float key = has_key ? text_width(text->resume_key) + 2.0f * CHIP_PAD * block : 0.0f;
     float width = key + text_width(resume) + 2.0f * CHIP_PAD * block;
     float x = right - width;
@@ -178,6 +181,14 @@ static float draw_resume(const DvrView* view, const DvrViewText* text, float rig
     if (held_in(x, y, width, CHIP * block))
     {
         input->held = DvrViewAction::resume_game;
+    }
+    if (text->resume_held)
+    {
+        // Held: its ring before it, in the accent color, as every held action's.
+        char ring[4] = {};
+        pixel_font_imgui_hold_ring(view->resume_fill, ring);
+        x -= text_width(ring) + 4.0f * block;
+        retro_ui_layer_text(x, y + block, ring, palette->check);
     }
     return x;
 }
@@ -400,12 +411,13 @@ static void draw_track(const DvrView* view, const DvrViewText* text, float y, fl
 static float hint_width(const DvrView* view, const DvrViewHint* hint, float block)
 {
     char words[160] = {};
-    const char* label = dvr_view_hint_words(hint, words, sizeof(words));
     if (view->touch)
     {
-        return text_width(label) + 2.0f * BUTTON_PAD * block + 6.0f * block;
+        return text_width(dvr_view_hint_words(hint, words, sizeof(words))) + 2.0f * BUTTON_PAD * block + 6.0f * block;
     }
-    return text_width(hint->key) + 2.0f * CHIP_PAD * block + 4.0f * block + text_width(label) + 10.0f * block;
+    char ring[4] = {};
+    float ring_width = dvr_view_hint_ring(hint, ring) ? text_width(ring) + 4.0f * block : 0.0f;
+    return ring_width + text_width(hint->key) + 2.0f * CHIP_PAD * block + 4.0f * block + text_width(hint->label) + 10.0f * block;
 }
 
 static void draw_hint(const DvrView* view, const DvrViewHint* hint, float x, float y, float block, DvrViewInput* input)
@@ -415,20 +427,29 @@ static void draw_hint(const DvrView* view, const DvrViewHint* hint, float x, flo
     float width = 0.0f;
     float height = (view->touch ? BUTTON : CHIP) * block;
     char words[160] = {};
-    const char* label = dvr_view_hint_words(hint, words, sizeof(words));
     if (view->touch)
     {
-        width = draw_chip_filled(x, y, height, BUTTON_PAD, label, face,
+        // A button: the ring in its label, in the label's color.
+        width = draw_chip_filled(x, y, height, BUTTON_PAD, dvr_view_hint_words(hint, words, sizeof(words)), face,
                                  hint->lit ? palette->text_highlight : palette->button_text, block, hint->fill);
     }
     else
     {
+        // A held one's ring before its key, in the accent color (every held action's sign).
+        char ring[4] = {};
+        float ring_width = 0.0f;
+        if (dvr_view_hint_ring(hint, ring))
+        {
+            retro_ui_layer_text(x, y + block, ring, palette->check);
+            ring_width = text_width(ring) + 4.0f * block;
+        }
         // A face button's chip in its color, its key readable on it (unless lit).
         uint32_t key_face = hint->lit || hint->face == DvrViewFace::none ? face : dvr_view_face_color(hint->face);
         uint32_t key_text = hint->lit || hint->face == DvrViewFace::none ? palette->text_highlight : retro_ui_color_on(key_face);
-        float chip = draw_chip_filled(x, y, height, CHIP_PAD, hint->key, key_face, key_text, block, hint->fill);
-        retro_ui_layer_text(x + chip + 4.0f * block, y + block, label, hint->lit ? palette->text_highlight : palette->text);
-        width = chip + 4.0f * block + text_width(label);
+        float chip = draw_chip_filled(x + ring_width, y, height, CHIP_PAD, hint->key, key_face, key_text, block, hint->fill);
+        retro_ui_layer_text(x + ring_width + chip + 4.0f * block, y + block, hint->label,
+                            hint->lit ? palette->text_highlight : palette->text);
+        width = ring_width + chip + 4.0f * block + text_width(hint->label);
     }
     if (hint->hold && held_in(x, y, width, height))
     {

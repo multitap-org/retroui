@@ -19,10 +19,10 @@
 //   |                                                         |
 //   |                      (the game)       +---------------+ |
 //   |                                       |[PORT 2] DUAL  5| |
-//   |                                       |[START]o REMAP  | |
+//   |                                       |o [START] REMAP | |
 //   |                                       +---------------+ |
 //   |                                       |[PORT 1] SN30  2| |
-//   |                                       |[START]o REMAP  | |
+//   |                                       |o [START] REMAP | |
 //   | [P1][P2] status line                  +---------------+ |
 //   +---------------------------------------------------------+
 //
@@ -73,10 +73,11 @@ enum class HudIcon
 // full width, cut with "…" when that is too wide too; the chip and the corner
 // stay on the first line, the action moves down to the last. At most two
 // title lines, so three in all. An action that acts when held
-// (`hold`) has the hold ring right after its key chip, as every held action
-// (it was "HOLD [START] TO ..."): "[START]o ACCEPT", an outline at rest that
-// fills with `key_fill`; without a key (a finger's line, "TAP AND HOLD HERE
-// TO ACCEPT") the ring follows `before`. A card with a `press_id` takes a
+// (`hold`) has the hold ring right before its key chip, as every held action
+// (it was "HOLD [START] TO ..."; Andrés, 2026-12-17: before, in the accent
+// color): "o [START] ACCEPT", solid at rest, filling with `key_fill`; without
+// a key (a finger's line, "TAP AND HOLD HERE TO ACCEPT") the ring comes
+// before `before`. A card with a `press_id` takes a
 // finger or the mouse: held on the card, it holds like the key
 // (hud_view_finger_hold).
 //
@@ -93,7 +94,7 @@ struct HudCard
     char     key[16] = {};
     char     after[24] = {};
     float    key_fill = 0.0f;    // 0..1 of the key chip lit (a button being held); with `hold`, of its ring
-    bool     hold = false;       // the key acts when held: the hold ring after its chip (the chip lit while held)
+    bool     hold = false;       // the key acts when held: the hold ring before its chip (the chip lit while held)
     uint32_t press_id = 0;       // not 0: a finger or the mouse held on the card holds it (the frontend's id for it)
     float    bar = -1.0f;        // 0..1: a countdown bar along the bottom; < 0: none
     uint32_t steps = 0;          // a row of steps as the second line (<= HUD_VIEW_MAX_STEPS); 0: none
