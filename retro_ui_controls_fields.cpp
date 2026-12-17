@@ -177,6 +177,9 @@ static void draw_marker_boxes(const RetroUiRow* row)
         ImVec2 min(corner.x + static_cast<float>(i) * (box_width + gap), top);
         ImVec2 max(min.x + box_width, top + box_height);
         draw->AddRectFilled(min, max, retro_ui_color_imgui(retro_ui_palette()->field_face));
+        // An edge of a retro pixel, so the box shows on a field's own color too
+        // (the core options' list, Andres 2026-12-17).
+        draw->AddRect(min, max, retro_ui_color_imgui(retro_ui_palette()->text_disabled), 0.0f, 0, pixel);
     }
     for (int i = 0; i < 3; i++)
     {
@@ -214,7 +217,7 @@ void retro_ui_row_begin(const RetroUiRow* row)
     retro_ui_internal_help_row_begin();
     g_row_reserved = row->end_button != nullptr ? end_button_width(row) + retro_ui_item_spacing() : 0.0f;
     g_next_reserved = 0.0f;
-    if (row->marker_column)
+    if (row->marker_column || row->marker_boxes || row->marker != nullptr)
     {
         draw_marker_boxes(row);
         ImGui::SameLine();

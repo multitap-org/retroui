@@ -38,13 +38,14 @@
 struct RetroUiRow
 {
     const char* id            = nullptr;   // unique among the window's rows
-    bool        marker_column = true;      // false: no marker space at all
+    bool        marker_column = false;     // the marker's space (the boxes' too) without boxes
     const char* marker        = nullptr;   // nullptr: none
     uint32_t    marker_color  = 0;         // 0xAARRGGBB
     const char* marker_help   = nullptr;
     // Or the override boxes (Andres, 2026-12-17): three small boxes, one per layer
     // (core, folder, game), each with its letter while that layer holds a value.
-    // The marker column is always their width, so every row lines up.
+    // The marker column is always their width; a row without boxes (one no
+    // scope overrides) has none, at the left (Andres, 2026-12-17).
     bool        marker_boxes          = false;
     const char* box_letter[3]         = {};   // nullptr: the box empty
     uint32_t    box_color[3]          = {};
