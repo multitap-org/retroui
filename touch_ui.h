@@ -201,10 +201,19 @@ constexpr float TOUCH_UI_GAP = 4.0f;
 int32_t touch_ui_choices(const TouchUi* ui, const char* id, const char* const* names, int32_t count, int32_t current,
                          float x, float y, float width, float height);
 
-// [-] value [+]: square buttons `height` wide at both ends, the value
-// centered in a field between them. Returns -1, +1 or 0.
+// What a stepper walks (Andrés, 2026-12-18): a number gets - / +, a list of
+// choices (a shader, a pacing...) gets ◀ / ▶.
+enum class TouchStep
+{
+    number,
+    list,
+};
+
+// [-] value [+] (or [◀] value [▶]): square buttons `height` wide at both
+// ends, the value centered in a field taking the rest of the row (cut with
+// "…" when it's wider). Returns -1, +1 or 0.
 int32_t touch_ui_stepper(const TouchUi* ui, const char* id, const char* value, float x, float y, float width,
-                         float height);
+                         float height, TouchStep kind = TouchStep::number);
 
 // A slider over the whole width: a track filled up to `*value` (0..1) with
 // `text` centered on it; a finger (or the mouse) on it sets the value where

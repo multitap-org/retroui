@@ -476,22 +476,34 @@ int32_t touch_ui_choices(const TouchUi* ui, const char* id, const char* const* n
 }
 
 int32_t touch_ui_stepper(const TouchUi* ui, const char* id, const char* value, float x, float y, float width,
-                         float height)
+                         float height, TouchStep kind)
 {
+    bool list = kind == TouchStep::list;
     const RetroUiPalette* palette = &ui->palette;
     float value_x = x + height + TOUCH_UI_GAP;
     float value_width = width - 2.0f * (height + TOUCH_UI_GAP);
     int32_t step = 0;
     ImGui::PushID(id);   // (as touch_ui_choices: no buffer to cut a long id)
-    if (touch_ui_button(ui, "##minus", x, y, height, height, "-", TouchButton::normal, TouchText::big))
+    if (touch_ui_button(ui, "##minus", x, y, height, height, list ? PIXEL_FONT_UTF8_ARROW_LEFT : "-", TouchButton::normal,
+                        TouchText::big))
     {
         step = -1;
     }
     touch_ui_rect(ui, value_x, y, value_width, height, palette->field_face);
     float text_width = touch_ui_text_width(ui, value, TouchText::normal);
-    touch_ui_text(ui, std::floor(value_x + (value_width - text_width) * 0.5f),
-                  touch_ui_centered_text_y(ui, y, height, TouchText::normal), value, palette->field_text, TouchText::normal);
-    if (touch_ui_button(ui, "##plus", x + width - height, y, height, height, "+", TouchButton::normal, TouchText::big))
+    float room = value_width - 2.0f * TOUCH_UI_GAP;
+    float text_y = touch_ui_centered_text_y(ui, y, height, TouchText::normal);
+    if (text_width > room)
+    {
+        touch_ui_text_fit(ui, std::floor(value_x + TOUCH_UI_GAP), text_y, room, value, palette->field_text, TouchText::normal);
+    }
+    else
+    {
+        touch_ui_text(ui, std::floor(value_x + (value_width - text_width) * 0.5f), text_y, value, palette->field_text,
+                      TouchText::normal);
+    }
+    if (touch_ui_button(ui, "##plus", x + width - height, y, height, height, list ? PIXEL_FONT_UTF8_ARROW_RIGHT : "+",
+                        TouchButton::normal, TouchText::big))
     {
         step = 1;
     }
