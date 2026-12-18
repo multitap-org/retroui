@@ -287,6 +287,12 @@ void pad_face_zone(float x, float y, float width, float height, float* zone_x, f
 // (their new parts count in `presses` too).
 void pad_layout_play(const TouchUi* ui, const PadFrame* frame, PadLayout* layout);
 
+// Whether a finger at (x, y) (the screen's retro pixels) would take a shown
+// part: the d-pad's box, a face button's bigger zone, any other part's
+// rectangle. What lies under the pad (piccoletto's HUD card) leaves such a
+// finger to the pad.
+bool pad_layout_part_at(const PadFrame* frame, const PadLayout* layout, float x, float y);
+
 // Draws the layout's parts (at its alpha, the held ones lit: what
 // pad_layout_play found, and ui->lit); the action button only with
 // layout->action_label set, labelled with it. A frame not played yet is

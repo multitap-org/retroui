@@ -24,6 +24,8 @@ The retro-style UI shared by multitap's frontends (piccolo, piccoletto):
   `ShownImage`: a texture over a rectangle).
 - `hud_view`: the HUD cards over the game; `dvr_view`: the rewind DVR's
   strip; `shader_check_view`: the question when a shader preset is too slow.
+- `stats_hud`: the connection HUD over a streamed game: the signal square
+  (its level from one table), the menu square and the movable card.
 - `continue_view`: the CONTINUE card: the desktop panel, the phone's card and
   cover.
 - `snow_view`: the menu snow (an easter egg after ZSNES's GUI snow), one

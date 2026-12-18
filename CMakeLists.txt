@@ -70,6 +70,7 @@ add_library(retroui STATIC
     dvr_view_phone.cpp
     hud_view.cpp
     hud_chip.cpp
+    stats_hud.cpp
     touch_header.cpp
     touch_list.cpp
     touch_sidebar.cpp
@@ -116,6 +117,13 @@ if(MULTITAP_BUILD_TESTS)
     multitap_set_project_flags(retroui_pad_play_test)
     add_test(NAME retroui_pad_play COMMAND retroui_pad_play_test)
     set_tests_properties(retroui_pad_play PROPERTIES PASS_REGULAR_EXPRESSION "pad play: all checks passed")
+
+    # The connection HUD: the level's table, the card's place and snap, the finger that moves it (the pad on top).
+    add_executable(retroui_stats_hud_test tests/stats_hud_test.cpp)
+    target_link_libraries(retroui_stats_hud_test PRIVATE retroui)
+    multitap_set_project_flags(retroui_stats_hud_test)
+    add_test(NAME retroui_stats_hud COMMAND retroui_stats_hud_test)
+    set_tests_properties(retroui_stats_hud PROPERTIES PASS_REGULAR_EXPRESSION "stats hud: all checks passed")
 
     # SLIDE GRACE's rules: a button slid off held for a while, the d-pad's own case, crossings.
     add_executable(retroui_pad_grace_test tests/pad_grace_test.cpp)

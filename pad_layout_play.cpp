@@ -331,6 +331,50 @@ static bool lit_part(const TouchUi* ui, const PadPart* part, float* stick_x, flo
     return retropad_button_for_part(part->id, &button) && (lit->buttons & (1u << static_cast<uint32_t>(button))) != 0;
 }
 
+bool pad_layout_part_at(const PadFrame* frame, const PadLayout* layout, float x, float y)
+{
+    // The d-pad takes a finger anywhere in its group's box (dpad_held).
+    if (pad_layout_has_group(layout, PadGroup::dpad))
+    {
+        float dpad_x = 0.0f;
+        float dpad_y = 0.0f;
+        float dpad_width = 0.0f;
+        float dpad_height = 0.0f;
+        pad_layout_group_rect(layout, PadGroup::dpad, &dpad_x, &dpad_y, &dpad_width, &dpad_height);
+        if (inside(x, y, pad_x(frame, dpad_x), pad_y(frame, dpad_y), pad_size(frame, dpad_width), pad_size(frame, dpad_height)))
+        {
+            return true;
+        }
+    }
+    for (int32_t i = 0; i < layout->count && i < PAD_MAX_PARTS; i++)
+    {
+        PadPart shown;
+        if (!pad_layout_shown_part(layout, i, &shown))
+        {
+            continue;
+        }
+        float part_x = 0.0f;
+        float part_y = 0.0f;
+        float part_width = 0.0f;
+        float part_height = 0.0f;
+        pad_layout_part_rect(layout, i, &part_x, &part_y, &part_width, &part_height);
+        float zone_x = pad_x(frame, part_x);
+        float zone_y = pad_y(frame, part_y);
+        float zone_width = pad_size(frame, part_width);
+        float zone_height = pad_size(frame, part_height);
+        // The face buttons take a finger in their bigger zone (pad_layout_play).
+        if (shown.group == PadGroup::face && shown.kind == PadPartKind::button)
+        {
+            pad_face_zone(zone_x, zone_y, zone_width, zone_height, &zone_x, &zone_y, &zone_width, &zone_height);
+        }
+        if (inside(x, y, zone_x, zone_y, zone_width, zone_height))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
 // Which parts the fingers hold: d-pad parts from its area (dpad_held; its
 // middle presses nothing), the face buttons by a finger in their bigger zone
 // (pad_face_zone), every other part by a finger on it; A and B also from the
