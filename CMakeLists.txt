@@ -71,6 +71,7 @@ add_library(retroui STATIC
     hud_view.cpp
     hud_chip.cpp
     stats_hud.cpp
+    vhs_osd.cpp
     touch_header.cpp
     touch_list.cpp
     touch_sidebar.cpp
