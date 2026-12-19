@@ -112,6 +112,7 @@ void stats_hud_place(StatsHudCorner corner, const StatsHudRect* picture, const S
 // read on any picture (the mockup's). Retro pixels.
 constexpr uint32_t STATS_HUD_CARD_FACE = 0xE60C1220u;
 constexpr uint32_t STATS_HUD_CARD_EDGE = 0xFF5878A8u;
+constexpr uint32_t STATS_HUD_CARD_EDGE_WARN = 0xFFF0B840u;   // a line of it isn't well
 constexpr uint32_t STATS_HUD_CARD_TEXT = 0xFFFFFFFFu;
 constexpr uint32_t STATS_HUD_CARD_WARN = 0xFFFFD890u;   // a line that isn't as it should...
 constexpr uint32_t STATS_HUD_CARD_BAD = 0xFFFFB0A8u;    // ... and a bad one

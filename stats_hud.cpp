@@ -142,7 +142,9 @@ void stats_hud_card_draw(const TouchUi* ui, const StatsHudCard* card, float x, f
     float height = 0.0f;
     stats_hud_card_size(ui, card, &width, &height);
     touch_ui_rect(ui, x, y, width, height, STATS_HUD_CARD_FACE);
-    touch_ui_outline(ui, x, y, width, height, 1.0f, STATS_HUD_CARD_EDGE);
+    // Something isn't well: the edge says it too, as piccolo's STATISTICS.
+    bool trouble = card->more_tone == StatsHudTone::worse || card->more_tone == StatsHudTone::bad;
+    touch_ui_outline(ui, x, y, width, height, 1.0f, trouble ? STATS_HUD_CARD_EDGE_WARN : STATS_HUD_CARD_EDGE);
     float line = touch_ui_text_height(ui, TouchText::normal);
     float left = x + STATS_HUD_CARD_PAD;
     float line_y = y + STATS_HUD_CARD_PAD;
