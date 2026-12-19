@@ -12,8 +12,7 @@
 
 const char* const STATS_HUD_FINGER = "##stats_hud";
 
-// Over the game, not on the theme's panels: fixed colors that read on any
-// picture (the mockup's).
+// Fixed colors, as the card's (stats_hud.h).
 static constexpr uint32_t SQUARE_FACE = 0x73101828u;       // see-through dark
 static constexpr uint32_t SQUARE_EDGE = 0x59E0E6F0u;
 static constexpr uint32_t SQUARE_LIT_FACE = 0xD934507Cu;   // while the card shows
@@ -22,15 +21,7 @@ static constexpr uint32_t BAR_DIM = 0x47E0E6F0u;
 static constexpr uint32_t BAR_AMBER = 0xFFF0B840u;
 static constexpr uint32_t BAR_RED = 0xFFF06060u;
 static constexpr uint32_t BAR_GREEN = 0xFF3AD46Au;         // the card's good bars (the square's are white)
-static constexpr uint32_t CARD_FACE = 0xE60C1220u;
-static constexpr uint32_t CARD_EDGE = 0xFF5878A8u;
-static constexpr uint32_t CARD_TEXT = 0xFFFFFFFFu;
-static constexpr uint32_t CARD_WARN = 0xFFFFD890u;         // the ping line when worse...
-static constexpr uint32_t CARD_BAD = 0xFFFFB0A8u;          // ... and bad
-static constexpr uint32_t CARD_EXTRA = 0xFFB8C4DCu;
 
-static constexpr float CARD_PAD = 4.0f;       // inside the card
-static constexpr float CARD_LINE_GAP = 3.0f;
 static constexpr float CARD_ICON_GAP = 4.0f;  // between the LEDs or bars and their text
 
 // The square's bars: 2 wide, 1 apart, 3 to 9 high.
@@ -264,8 +255,8 @@ void stats_hud_card_size(const TouchUi* ui, const StatsHudCard* card, float* wid
     widest = extra > widest ? extra : widest;
     int32_t lines = card_lines(card);
     float line = touch_ui_text_height(ui, TouchText::normal);
-    *width = std::ceil(widest) + 2.0f * CARD_PAD;
-    *height = static_cast<float>(lines) * line + static_cast<float>(lines - 1) * CARD_LINE_GAP + 2.0f * CARD_PAD;
+    *width = std::ceil(widest) + 2.0f * STATS_HUD_CARD_PAD;
+    *height = static_cast<float>(lines) * line + static_cast<float>(lines - 1) * STATS_HUD_CARD_LINE_GAP + 2.0f * STATS_HUD_CARD_PAD;
 }
 
 void stats_hud_card_draw(const TouchUi* ui, const StatsHudCard* card, float x, float y)
@@ -273,41 +264,41 @@ void stats_hud_card_draw(const TouchUi* ui, const StatsHudCard* card, float x, f
     float width = 0.0f;
     float height = 0.0f;
     stats_hud_card_size(ui, card, &width, &height);
-    touch_ui_rect(ui, x, y, width, height, CARD_FACE);
-    touch_ui_outline(ui, x, y, width, height, 1.0f, CARD_EDGE);
+    touch_ui_rect(ui, x, y, width, height, STATS_HUD_CARD_FACE);
+    touch_ui_outline(ui, x, y, width, height, 1.0f, STATS_HUD_CARD_EDGE);
     float line = touch_ui_text_height(ui, TouchText::normal);
-    float left = x + CARD_PAD;
-    float line_y = y + CARD_PAD;
+    float left = x + STATS_HUD_CARD_PAD;
+    float line_y = y + STATS_HUD_CARD_PAD;
 
     // Who: the port's LED lit (none for a spectator), in the accent color.
     float block = static_cast<float>(ui->scale);
     float leds = port_indicators_draw_leds(std::floor(left * block), std::floor((line_y + 2.0f) * block), block, STATS_HUD_PORTS,
                                            card->port_lit, ui->palette.panel_dark) / block;
     touch_ui_text(ui, left + leds + CARD_ICON_GAP, line_y, card->who, ui->palette.section, TouchText::normal);
-    line_y += line + CARD_LINE_GAP;
+    line_y += line + STATS_HUD_CARD_LINE_GAP;
 
     // The ping: the bars and the line in the level's color (bottoms level with the letters').
     draw_bars(ui, left, line_y + 7.0f, &card->level, 2.0f, 1.0f, BAR_GREEN);
-    uint32_t ping_argb = CARD_TEXT;
+    uint32_t ping_argb = STATS_HUD_CARD_TEXT;
     if (card->level.tone == StatsHudTone::worse)
     {
-        ping_argb = CARD_WARN;
+        ping_argb = STATS_HUD_CARD_WARN;
     }
     else if (card->level.tone == StatsHudTone::bad)
     {
-        ping_argb = CARD_BAD;
+        ping_argb = STATS_HUD_CARD_BAD;
     }
     touch_ui_text(ui, left + CARD_BARS_WIDTH + CARD_ICON_GAP, line_y, card->ping, ping_argb, TouchText::normal);
-    line_y += line + CARD_LINE_GAP;
+    line_y += line + STATS_HUD_CARD_LINE_GAP;
 
     if (card->rate[0] != '\0')
     {
-        touch_ui_text(ui, left, line_y, card->rate, CARD_TEXT, TouchText::normal);
-        line_y += line + CARD_LINE_GAP;
+        touch_ui_text(ui, left, line_y, card->rate, STATS_HUD_CARD_TEXT, TouchText::normal);
+        line_y += line + STATS_HUD_CARD_LINE_GAP;
     }
     if (card->extra[0] != '\0')
     {
-        touch_ui_text(ui, left, line_y, card->extra, CARD_EXTRA, TouchText::normal);
+        touch_ui_text(ui, left, line_y, card->extra, STATS_HUD_CARD_EXTRA, TouchText::normal);
     }
 }
 

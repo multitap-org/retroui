@@ -151,6 +151,18 @@ StatsHudMove stats_hud_drag(StatsHudDrag* drag, TouchFingers* fingers, float sca
 
 // --- Drawing ----------------------------------------------------------------
 
+// The card's look, for every HUD card over a game (piccolo's STATISTICS too,
+// fps_meter.h). Over the game, not on the theme's panels: fixed colors that
+// read on any picture (the mockup's). Retro pixels.
+constexpr uint32_t STATS_HUD_CARD_FACE = 0xE60C1220u;
+constexpr uint32_t STATS_HUD_CARD_EDGE = 0xFF5878A8u;
+constexpr uint32_t STATS_HUD_CARD_TEXT = 0xFFFFFFFFu;
+constexpr uint32_t STATS_HUD_CARD_WARN = 0xFFFFD890u;   // a line that isn't as it should...
+constexpr uint32_t STATS_HUD_CARD_BAD = 0xFFFFB0A8u;    // ... and a bad one
+constexpr uint32_t STATS_HUD_CARD_EXTRA = 0xFFB8C4DCu;
+constexpr float    STATS_HUD_CARD_PAD = 4.0f;           // inside the card
+constexpr float    STATS_HUD_CARD_LINE_GAP = 3.0f;
+
 constexpr uint32_t STATS_HUD_PORTS = 4;
 
 // What the card says, in the frontend's words (UTF-8, cut to fit).
