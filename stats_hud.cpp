@@ -1,16 +1,12 @@
 // The connection HUD over a streamed game: the squares, the card, its place
-// and the finger that moves it (stats_hud.h).
+// (stats_hud.h).
 
 #include "stats_hud.h"
 
 #include <cmath>
 
-#include "pad_layout.h"
 #include "pixel_font_imgui.h"   // PIXEL_FONT_UTF8_MENU
 #include "port_indicators.h"
-#include "touch_fingers.h"
-
-const char* const STATS_HUD_FINGER = "##stats_hud";
 
 // Fixed colors, as the card's (stats_hud.h).
 static constexpr uint32_t SQUARE_FACE = 0x73101828u;       // see-through dark
@@ -57,152 +53,23 @@ StatsHudLevel stats_hud_level(const StatsHudSignal* signal)
 
 // --- The card's place -------------------------------------------------------
 
-// The room the card's top left moves in: from (left, top), `room_x` x `room_y` (0 when it doesn't fit).
-static void card_room(const StatsHudRect* picture, float card_width, float card_height, float* left, float* top, float* room_x,
-                      float* room_y)
+void stats_hud_place(StatsHudCorner corner, const StatsHudRect* picture, const StatsHudRect* keep_out, float card_width,
+                     float card_height, float* x, float* y)
 {
-    *left = picture->x + STATS_HUD_MARGIN;
-    *top = picture->y + STATS_HUD_MARGIN;
-    float free_x = picture->width - 2.0f * STATS_HUD_MARGIN - card_width;
-    float free_y = picture->height - 2.0f * STATS_HUD_MARGIN - card_height;
-    *room_x = free_x > 0.0f ? free_x : 0.0f;
-    *room_y = free_y > 0.0f ? free_y : 0.0f;
-}
-
-static float clamp01(float value)
-{
-    if (!(value > 0.0f))
+    float left = picture->x + STATS_HUD_MARGIN;
+    float top = picture->y + STATS_HUD_MARGIN;
+    float right = picture->x + picture->width - STATS_HUD_MARGIN - card_width;
+    float bottom = picture->y + picture->height - STATS_HUD_MARGIN - card_height;
+    bool at_right = corner == StatsHudCorner::top_right || corner == StatsHudCorner::bottom_right;
+    bool at_bottom = corner == StatsHudCorner::bottom_left || corner == StatsHudCorner::bottom_right;
+    // (A card bigger than the picture keeps the top left: its first words show.)
+    *x = std::floor(at_right && right > left ? right : left);
+    *y = std::floor(at_bottom && bottom > top ? bottom : top);
+    if (keep_out != nullptr && *x < keep_out->x + keep_out->width && *x + card_width > keep_out->x &&
+        *y < keep_out->y + keep_out->height && *y + card_height > keep_out->y)
     {
-        return 0.0f;   // (NaN too)
+        *y = std::floor(keep_out->y + keep_out->height + STATS_HUD_MARGIN);
     }
-    return value < 1.0f ? value : 1.0f;
-}
-
-void stats_hud_place(const StatsHudSpot* spot, const StatsHudRect* picture, float card_width, float card_height, float* x,
-                     float* y)
-{
-    float left = 0.0f;
-    float top = 0.0f;
-    float room_x = 0.0f;
-    float room_y = 0.0f;
-    card_room(picture, card_width, card_height, &left, &top, &room_x, &room_y);
-    *x = std::floor(left + clamp01(spot->x) * room_x);
-    *y = std::floor(top + clamp01(spot->y) * room_y);
-}
-
-StatsHudSpot stats_hud_spot_at(float x, float y, const StatsHudRect* picture, float card_width, float card_height)
-{
-    float left = 0.0f;
-    float top = 0.0f;
-    float room_x = 0.0f;
-    float room_y = 0.0f;
-    card_room(picture, card_width, card_height, &left, &top, &room_x, &room_y);
-    StatsHudSpot spot;
-    spot.x = room_x > 0.0f ? clamp01((x - left) / room_x) : 0.0f;
-    spot.y = room_y > 0.0f ? clamp01((y - top) / room_y) : 0.0f;
-    // A light snap, only near a corner: both edges close to it.
-    float near_x = room_x * spot.x;   // from the left edge, after clamping
-    float near_y = room_y * spot.y;
-    bool at_left = near_x <= STATS_HUD_SNAP;
-    bool at_right = room_x - near_x <= STATS_HUD_SNAP;
-    bool at_top = near_y <= STATS_HUD_SNAP;
-    bool at_bottom = room_y - near_y <= STATS_HUD_SNAP;
-    if ((at_left || at_right) && (at_top || at_bottom))
-    {
-        spot.x = at_left ? 0.0f : 1.0f;
-        spot.y = at_top ? 0.0f : 1.0f;
-    }
-    return spot;
-}
-
-// --- Moving it --------------------------------------------------------------
-
-static bool inside(float x, float y, const StatsHudRect* rect)
-{
-    return x >= rect->x && x < rect->x + rect->width && y >= rect->y && y < rect->y + rect->height;
-}
-
-static TouchFinger* find_finger(TouchFingers* fingers, uint64_t id)
-{
-    for (int32_t i = 0; i < fingers->count && i < TOUCH_MAX_FINGERS; i++)
-    {
-        if (fingers->fingers[i].id == id)
-        {
-            return &fingers->fingers[i];
-        }
-    }
-    return nullptr;
-}
-
-StatsHudMove stats_hud_drag(StatsHudDrag* drag, TouchFingers* fingers, float scale, const StatsHudRect* card,
-                            const StatsHudRect* picture, const PadFrame* frame, const PadLayout* layout,
-                            const StatsHudRect* keep_out, StatsHudSpot* spot)
-{
-    if (fingers == nullptr || scale <= 0.0f)
-    {
-        *drag = StatsHudDrag{};
-        return StatsHudMove::none;
-    }
-    if (drag->finger == 0)
-    {
-        // A new finger on the card takes it, unless the pad (on top) or the squares have it.
-        for (int32_t i = 0; i < fingers->count && i < TOUCH_MAX_FINGERS; i++)
-        {
-            TouchFinger* finger = &fingers->fingers[i];
-            float x = finger->x / scale;
-            float y = finger->y / scale;
-            if (!finger->began || finger->lifted || finger->owner != nullptr || finger->id == 0 || !inside(x, y, card))
-            {
-                continue;
-            }
-            if (keep_out != nullptr && inside(x, y, keep_out))
-            {
-                continue;
-            }
-            if (frame != nullptr && layout != nullptr && pad_layout_part_at(frame, layout, x, y))
-            {
-                continue;
-            }
-            finger->owner = STATS_HUD_FINGER;
-            drag->finger = finger->id;
-            drag->moving = false;
-            drag->grab_x = x - card->x;
-            drag->grab_y = y - card->y;
-            drag->start_x = x;
-            drag->start_y = y;
-            break;
-        }
-        if (drag->finger == 0)
-        {
-            return StatsHudMove::none;
-        }
-    }
-    TouchFinger* finger = find_finger(fingers, drag->finger);
-    if (finger == nullptr)
-    {
-        // Gone without a lift seen (the fingers were cleared): where it was.
-        bool moved = drag->moving;
-        *drag = StatsHudDrag{};
-        return moved ? StatsHudMove::dropped : StatsHudMove::none;
-    }
-    finger->owner = STATS_HUD_FINGER;
-    float x = finger->x / scale;
-    float y = finger->y / scale;
-    if (!drag->moving && (std::fabs(x - drag->start_x) > STATS_HUD_MOVE || std::fabs(y - drag->start_y) > STATS_HUD_MOVE))
-    {
-        drag->moving = true;
-    }
-    if (drag->moving)
-    {
-        *spot = stats_hud_spot_at(x - drag->grab_x, y - drag->grab_y, picture, card->width, card->height);
-    }
-    if (finger->lifted)
-    {
-        bool moved = drag->moving;
-        *drag = StatsHudDrag{};
-        return moved ? StatsHudMove::dropped : StatsHudMove::none;
-    }
-    return drag->moving ? StatsHudMove::moving : StatsHudMove::none;
 }
 
 // --- Drawing ----------------------------------------------------------------
@@ -237,15 +104,20 @@ static float leds_width()
     return static_cast<float>(STATS_HUD_PORTS) * PORT_LED_SIZE + static_cast<float>(STATS_HUD_PORTS - 1) * PORT_LED_GAP;
 }
 
-// The card's lines that show: who, ping, then rate and extra when not empty.
+// The card's lines that show: the ping, and the others when not empty.
 static int32_t card_lines(const StatsHudCard* card)
 {
-    return 2 + (card->rate[0] != '\0' ? 1 : 0) + (card->extra[0] != '\0' ? 1 : 0);
+    int32_t lines = 1 + (card->who[0] != '\0' ? 1 : 0) + (card->rate[0] != '\0' ? 1 : 0) + (card->extra[0] != '\0' ? 1 : 0);
+    for (uint32_t i = 0; i < STATS_HUD_MORE; i++)
+    {
+        lines += card->more[i][0] != '\0' ? 1 : 0;
+    }
+    return lines;
 }
 
 void stats_hud_card_size(const TouchUi* ui, const StatsHudCard* card, float* width, float* height)
 {
-    float who = leds_width() + CARD_ICON_GAP + touch_ui_text_width(ui, card->who, TouchText::normal);
+    float who = card->who[0] != '\0' ? leds_width() + CARD_ICON_GAP + touch_ui_text_width(ui, card->who, TouchText::normal) : 0.0f;
     float ping = CARD_BARS_WIDTH + CARD_ICON_GAP + touch_ui_text_width(ui, card->ping, TouchText::normal);
     float rate = touch_ui_text_width(ui, card->rate, TouchText::normal);
     float extra = touch_ui_text_width(ui, card->extra, TouchText::normal);
@@ -253,6 +125,11 @@ void stats_hud_card_size(const TouchUi* ui, const StatsHudCard* card, float* wid
     widest = ping > widest ? ping : widest;
     widest = rate > widest ? rate : widest;
     widest = extra > widest ? extra : widest;
+    for (uint32_t i = 0; i < STATS_HUD_MORE; i++)
+    {
+        float more = touch_ui_text_width(ui, card->more[i], TouchText::normal);
+        widest = more > widest ? more : widest;
+    }
     int32_t lines = card_lines(card);
     float line = touch_ui_text_height(ui, TouchText::normal);
     *width = std::ceil(widest) + 2.0f * STATS_HUD_CARD_PAD;
@@ -271,11 +148,14 @@ void stats_hud_card_draw(const TouchUi* ui, const StatsHudCard* card, float x, f
     float line_y = y + STATS_HUD_CARD_PAD;
 
     // Who: the port's LED lit (none for a spectator), in the accent color.
-    float block = static_cast<float>(ui->scale);
-    float leds = port_indicators_draw_leds(std::floor(left * block), std::floor((line_y + 2.0f) * block), block, STATS_HUD_PORTS,
-                                           card->port_lit, ui->palette.panel_dark) / block;
-    touch_ui_text(ui, left + leds + CARD_ICON_GAP, line_y, card->who, ui->palette.section, TouchText::normal);
-    line_y += line + STATS_HUD_CARD_LINE_GAP;
+    if (card->who[0] != '\0')
+    {
+        float block = static_cast<float>(ui->scale);
+        float leds = port_indicators_draw_leds(std::floor(left * block), std::floor((line_y + 2.0f) * block), block, STATS_HUD_PORTS,
+                                               card->port_lit, ui->palette.panel_dark) / block;
+        touch_ui_text(ui, left + leds + CARD_ICON_GAP, line_y, card->who, ui->palette.section, TouchText::normal);
+        line_y += line + STATS_HUD_CARD_LINE_GAP;
+    }
 
     // The ping: the bars and the line in the level's color (bottoms level with the letters').
     draw_bars(ui, left, line_y + 7.0f, &card->level, 2.0f, 1.0f, BAR_GREEN);
@@ -299,6 +179,18 @@ void stats_hud_card_draw(const TouchUi* ui, const StatsHudCard* card, float x, f
     if (card->extra[0] != '\0')
     {
         touch_ui_text(ui, left, line_y, card->extra, STATS_HUD_CARD_EXTRA, TouchText::normal);
+        line_y += line + STATS_HUD_CARD_LINE_GAP;
+    }
+    for (uint32_t i = 0; i < STATS_HUD_MORE; i++)
+    {
+        if (card->more[i][0] == '\0')
+        {
+            continue;
+        }
+        bool last = i + 1 == STATS_HUD_MORE;
+        touch_ui_text(ui, left, line_y, card->more[i], last && card->more_tone != StatsHudTone::off ? tone_color(card->more_tone, BAR_GREEN) : STATS_HUD_CARD_TEXT,
+                      TouchText::normal);
+        line_y += line + STATS_HUD_CARD_LINE_GAP;
     }
 }
 
