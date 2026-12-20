@@ -122,7 +122,8 @@ constexpr float    STATS_HUD_CARD_LINE_GAP = 3.0f;
 
 constexpr uint32_t STATS_HUD_PORTS = 4;
 
-constexpr uint32_t STATS_HUD_MORE = 4;
+constexpr uint32_t STATS_HUD_MORE = 6;
+constexpr uint32_t STATS_HUD_COLUMNS = 60;   // the graph's
 
 // What the card says, in the frontend's words (UTF-8, cut to fit).
 struct StatsHudCard
@@ -136,7 +137,19 @@ struct StatsHudCard
     // A longer level's lines, under all of them.
     char          more[STATS_HUD_MORE][48] = {};   // empty: no line
     StatsHudTone  more_tone = StatsHudTone::off;   // the last one's color (off: as the others)
+    // A graph of the last second, under the first `graph_after` of those
+    // lines: as piccolo's STATISTICS (fps_meter.h), a third up is the usual
+    // time (a dashed line), and the columns well over it are amber or red.
+    const char*   graph_label = nullptr;           // nullptr: no graph
+    uint32_t      graph_after = 0;
+    float         graph_usual_ms = 0.0f;
+    float         graph_ms[STATS_HUD_COLUMNS] = {};   // oldest first; 0: nothing there
 };
+
+// A graph's column against the usual time: amber past 1.3 times, red past 2.5
+// (else good). The height it has, 0..1 of the graph's.
+StatsHudTone stats_hud_graph_tone(float ms, float usual_ms);
+float stats_hud_graph_height(float ms, float usual_ms);
 
 // The card's size for what it says.
 void stats_hud_card_size(const TouchUi* ui, const StatsHudCard* card, float* width, float* height);

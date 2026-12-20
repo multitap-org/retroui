@@ -98,8 +98,19 @@ static void test_place()
     check(near(x, 10.0f + STATS_HUD_MARGIN) && near(y, 20.0f + STATS_HUD_MARGIN), "place: no room, the top left");
 }
 
+static void test_graph()
+{
+    check(stats_hud_graph_tone(48.0f, 48.0f) == StatsHudTone::good && stats_hud_graph_tone(70.0f, 48.0f) == StatsHudTone::worse &&
+              stats_hud_graph_tone(130.0f, 48.0f) == StatsHudTone::bad && stats_hud_graph_tone(130.0f, 0.0f) == StatsHudTone::good,
+          "graph: amber past 1.3 times the usual, red past 2.5");
+    check(near(stats_hud_graph_height(48.0f, 48.0f), 1.0f / 3.0f) && near(stats_hud_graph_height(999.0f, 48.0f), 1.0f) &&
+              near(stats_hud_graph_height(10.0f, 0.0f), 0.0f),
+          "graph: the usual a third up, never over the top");
+}
+
 int main()
 {
+    test_graph();
     test_level();
     test_place();
     if (g_failures > 0)
