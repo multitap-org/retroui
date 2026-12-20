@@ -206,18 +206,105 @@ static void draw_marker_boxes(const RetroUiRow* row)
     ImGui::Dummy(ImVec2(total, ImGui::GetFrameHeight()));
 }
 
+// --- A row as a card (page mode) ---------------------------------------------
+//
+// On a page (a phone, a console, a TV) each row is a card, as the QUICK MENU's
+// CORE OPTIONS (Andrés, 2026-12-20): the button's idle face a little wider
+// than the row, and along its bottom a line in three segments, one per layer
+// (core, folder, game): white where the layer holds nothing, the layer's color
+// where it holds a value. It takes the C F G boxes' place there.
+
+constexpr float CARD_PAD = 4.0f;    // retro pixels around the row's contents
+constexpr float CARD_LINE = 2.0f;   // the layers' line
+constexpr float CARD_LINE_GAP = 1.0f;   // between its segments
+
+static ImDrawListSplitter g_card_splitter;   // the card goes under the row, drawn once its height is known
+static bool   g_card = false;                // the row being drawn is a card
+static ImVec2 g_card_top;
+
+static bool row_is_card()
+{
+    return retro_ui_page_mode();
+}
+
+static float card_block()
+{
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    return block > 1.0f ? block : 1.0f;
+}
+
+static void card_begin()
+{
+    float pad = CARD_PAD * card_block();
+    ImGui::Dummy(ImVec2(0.0f, pad - ImGui::GetStyle().ItemSpacing.y > 0.0f ? pad - ImGui::GetStyle().ItemSpacing.y : 0.0f));
+    g_card_top = ImGui::GetCursorScreenPos();
+    g_card_splitter.Split(ImGui::GetWindowDrawList(), 2);
+    g_card_splitter.SetCurrentChannel(ImGui::GetWindowDrawList(), 1);
+    g_card = true;
+}
+
+static void card_end(const RetroUiRow* row)
+{
+    if (!g_card)
+    {
+        return;
+    }
+    g_card = false;
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    g_card_splitter.SetCurrentChannel(draw, 0);
+    const RetroUiPalette* palette = retro_ui_palette();
+    float block = card_block();
+    float pad = CARD_PAD * block;
+    float line = CARD_LINE * block;
+    float bottom = ImGui::GetCursorScreenPos().y - ImGui::GetStyle().ItemSpacing.y + pad;
+    float left = g_card_top.x - pad;
+    float right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x + pad;
+    draw->AddRectFilled(ImVec2(left, g_card_top.y - pad), ImVec2(right, bottom), retro_ui_color_imgui(palette->button_idle));
+    // The layers' line: a segment each; a row without layers has a plain lip.
+    bool layers = row->marker_boxes || row->marker != nullptr;
+    float gap = CARD_LINE_GAP * block;
+    float segment = std::floor((right - left - 2.0f * gap) / 3.0f);
+    for (int i = 0; i < 3; i++)
+    {
+        uint32_t color = 0x48000000u;   // the lip's shade (side_panel's ITEM_LIP_SHADE)
+        if (layers)
+        {
+            const char* letter = row->marker_boxes ? row->box_letter[i] : (i == 0 ? row->marker : nullptr);
+            uint32_t lit = row->marker_boxes ? row->box_color[i] : row->marker_color;
+            color = letter != nullptr ? lit : palette->text;
+        }
+        float x = left + static_cast<float>(i) * (segment + gap);
+        float end = i == 2 ? right : x + segment;
+        if (!layers)
+        {
+            x = i == 0 ? left : x - gap;   // one line, edge to edge
+        }
+        draw->AddRectFilled(ImVec2(x, bottom), ImVec2(end, bottom + line), retro_ui_color_imgui(color));
+    }
+    g_card_splitter.Merge(draw);
+    ImGui::Dummy(ImVec2(0.0f, pad + line));
+}
+
 void retro_ui_row_begin(const RetroUiRow* row)
 {
     g_focus_before_row = ImGui::GetCurrentContext()->NavIdIsAlive;
     // A forgotten id: one shared by such rows (ImGui flags the clash in a
     // debug build) rather than a crash in PushID on a null string.
     ImGui::PushID(row->id != nullptr ? row->id : "##row");
+    if (row_is_card())
+    {
+        card_begin();
+    }
     g_row_corner = ImGui::GetCursorScreenPos();
     retro_ui_internal_set_label(row->label);
     retro_ui_internal_help_row_begin();
     g_row_reserved = row->end_button != nullptr ? end_button_width(row) + retro_ui_item_spacing() : 0.0f;
     g_next_reserved = 0.0f;
-    if (row->marker_column || row->marker_boxes || row->marker != nullptr)
+    if (row_is_card())
+    {
+        g_box_clicked = -1;   // no boxes on a card: its line says it
+    }
+    else if (row->marker_column || row->marker_boxes || row->marker != nullptr)
     {
         draw_marker_boxes(row);
         ImGui::SameLine();
@@ -324,6 +411,7 @@ bool retro_ui_row_end(const RetroUiRow* row)
     g_next_reserved = 0.0f;
     ImGui::PopID();
     g_row_focused = !g_focus_before_row && ImGui::GetCurrentContext()->NavIdIsAlive;
+    card_end(row);
     return pressed;
 }
 

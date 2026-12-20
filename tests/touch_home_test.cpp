@@ -123,7 +123,7 @@ static void test_keep_focus()
 static void test_sidebar_layout()
 {
     TouchSidebar side;   // piccolo's shares
-    check_near(touch_sidebar_width(&side, 195.0f, 422.0f), 152.0f, "sidebar: 78% upright");
+    check_near(touch_sidebar_width(&side, 195.0f, 422.0f), 175.0f, "sidebar: 90% upright");
     check_near(touch_sidebar_width(&side, 422.0f, 195.0f), 261.0f, "sidebar: 62% sideways");
     side.share_portrait = 0.9f;   // piccoletto's quick menu
     side.share_landscape = 0.5f;
@@ -389,7 +389,7 @@ static void test_sidebar()
     touch_sidebar_open(&state.side, g_now_ms + 16);   // the next frame's time
     sidebar_frame(&state, 5.0f, 5.0f, false);
     check_near(state.x, SCREEN_WIDTH, "sidebar: starts off the right edge");
-    float in_x = SCREEN_WIDTH - std::floor(SCREEN_WIDTH * 0.78f);
+    float in_x = SCREEN_WIDTH - std::floor(SCREEN_WIDTH * 0.9f);
     for (int32_t i = 0; i < 4; i++)
     {
         sidebar_frame(&state, 5.0f, 5.0f, false);

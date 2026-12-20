@@ -377,6 +377,8 @@ struct RetroUiWindow
     bool        full_screen = false;   // a page's modal on every platform (a widget)
     float       page_left = 0.0f;      // a page: what it leaves free of the screen, window pixels
     float       page_top  = 0.0f;
+    float       page_width = 0.0f;     // a page: its width, window pixels (0: to the screen's right edge)
+    bool        page_backdrop = false; // a page: the QUICK MENU's background, the game showing through
     bool        strip     = false;     // on a page (page mode): a strip along the bottom, edge to edge and as tall
                                        // as its contents, over the game, which shows through it (every widget's backdrop).
                                        // Elsewhere: as any window
@@ -390,6 +392,21 @@ void retro_ui_window_end();
 
 // The window being drawn opened this frame (or reopened after being closed).
 bool retro_ui_window_appearing();
+
+// A strip of tabs down a page's left edge, under its title, a 9 x 9 glyph each,
+// the open one lit with a bar at its left: the QUICK MENU's (Andrés, 2026-12-20:
+// SETTINGS' pages on a phone). Right after retro_ui_window_begin; the contents
+// are drawn right of it until retro_ui_rail_end. Returns the tab tapped or
+// clicked, -1 when none. A gamepad walks the pages with L / R instead.
+struct RetroUiRailTab
+{
+    const char* const* glyph = nullptr;   // 9 rows of 9: '#' is lit
+    bool open = false;
+};
+constexpr float RETRO_UI_RAIL_WIDTH = 28.0f;   // retro pixels
+constexpr float RETRO_UI_RAIL_TAB   = 24.0f;
+int  retro_ui_rail_begin(const RetroUiRailTab* tabs, int count);
+void retro_ui_rail_end();
 
 // The window being drawn's place on the screen, window pixels.
 void retro_ui_window_rect(float* x, float* y, float* width, float* height);

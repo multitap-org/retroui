@@ -220,7 +220,8 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     if (page)
     {
         ImGui::SetNextWindowPos(ImVec2(window->page_left, window->page_top), ImGuiCond_Always);
-        ImGui::SetNextWindowSize(ImVec2(io.DisplaySize.x - window->page_left, floor - window->page_top), ImGuiCond_Always);
+        float page_width = window->page_width > 0.0f ? window->page_width : io.DisplaySize.x - window->page_left;
+        ImGui::SetNextWindowSize(ImVec2(page_width, floor - window->page_top), ImGuiCond_Always);
         flags &= ~ImGuiWindowFlags_AlwaysAutoResize;
         flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize;
         header_padding = std::floor((PAGE_HEADER * static_cast<float>(scale) - ImGui::GetFontSize()) * 0.5f);
@@ -248,14 +249,15 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     {
         ImGui::SetNextWindowFocus();
     }
-    if (strip)
+    bool backdrop = strip || (page && !modal && window->page_backdrop);
+    if (backdrop)
     {
-        // Every widget's backdrop over the game (PORT MANAGER's): the game shows through.
+        // Every widget's backdrop over the game (PORT MANAGER's, the QUICK MENU's): the game shows through.
         ImGui::PushStyleColor(ImGuiCol_WindowBg, retro_ui_color_vec4(retro_ui_widget_backdrop()));
     }
     bool visible = ImGui::Begin(title, nullptr, flags);
     retro_ui_internal_keep_window_scale(scale);   // its scroll bar and text shadows at its own size
-    if (strip)
+    if (backdrop)
     {
         ImGui::PopStyleColor();
     }
@@ -302,6 +304,65 @@ void retro_ui_window_end()
         retro_ui_end_window();
     }
     ImGui::End();
+}
+
+static float g_rail_indent = 0.0f;
+
+int retro_ui_rail_begin(const RetroUiRailTab* tabs, int count)
+{
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    const RetroUiPalette* palette = retro_ui_palette();
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    block = block > 1.0f ? block : 1.0f;
+    float width = RETRO_UI_RAIL_WIDTH * block;
+    float tab = RETRO_UI_RAIL_TAB * block;
+    ImVec2 top(window->Pos.x, window->Pos.y + window->TitleBarHeight);
+    ImVec2 bottom(window->Pos.x + width, window->Pos.y + window->Size.y);
+    ImDrawList* draw = window->DrawList;
+    draw->PushClipRect(top, bottom, false);   // over the contents' clip: it never scrolls
+    draw->AddRectFilled(top, bottom, retro_ui_color_imgui(palette->field_face));
+    bool here = ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows);
+    int tapped = -1;
+    float y = top.y + 4.0f * block;
+    for (int i = 0; i < count; i++)
+    {
+        ImVec2 min(top.x, y);
+        ImVec2 max(top.x + width, y + tab);
+        if (tabs[i].open)
+        {
+            draw->AddRectFilled(min, max, retro_ui_color_imgui(palette->panel_face));
+            draw->AddRectFilled(min, ImVec2(min.x + 2.0f * block, max.y), retro_ui_color_imgui(palette->highlight));
+        }
+        if (here && ImGui::IsMouseHoveringRect(min, max, false) && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+        {
+            tapped = i;
+        }
+        ImU32 color = retro_ui_color_imgui(tabs[i].open ? palette->text_highlight : palette->text);
+        float left = min.x + std::floor((width - 9.0f * block) * 0.5f);
+        float up = min.y + std::floor((tab - 9.0f * block) * 0.5f);
+        for (int row = 0; row < 9 && tabs[i].glyph != nullptr; row++)
+        {
+            for (int column = 0; column < 9; column++)
+            {
+                if (tabs[i].glyph[row][column] == '#')
+                {
+                    ImVec2 at(left + static_cast<float>(column) * block, up + static_cast<float>(row) * block);
+                    draw->AddRectFilled(at, ImVec2(at.x + block, at.y + block), color);
+                }
+            }
+        }
+        y += tab + 2.0f * block;
+    }
+    draw->PopClipRect();
+    g_rail_indent = width;
+    ImGui::Indent(width);
+    return tapped;
+}
+
+void retro_ui_rail_end()
+{
+    ImGui::Unindent(g_rail_indent);
+    g_rail_indent = 0.0f;
 }
 
 bool retro_ui_window_appearing()
