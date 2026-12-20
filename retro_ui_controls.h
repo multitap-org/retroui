@@ -62,6 +62,7 @@ struct RetroUiRow
     const char* end_button    = nullptr;   // nullptr: none, and no room kept
     bool        end_button_hidden = false; // drawn greyed out, not pressable: the controls
                                            // keep their width and every row ends at the edge
+    bool        end_button_blank = false;  // ...or not drawn at all while hidden, its room kept
     const char* end_button_help = nullptr;
     float       end_button_hold = 0.0f;    // seconds: held this long it's another action
                                            // (retro_ui_row_end_held), with the hold's ring; 0: none
@@ -100,6 +101,9 @@ bool retro_ui_row_button(const char* id, const char* label);
 void retro_ui_next_width(float width);
 
 bool retro_ui_check(const char* id, const char* label, bool* value);
+// A setting that is on or off, for a finger or a pad: `label` at the left and a
+// switch at the right end of the line; a press anywhere on the line flips it.
+bool retro_ui_switch(const char* id, const char* label, bool* value);
 // The width of a check box with `label` (its box and the label).
 float retro_ui_check_width(const char* label);
 bool retro_ui_number_field(const char* id, int32_t* value, int32_t step);
@@ -185,6 +189,13 @@ bool retro_ui_picker_field(const char* id, const char* hint, const char* value, 
 // retro_ui_choice_item is true when that item was picked.
 bool retro_ui_begin_choice(const char* id, const char* preview);
 bool retro_ui_choice_item(uint32_t index, const char* label, bool selected);
+// On a page (page mode) the next retro_ui_begin_choice is drawn ◀ value ▶: a tap
+// on an arrow, or LEFT / RIGHT with the focus on it, moves one value; a press
+// on the value still opens its list. `less` / `more`: there is one on that side
+// (else its arrow is greyed). Nothing changes on a desktop's window.
+void retro_ui_next_choice_arrows(bool less, bool more);
+// After retro_ui_begin_choice (true or false): -1 or 1 when an arrow moved it, once.
+int32_t retro_ui_choice_step();
 // The same, also true when the item already selected is picked again (it
 // does something then: a shared folder picked again goes back to its top).
 bool retro_ui_choice_item_repick(uint32_t index, const char* label, bool selected);

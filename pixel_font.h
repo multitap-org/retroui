@@ -33,6 +33,7 @@ constexpr uint32_t PIXEL_FONT_ARROW_RIGHT = 0x25B6;   // BLACK RIGHT-POINTING TR
 constexpr uint32_t PIXEL_FONT_CHECK       = 0x2714;   // HEAVY CHECK MARK
 constexpr uint32_t PIXEL_FONT_MENU        = 0x2630;   // TRIGRAM FOR HEAVEN (the "hamburger" menu)
 constexpr uint32_t PIXEL_FONT_ROTATE      = 0x21BB;   // CLOCKWISE OPEN CIRCLE ARROW (rotate the screen)
+constexpr uint32_t PIXEL_FONT_RESET       = 0x21BA;   // ANTICLOCKWISE OPEN CIRCLE ARROW (back to what it was)
 constexpr uint32_t PIXEL_FONT_LINK        = 0x1F517;  // LINK SYMBOL (a URL, e.g. a device's beacon)
 // The same link in the Private Use Area: Dear ImGui is built with 16-bit
 // characters, so it reads U+1F517 as U+FFFD (the box). ImGui text uses this

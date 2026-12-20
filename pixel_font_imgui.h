@@ -24,6 +24,7 @@ constexpr const char* PIXEL_FONT_CLOSE = "X";
 constexpr const char* PIXEL_FONT_UTF8_CHECK = "\xE2\x9C\x94";   // U+2714
 constexpr const char* PIXEL_FONT_UTF8_MENU = "\xE2\x98\xB0";    // U+2630
 constexpr const char* PIXEL_FONT_UTF8_ROTATE = "\xE2\x86\xBB";  // U+21BB
+constexpr const char* PIXEL_FONT_UTF8_RESET = "\xE2\x86\xBA";   // U+21BA
 // The link (U+1F517) by its Private Use Area copy, U+E00B: ImGui's characters
 // are 16-bit, a literal U+1F517 would draw as the box (see PIXEL_FONT_LINK_BMP).
 constexpr const char* PIXEL_FONT_UTF8_LINK = "\xEE\x80\x8B";    // U+E00B

@@ -129,6 +129,7 @@ static const GlyphPicture GLYPHS[] = {
     { PIXEL_FONT_MENU,        { "#####", ".....", "#####", ".....", "#####" } },
     // An arc from the bottom left over the top, its head pointing down on the right.
     { PIXEL_FONT_ROTATE,      { ".###.", "#...#", "#.###", "#..#.", ".#..." } },
+    { PIXEL_FONT_RESET,       { ".###.", "#...#", "###.#", ".#..#", "...#." } },
     // A chain link: two rings side by side sharing their inner edge (piccolo's hand-drawn 8x4 link
     // in the font's 5 columns), on the letter's top 4 rows as piccolo drew it.
     { PIXEL_FONT_LINK,        { ".#.#.", "#.#.#", "#.#.#", ".#.#.", "....." } },

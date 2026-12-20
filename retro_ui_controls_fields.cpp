@@ -290,7 +290,11 @@ bool retro_ui_row_end(const RetroUiRow* row)
         {
             ImGui::BeginDisabled();
         }
-        if (row->end_button_hold > 0.0f)
+        if (row->end_button_blank && row->end_button_hidden)
+        {
+            ImGui::Dummy(ImVec2(width, ImGui::GetFrameHeight()));
+        }
+        else if (row->end_button_hold > 0.0f)
         {
             pressed = end_button_with_hold(row, usable, width);
         }
@@ -349,13 +353,87 @@ bool retro_ui_check(const char* id, const char* label, bool* value)
     return changed;
 }
 
+bool retro_ui_switch(const char* id, const char* label, bool* value)
+{
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    float height = ImGui::GetFrameHeight();
+    float track_width = std::floor(height * 1.75f);
+    float width = take_control_width();
+    // A label too long for the line goes on under itself; the switch stays beside it.
+    float wrap = width - track_width - retro_ui_item_spacing();
+    wrap = wrap > 1.0f ? wrap : 1.0f;
+    ImVec2 text = ImGui::CalcTextSize(label, nullptr, false, wrap);
+    float padding = ImGui::GetStyle().FramePadding.y;
+    float row_height = std::fmax(height, text.y + 2.0f * padding);
+    ImVec2 min = ImGui::GetCursorScreenPos();
+    ImVec2 max(min.x + width, min.y + row_height);
+    ImGui::PushID(id);
+    bool pressed = ImGui::InvisibleButton("##switch", ImVec2(std::fmax(width, 1.0f), row_height), ImGuiButtonFlags_EnableNav);
+    ImGui::PopID();
+    if (pressed)
+    {
+        *value = !*value;
+    }
+    const RetroUiPalette* palette = retro_ui_palette();
+    bool disabled = (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    draw_list->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(min.x, min.y + padding),
+                       retro_ui_color_imgui(disabled ? palette->text_disabled : palette->text), label, nullptr, wrap);
+    // The track, filled while it's on, and the knob at its end: never by the color alone.
+    ImVec2 track(max.x - track_width, std::floor(min.y + (row_height - height) * 0.5f));
+    ImVec2 track_end(max.x, track.y + height);
+    uint32_t face = !*value ? palette->field_face : disabled ? palette->text_disabled : palette->highlight;
+    draw_list->AddRectFilled(track, track_end, retro_ui_color_imgui(face));
+    draw_list->AddRect(track, track_end, retro_ui_color_imgui(palette->text_disabled), 0.0f, 0, block);
+    float knob = height - 4.0f * block;
+    float left = *value ? track_end.x - 2.0f * block - knob : track.x + 2.0f * block;
+    draw_list->AddRectFilled(ImVec2(left, track.y + 2.0f * block), ImVec2(left + knob, track.y + 2.0f * block + knob),
+                             retro_ui_color_imgui(disabled ? palette->panel_face : palette->button_face));
+    draw_list->AddRect(ImVec2(left, track.y + 2.0f * block), ImVec2(left + knob, track.y + 2.0f * block + knob),
+                       retro_ui_color_imgui(palette->text_disabled), 0.0f, 0, block);
+    ImGui::RenderNavCursor(ImRect(min, max), ImGui::GetItemID());
+    return pressed;
+}
+
 float retro_ui_check_width(const char* label)
 {
     return ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(label).x;
 }
 
+// A number on a page: ◀ value ▶. The arrows move it a step (held, they go on);
+// a press on the value types one.
+static bool page_number(const char* id, int32_t* value, int32_t step, const char* format)
+{
+    float width = take_control_width();
+    width = width > 0.0f ? width : ImGui::GetContentRegionAvail().x + width;
+    float arrow = ImGui::GetFrameHeight();
+    int number = static_cast<int>(*value);
+    int each = step > 0 ? step : 1;
+    ImGui::PushID(id);
+    ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
+    bool less = retro_ui_button_sized("\xE2\x97\x80##less", arrow, 0.0f);
+    ImGui::PopItemFlag();
+    ImGui::SameLine(0.0f, 0.0f);
+    ImGui::SetNextItemWidth(std::fmax(width - 2.0f * arrow, 1.0f));
+    retro_ui_push_field_text();
+    bool changed = ImGui::InputScalar("##number", ImGuiDataType_S32, &number, nullptr, nullptr, format);
+    retro_ui_pop_field_text();
+    ImGui::SameLine(0.0f, 0.0f);
+    ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
+    bool more = retro_ui_button_sized("\xE2\x96\xB6##more", arrow, 0.0f);
+    ImGui::PopItemFlag();
+    ImGui::PopID();
+    number += (more ? each : 0) - (less ? each : 0);
+    *value = static_cast<int32_t>(number);
+    return changed || less || more;
+}
+
 bool retro_ui_number_field_steps(const char* id, int32_t* value, int32_t step, int32_t fast_step)
 {
+    if (retro_ui_page_mode())
+    {
+        return page_number(id, value, step, "%d");
+    }
     ImGui::PushID(id);
     int number = static_cast<int>(*value);
     ImGui::SetNextItemWidth(take_control_width());
@@ -369,6 +447,10 @@ bool retro_ui_number_field_steps(const char* id, int32_t* value, int32_t step, i
 
 bool retro_ui_number_field_unit(const char* id, int32_t* value, int32_t step, const char* format)
 {
+    if (retro_ui_page_mode())
+    {
+        return page_number(id, value, step, format);
+    }
     ImGui::PushID(id);
     int number = static_cast<int>(*value);
     int each = step > 0 ? step : 1;
@@ -816,6 +898,68 @@ bool retro_ui_picker_field(const char* id, const char* hint, const char* value, 
     return clicked;
 }
 
+// The arrows of the next page's choice (retro_ui_next_choice_arrows), and what one of them did.
+static bool    g_arrows_next = false;
+static bool    g_arrow_less = false;
+static bool    g_arrow_more = false;
+static int32_t g_choice_step = 0;
+
+void retro_ui_next_choice_arrows(bool less, bool more)
+{
+    g_arrows_next = true;
+    g_arrow_less = less;
+    g_arrow_more = more;
+}
+
+int32_t retro_ui_choice_step()
+{
+    int32_t step = g_choice_step;
+    g_choice_step = 0;
+    return step;
+}
+
+// ◀ preview ▶, one control: true when its list is asked for; g_choice_step when an arrow was used.
+static bool arrows_field(const char* preview, float width)
+{
+    float height = ImGui::GetFrameHeight();
+    ImVec2 min = ImGui::GetCursorScreenPos();
+    ImVec2 max(min.x + width, min.y + height);
+    int direction = arrow_slide(ImGui::GetID("##field"));
+    bool pressed = ImGui::InvisibleButton("##field", ImVec2(std::fmax(width, 1.0f), height), ImGuiButtonFlags_EnableNav);
+    if (pressed && ImGui::IsMouseReleased(ImGuiMouseButton_Left))
+    {
+        // Where the press began (a finger is already gone when it lets go).
+        float x = ImGui::GetIO().MouseClickedPos[0].x;
+        direction = x < min.x + height ? -1 : x >= max.x - height ? 1 : 0;
+        pressed = direction == 0;
+    }
+    g_choice_step = (direction < 0 && g_arrow_less) || (direction > 0 && g_arrow_more) ? direction : 0;
+
+    const RetroUiPalette* palette = retro_ui_palette();
+    bool disabled = (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    draw_list->AddRectFilled(min, max, ImGui::GetColorU32(ImGui::IsItemHovered() ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg));
+    const char* glyphs[2] = {PIXEL_FONT_UTF8_ARROW_LEFT, PIXEL_FONT_UTF8_ARROW_RIGHT};
+    bool usable[2] = {g_arrow_less && !disabled, g_arrow_more && !disabled};
+    for (int i = 0; i < 2; i++)
+    {
+        ImVec2 square(i == 0 ? min.x : max.x - height, min.y);
+        draw_list->AddRectFilled(square, ImVec2(square.x + height, max.y), retro_ui_color_imgui(palette->bar_face));
+        ImVec2 size = ImGui::CalcTextSize(glyphs[i]);
+        draw_list->AddText(ImVec2(std::floor(square.x + (height - size.x) * 0.5f), std::floor(square.y + (height - size.y) * 0.5f)),
+                           retro_ui_color_imgui(usable[i] ? palette->text : palette->text_disabled), glyphs[i]);
+    }
+    // The value in the middle; one too long for it starts at the left and is cut.
+    float room = width - 2.0f * height;
+    float text = ImGui::CalcTextSize(preview).x;
+    float left = min.x + height + std::fmax(std::floor((room - text) * 0.5f), ImGui::GetStyle().FramePadding.x);
+    ImVec4 clip(min.x + height, min.y, max.x - height, max.y);
+    draw_list->AddText(ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(left, min.y + ImGui::GetStyle().FramePadding.y),
+                       retro_ui_color_imgui(disabled ? palette->text_disabled : palette->field_text), preview, nullptr, 0.0f, &clip);
+    ImGui::RenderNavCursor(ImRect(min, max), ImGui::GetItemID());
+    return pressed;
+}
+
 // A choice on a page: its field (as the combo's), and the list as a modal over
 // the whole screen with big rows; a row picks and closes, X, Escape and B close.
 static bool begin_page_choice(const char* preview)
@@ -825,7 +969,9 @@ static bool begin_page_choice(const char* preview)
     const char* name = retro_ui_internal_take_label();
     char title[300] = {};
     retro_ui_internal_label_with_id(title, sizeof(title), name != nullptr ? name : "", "page_choice");
-    if (retro_ui_combo_field("##field", preview, width))
+    bool arrows = g_arrows_next;
+    g_arrows_next = false;
+    if (arrows ? arrows_field(preview, width) : retro_ui_combo_field("##field", preview, width))
     {
         ImGui::OpenPopup(title);
     }
@@ -971,6 +1117,7 @@ bool retro_ui_begin_choice(const char* id, const char* preview)
         }
         return shown;
     }
+    g_arrows_next = false;
     ImGui::SetNextItemWidth(take_control_width());
     bool open = retro_ui_begin_combo("##choice", preview);
     if (!open)
