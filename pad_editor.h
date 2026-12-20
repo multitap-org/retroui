@@ -7,9 +7,14 @@
 // back, DONE leaves (the app saves). The toolbar sits at the top or the
 // bottom, away from the picked group. Two fingers anywhere pinch the
 // picked group's size (dragging stops while they're down).
+//
+// With a frontend's PadExtras it also moves, sizes and deletes the loose
+// buttons, menus and mouse areas, and asks the frontend for a new one or for
+// the window that changes the picked one (PadEditorRequest).
 
 #include <cstdint>
 
+#include "pad_extras_view.h"
 #include "pad_layout.h"
 #include "touch_ui.h"
 
@@ -27,8 +32,22 @@ struct PadEditorText
     const char* snap       = "SNAP";
     const char* reset      = "RESET";
     const char* done       = "DONE";
+    const char* add_button = "+ BUTTON";
+    const char* add_menu   = "+ MENU";
+    const char* add_area   = "+ MOUSE";
+    const char* change     = "CHANGE";
+    const char* remove     = "DELETE";
     const char* groups[PAD_GROUP_COUNT] = {"L SHOULDERS", "R SHOULDERS", "D-PAD",      "BUTTONS",
                                            "SELECT / START", "LEFT STICK", "RIGHT STICK"};
+};
+
+enum class PadEditorRequest
+{
+    none,
+    add_button,
+    add_menu,
+    add_area,
+    change,   // the picked one (PadEditor::picked)
 };
 
 struct PadEditor
@@ -44,6 +63,12 @@ struct PadEditor
     PadLook* look         = nullptr;
     bool     look_changed = false;
     PadEditorText text;
+    // The frontend's loose buttons; nullptr: it has none to edit.
+    PadExtras*                        extras = nullptr;
+    const std::vector<PadExtraFaces>* faces = nullptr;
+    const PadGlyphs*                  glyphs = nullptr;
+    int32_t                           picked = -1;   // the extra picked; -1: a group of the pad is
+    PadEditorRequest                  request = PadEditorRequest::none;   // this frame's
 };
 
 // Draws the layout being edited instead of playing it. True when DONE was tapped.

@@ -33,6 +33,9 @@ add_library(retroui_core STATIC
     retro_ui_help_lines.cpp
     touch_fingers.cpp
     pad_grace.cpp
+    pad_glyphs.cpp
+    pad_glyphs_builtin.cpp
+    pad_extras.cpp
 )
 target_include_directories(retroui_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(retroui_core PUBLIC SDL3::SDL3 frontend_settings)
@@ -83,6 +86,7 @@ add_library(retroui STATIC
     pad_layout_play.cpp
     pad_layouts.cpp
     pad_editor.cpp
+    pad_extras_view.cpp
     snow_view.cpp
     loading_view.cpp
 )
@@ -132,6 +136,13 @@ if(MULTITAP_BUILD_TESTS)
     multitap_set_project_flags(retroui_pad_grace_test)
     add_test(NAME retroui_pad_grace COMMAND retroui_pad_grace_test)
     set_tests_properties(retroui_pad_grace PROPERTIES PASS_REGULAR_EXPRESSION "pad grace: all checks passed")
+
+    # The loose buttons and menus: the file, the places, a menu opened and picked, the mouse area.
+    add_executable(retroui_pad_extras_test tests/pad_extras_test.cpp)
+    target_link_libraries(retroui_pad_extras_test PRIVATE retroui_core)
+    multitap_set_project_flags(retroui_pad_extras_test)
+    add_test(NAME retroui_pad_extras COMMAND retroui_pad_extras_test)
+    set_tests_properties(retroui_pad_extras PROPERTIES PASS_REGULAR_EXPRESSION "pad extras: all checks passed")
 
     # The block for a window, either way up.
     add_executable(retroui_scale_test tests/scale_test.cpp)
