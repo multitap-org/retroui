@@ -151,15 +151,35 @@ int retro_ui_row_box_clicked()
     return box;
 }
 
+// One box's width and the three boxes' with their gaps.
+static float marker_box_width()
+{
+    float text = ImGui::GetTextLineHeight();
+    float pixel = std::floor(text / 8.0f) > 1.0f ? std::floor(text / 8.0f) : 1.0f;   // a retro pixel
+    return ImGui::CalcTextSize("W").x + 2.0f * pixel;
+}
+
+static float marker_boxes_width()
+{
+    float text = ImGui::GetTextLineHeight();
+    float pixel = std::floor(text / 8.0f) > 1.0f ? std::floor(text / 8.0f) : 1.0f;
+    return 3.0f * marker_box_width() + 2.0f * pixel;
+}
+
+float retro_ui_marker_column_width()
+{
+    return marker_boxes_width() + ImGui::GetStyle().ItemSpacing.x;   // (SameLine after the boxes)
+}
+
 static void draw_marker_boxes(const RetroUiRow* row)
 {
     g_box_clicked = -1;
     float text = ImGui::GetTextLineHeight();
     float pixel = std::floor(text / 8.0f) > 1.0f ? std::floor(text / 8.0f) : 1.0f;   // a retro pixel
-    float box_width = ImGui::CalcTextSize("W").x + 2.0f * pixel;
+    float box_width = marker_box_width();
     float box_height = text + 2.0f * pixel;
     float gap = pixel;
-    float total = 3.0f * box_width + 2.0f * gap;
+    float total = marker_boxes_width();
     ImVec2 corner = ImGui::GetCursorScreenPos();
     float top = corner.y + std::floor((ImGui::GetFrameHeight() - box_height) * 0.5f);
     ImDrawList* draw = ImGui::GetWindowDrawList();
@@ -334,6 +354,24 @@ void retro_ui_row_begin(const RetroUiRow* row)
         if (row->help != nullptr)
         {
             retro_ui_item_tooltip(row->help);
+        }
+        if (row->label_note != nullptr && row->label_note[0] != '\0')
+        {
+            // Dim, unless the row is greyed out already: dimmed twice it can't be read.
+            bool disabled = (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
+            ImGui::SameLine();
+            if (disabled)
+            {
+                ImGui::Text("\xC2\xB7 %s", row->label_note);
+            }
+            else
+            {
+                ImGui::TextDisabled("\xC2\xB7 %s", row->label_note);
+            }
+            if (row->help != nullptr)
+            {
+                retro_ui_item_tooltip(row->help);
+            }
         }
         if (retro_ui_page_upright() || g_rows_stacked)
         {
@@ -549,6 +587,50 @@ bool retro_ui_number_field_unit(const char* id, int32_t* value, int32_t step, co
     ImGui::PopID();
     *value = static_cast<int32_t>(number);
     return changed;
+}
+
+bool retro_ui_real_field(const char* id, float* value, float min, float max, float step, const char* format)
+{
+    float before = *value;
+    float each = step > 0.0f ? step : (max - min) / 100.0f;
+    float number = *value;
+    bool changed = false;
+    ImGui::PushID(id);
+    if (retro_ui_page_mode())
+    {
+        float width = take_control_width();
+        width = width > 0.0f ? width : ImGui::GetContentRegionAvail().x + width;
+        float arrow = ImGui::GetFrameHeight();
+        ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
+        bool less = retro_ui_button_sized("\xE2\x97\x80##less", arrow, 0.0f);
+        ImGui::PopItemFlag();
+        ImGui::SameLine(0.0f, 0.0f);
+        ImGui::SetNextItemWidth(std::fmax(width - 2.0f * arrow, 1.0f));
+        retro_ui_push_field_text();
+        changed = ImGui::InputScalar("##number", ImGuiDataType_Float, &number, nullptr, nullptr, format);
+        retro_ui_pop_field_text();
+        ImGui::SameLine(0.0f, 0.0f);
+        ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
+        bool more = retro_ui_button_sized("\xE2\x96\xB6##more", arrow, 0.0f);
+        ImGui::PopItemFlag();
+        number += (more ? each : 0.0f) - (less ? each : 0.0f);
+        changed = changed || less || more;
+    }
+    else
+    {
+        ImGui::SetNextItemWidth(take_control_width());
+        retro_ui_push_field_text();
+        changed = ImGui::InputScalar("##number", ImGuiDataType_Float, &number, &each, nullptr, format);
+        retro_ui_pop_field_text();
+    }
+    ImGui::PopID();
+    if (!changed)
+    {
+        return false;
+    }
+    number = min + std::round((number - min) / each) * each;   // (a typed 0.37 with a 0.05 step: 0.35)
+    *value = number < min ? min : number > max ? max : number;
+    return *value != before;
 }
 
 bool retro_ui_number_field(const char* id, int32_t* value, int32_t step)

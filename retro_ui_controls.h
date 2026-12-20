@@ -54,6 +54,7 @@ struct RetroUiRow
     const char* box_help[3]           = {};
     const char* label         = nullptr;   // nullptr: none (a checkbox carries its own)
     const char* help          = nullptr;   // the label's tooltip; nullptr: none
+    const char* label_note    = nullptr;   // dim after the label, "LABEL · NOTE" (what runs now); nullptr: none
     float       label_width   = 0.0f;      // the label column; 0: the control follows the label
     bool        clip_label    = false;     // a label wider than its column is cut there, not
                                            // drawn under the control (give the whole one in `help`)
@@ -70,6 +71,10 @@ struct RetroUiRow
 
 // The row starts: marker, label, then the controls follow on the same line.
 void retro_ui_row_begin(const RetroUiRow* row);
+// The room the marker column takes before a label (the boxes and the space
+// after them): a row without it adds this to its label_width, so that its
+// controls start where those of the rows with boxes do.
+float retro_ui_marker_column_width();
 // The C F G box (0..2) a click on the row just begun asked to clear, once; -1: none.
 int retro_ui_row_box_clicked();
 // After its end: the keys' focus was on something in it.
@@ -112,6 +117,11 @@ bool retro_ui_number_field(const char* id, int32_t* value, int32_t step);
 bool retro_ui_number_field_steps(const char* id, int32_t* value, int32_t step, int32_t fast_step);
 // The same, the number shown with its unit (`format` e.g. "%d MIN").
 bool retro_ui_number_field_unit(const char* id, int32_t* value, int32_t step, const char* format);
+// A number with a fraction, as the whole numbers' field: - and + move it by
+// `step` (a page's ◀ ▶), what's typed is rounded to `step` and kept between
+// `min` and `max`; `format` e.g. "%.1f S". Numbers are fields, not sliders
+// (Andrés, 2026-12-20).
+bool retro_ui_real_field(const char* id, float* value, float min, float max, float step, const char* format);
 // The width of a number field that shows up to `widest` (e.g. "9999"), its
 // - and + buttons included: a field sized for what it holds (retro_ui_next_width).
 float retro_ui_number_field_width(const char* widest);

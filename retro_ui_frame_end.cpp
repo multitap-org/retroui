@@ -2,6 +2,8 @@
 // the text shadows (in the order they are called). The other parts of the UI are
 // listed in retro_ui.h.
 
+#include <cmath>
+
 #include "retro_ui.h"
 
 #include "imgui.h"
@@ -140,6 +142,29 @@ static const char* const CURSOR_SHAPE[] = {
 };
 constexpr int CURSOR_ROWS = static_cast<int>(sizeof(CURSOR_SHAPE) / sizeof(CURSOR_SHAPE[0]));
 
+// The HD themes' (hd_font): a pointer at twice the detail, its cells half a
+// retro pixel, so it takes about the room of the other (Andrés, 2026-12-20:
+// the HD themes had the pixel one).
+static const char* const CURSOR_SHAPE_HD[] = {
+    "e...........",
+    "ee..........",
+    "eoe.........",
+    "eooe........",
+    "eoooe.......",
+    "eooooe......",
+    "eoooooe.....",
+    "eooooooe....",
+    "eoooooooe...",
+    "eooooooooe..",
+    "eoooooeeeee.",
+    "eooeooe.....",
+    "eoe.eooe....",
+    "ee..eooe....",
+    "e....eooe...",
+    ".....eeee...",
+};
+constexpr int CURSOR_ROWS_HD = static_cast<int>(sizeof(CURSOR_SHAPE_HD) / sizeof(CURSOR_SHAPE_HD[0]));
+
 void retro_ui_cursor(int32_t scale, bool visible)
 {
     // The system's cursor is only hidden for ours (other themes keep it).
@@ -155,7 +180,11 @@ void retro_ui_cursor(int32_t scale, bool visible)
     {
         return;
     }
+    bool hd = retro_ui_palette()->hd_font;
+    const char* const* shape = hd ? CURSOR_SHAPE_HD : CURSOR_SHAPE;
+    int rows = hd ? CURSOR_ROWS_HD : CURSOR_ROWS;
     float block = static_cast<float>(scale);
+    float cell_size = hd ? std::fmax(std::floor(block * 0.5f), 1.0f) : block;
     ImDrawList* draw_list = ImGui::GetForegroundDrawList();
     ImVec2 tip(static_cast<float>(static_cast<int32_t>(io.MousePos.x)), static_cast<float>(static_cast<int32_t>(io.MousePos.y)));
     ImU32 shadow = (retro_ui_color_imgui(retro_ui_palette()->text_shadow) & ~IM_COL32_A_MASK) | (128u << IM_COL32_A_SHIFT);
@@ -164,19 +193,20 @@ void retro_ui_cursor(int32_t scale, bool visible)
     // With the palette's shadows: the shape again, 2 pixels down and right.
     for (int pass = retro_ui_palette()->shadows ? 0 : 1; pass < 2; pass++)
     {
-        float offset = pass == 0 ? 2.0f * block : 0.0f;
-        for (int row = 0; row < CURSOR_ROWS; row++)
+        float offset = pass == 0 ? 2.0f * cell_size : 0.0f;
+        for (int row = 0; row < rows; row++)
         {
-            for (int column = 0; CURSOR_SHAPE[row][column] != '\0'; column++)
+            for (int column = 0; shape[row][column] != '\0'; column++)
             {
-                char cell = CURSOR_SHAPE[row][column];
+                char cell = shape[row][column];
                 if (cell == '.')
                 {
                     continue;
                 }
                 ImU32 color = pass == 0 ? shadow : (cell == 'e' ? edge : body);
-                ImVec2 min(tip.x + offset + static_cast<float>(column) * block, tip.y + offset + static_cast<float>(row) * block);
-                draw_list->AddRectFilled(min, ImVec2(min.x + block, min.y + block), color);
+                ImVec2 min(tip.x + offset + static_cast<float>(column) * cell_size,
+                           tip.y + offset + static_cast<float>(row) * cell_size);
+                draw_list->AddRectFilled(min, ImVec2(min.x + cell_size, min.y + cell_size), color);
             }
         }
     }
