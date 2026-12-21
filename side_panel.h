@@ -110,6 +110,7 @@ enum class SidePanelInput
 struct SidePanel
 {
     uint64_t  opened_ms = 0;
+    bool      just_opened = false;   // opened since the last frame drawn (keys: the focus shows at once)
     uint32_t  picked = 0;       // touch: the item a first tap picked (its id); 0: none
     bool      touch_guide = false;   // on touch: the row for the button guide too (a gamepad is there)
     float     scroll = 0.0f;    // the list, retro pixels
@@ -165,6 +166,10 @@ struct SidePanelFrame
 
 // It opens now: slides in from `now_ms`, nothing picked, the first item takes the focus.
 void side_panel_open(SidePanel* panel, uint64_t now_ms);
+// The same, already in: it takes the place of another panel that was up (a
+// phone's one panel changing level, Andrés 2026-12-21: the panel stays, only
+// what is in it changes), so nothing slides.
+void side_panel_open_in_place(SidePanel* panel, uint64_t now_ms);
 
 // A new page inside it (◀ / a sub list): nothing picked, list at the top, the focus on its first item.
 void side_panel_page(SidePanel* panel);

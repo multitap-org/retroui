@@ -12,6 +12,7 @@
 #include "pixel_font_imgui.h"
 #include "retro_ui_controls.h"
 #include "retro_ui_internal.h"
+#include "touch_sidebar.h"   // a panel's level: the side panel's header
 
 // --- The theme around windows -----------------------------------------------
 
@@ -95,17 +96,22 @@ static void draw_modal_header(ImGuiWindow* window)
     draw_list->PopClipRect();
 }
 
-static void draw_page_header(ImGuiWindow* window)
+// `background`: the screen's under it (a choice's page has its title bar's).
+static void draw_page_header(ImGuiWindow* window, bool background)
 {
     if (g_modal_page)
     {
         draw_modal_header(window);
         return;
     }
+    if (g_panel_page)
+    {
+        return;   // a panel's level: the side panel's header (retro_ui_internal_panel_header)
+    }
     ImRect title = window->TitleBarRect();
     ImDrawList* draw_list = window->DrawList;
     draw_list->PushClipRect(title.Min, title.Max, false);
-    if (!g_panel_page)
+    if (background)
     {
         draw_list->AddRectFilled(title.Min, title.Max, retro_ui_color_imgui(retro_ui_palette()->background));
     }
@@ -129,7 +135,7 @@ static void draw_title_bar()
     }
     if (retro_ui_page_mode() || g_modal_page)
     {
-        draw_page_header(window);
+        draw_page_header(window, true);
         return;
     }
     ImRect title = window->TitleBarRect();
@@ -149,6 +155,16 @@ void retro_ui_begin_window(int32_t scale)
 {
     retro_ui_internal_use_nearest_sampler();
     draw_title_bar();
+    if (g_panel_page)
+    {
+        // A panel's level: the side panel's border at its left edge (side_panel_begin's).
+        ImGuiWindow* window = ImGui::GetCurrentWindow();
+        float block = static_cast<float>(scale);
+        window->DrawList->PushClipRect(window->Pos, ImVec2(window->Pos.x + window->Size.x, window->Pos.y + window->Size.y), false);
+        window->DrawList->AddRectFilled(window->Pos, ImVec2(window->Pos.x + block, window->Pos.y + window->Size.y),
+                                        retro_ui_color_imgui(retro_ui_palette()->panel_light));
+        window->DrawList->PopClipRect();
+    }
     if (retro_ui_page_mode() || g_modal_page)
     {
         return;   // a page: the screen's edges are its edges, nothing drops a shadow
@@ -165,10 +181,6 @@ bool retro_ui_close_button()
     return header_button(retro_ui_page_mode() && !g_modal_page, "#retro_close");
 }
 
-bool retro_ui_internal_panel_close_button()
-{
-    return header_button(false, "#retro_close_all");
-}
 
 // A square button at an end of the title bar: ◀ at the left, × at the right.
 static bool header_button(bool at_left, const char* id_name)
@@ -207,15 +219,52 @@ static bool header_button(bool at_left, const char* id_name)
     return pressed;
 }
 
+// A panel's level (a phone's one panel, Andrés 2026-12-21: one frame for
+// every level): its header is the side panel's own, touch_sidebar_header, in
+// the window's title bar (as tall as the side panel's header: the title bar's
+// height is set for it). The window's visible title; ◀ is *back, × *close_all.
+void retro_ui_internal_panel_header(bool* back, bool* close_all)
+{
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    block = block > 1.0f ? block : 1.0f;
+    TouchUi ui;
+    ui.font = ImGui::GetFont();
+    ui.scale = static_cast<int32_t>(block);
+    ui.palette = *retro_ui_palette();
+    char title[256] = {};
+    const char* end = ImGui::FindRenderedTextEnd(window->Name);
+    size_t length = static_cast<size_t>(end - window->Name);
+    length = length < sizeof(title) - 1 ? length : sizeof(title) - 1;
+    for (size_t i = 0; i < length; i++)
+    {
+        title[i] = window->Name[i];
+    }
+    ImRect bar = window->TitleBarRect();
+    ImVec2 cursor = ImGui::GetCursorScreenPos();
+    ImGui::PushClipRect(bar.Min, bar.Max, false);
+    TouchSidebarTap tap = touch_sidebar_header(&ui, window->Pos.x / block, window->Size.x / block, title, true,
+                                               TouchSidebarClose::cross);
+    ImGui::PopClipRect();
+    ImGui::SetCursorScreenPos(cursor);   // the contents start where they did
+    *back = tap == TouchSidebarTap::back;
+    *close_all = tap == TouchSidebarTap::close;
+}
+
 void retro_ui_internal_choice_header(bool panel, bool* back, bool* close_all)
 {
+    if (panel)
+    {
+        retro_ui_internal_panel_header(back, close_all);
+        return;
+    }
     // The title after the ◀ square, as a page's header (its background is the title bar's).
     bool before = g_panel_page;
-    g_panel_page = true;
-    draw_page_header(ImGui::GetCurrentWindow());
+    g_panel_page = false;
+    draw_page_header(ImGui::GetCurrentWindow(), false);
     g_panel_page = before;
     *back = header_button(true, "#choice_back");
-    *close_all = panel && header_button(false, "#choice_close");
+    *close_all = false;
 }
 
 void retro_ui_internal_modal_header_plain()

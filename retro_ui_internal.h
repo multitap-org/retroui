@@ -62,7 +62,8 @@ void retro_ui_internal_modal_page(bool modal);   // the page being begun is one 
 // The page being begun is a panel's level (RetroUiWindow::page_width): the
 // QUICK MENU's header, ◀ at the left and × at the right.
 void retro_ui_internal_panel_page(bool panel);
-bool retro_ui_internal_panel_close_button();   // its ×: true when tapped
+// Its header: the side panel's (touch_sidebar_header), the window's title, ◀ and ×.
+void retro_ui_internal_panel_header(bool* back, bool* close_all);
 uint32_t retro_ui_internal_modal_dark();         // its screen's color, ARGB
 void retro_ui_internal_modal_header_plain();
 bool retro_ui_internal_finger_waits();           // in a finger area: the finger hasn't gone sideways
@@ -91,7 +92,8 @@ bool retro_ui_internal_fit(const char* text, float width, char* out, size_t out_
 // rows hand it their text. `item` and `greyed_row`: true when the bar has it
 // (no tooltip).
 float retro_ui_internal_help_height(const char* imgui_title, float block);   // what the bar adds to a set size
-void  retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible, bool no_bar);
+// `panel_width`: a panel's level (RetroUiWindow::page_width), its bar as the side panel's; 0: none.
+void  retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible, bool no_bar, float panel_width = 0.0f);
 void  retro_ui_internal_help_end();
 const char* retro_ui_internal_help_drawn();      // the last bar drawn's text (its test), "": empty
 float retro_ui_internal_help_current_height();   // the window being drawn's, 0: none

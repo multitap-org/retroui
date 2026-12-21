@@ -1168,7 +1168,8 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
         float link_x = unlink_x - gap - link_width;
         float remap_x = link_x - gap - remap_width;
         bool usable = pick_chip != nullptr && on_port;
-        if (bar_button(remap_x, header_y, remap_width, header_height, block, text->remap, pick_chip != nullptr, false))
+        bool remaps = pick_chip != nullptr && !pick_chip->no_remap;
+        if (bar_button(remap_x, header_y, remap_width, header_height, block, text->remap, remaps, false))
         {
             input->remap = true;
             input->key = view->picked;

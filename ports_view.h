@@ -72,6 +72,7 @@ struct PortsViewChip
     bool        adds = false;       // LINK adds one more player instead (the keyboard): ADD MAPPING
     bool        gui = false;        // drives the interface: the GUI flag at its end
     bool        gui_dim = false;    // ...dimmed: it always does (the keyboard), it can't be taken out
+    bool        no_remap = false;   // REMAP greyed: it has no remap of its own (the touch pad: its EDIT LAYOUT)
     // An activity LED at its right (Andrés, 2026-12-15: which mouse is
     // which), lit while its device is used. The frontend sets `active`
     // every frame (ports_view keeps nothing of it).

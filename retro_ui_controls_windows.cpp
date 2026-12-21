@@ -14,6 +14,7 @@
 
 #include "retro_ui.h"
 #include "retro_ui_internal.h"
+#include "side_panel.h"   // a panel's level: the side panel's header height
 #include "touch_list.h"   // TouchDrag
 
 // --- The focus on the first entry ---------------------------------------------
@@ -328,7 +329,18 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         ImGui::SetNextWindowSize(ImVec2(page_width, floor - window->page_top), ImGuiCond_Always);
         flags &= ~ImGuiWindowFlags_AlwaysAutoResize;
         flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize;
-        header_padding = std::floor((PAGE_HEADER * static_cast<float>(scale) - ImGui::GetFontSize()) * 0.5f);
+        float header = PAGE_HEADER;
+        if (window->page_width > 0.0f && !window->modal && !window->full_screen)
+        {
+            // A panel's level: its header as tall as the side panel's, the
+            // list under it where the side panel's starts (one frame for every
+            // level, Andrés 2026-12-21).
+            TouchUi ui;
+            ui.font = ImGui::GetFont();
+            ui.scale = scale;
+            header = side_panel_top(&ui);
+        }
+        header_padding = (header * static_cast<float>(scale) - ImGui::GetFontSize()) * 0.5f;
         header_padding = header_padding > 0.0f ? header_padding : 0.0f;
         // (ImGui sizes the title bar from FramePadding when the window begins.)
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, header_padding));
@@ -391,13 +403,20 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     if (visible)
     {
         retro_ui_begin_window(scale);
-        if (window->closable && retro_ui_close_button() && closed != nullptr)
+        if (panel && window->closable)
+        {
+            bool back = false;
+            bool close_all = false;
+            retro_ui_internal_panel_header(&back, &close_all);
+            if (back && closed != nullptr)
+            {
+                *closed = true;
+            }
+            g_closed_all = g_closed_all || close_all;
+        }
+        else if (window->closable && retro_ui_close_button() && closed != nullptr)
         {
             *closed = true;
-        }
-        if (panel && window->closable && retro_ui_internal_panel_close_button())
-        {
-            g_closed_all = true;
         }
         if (window->focus_on_open && ImGui::IsWindowAppearing())
         {
@@ -415,7 +434,7 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     retro_ui_internal_modal_page(false);
     retro_ui_internal_panel_page(false);
     retro_ui_internal_set_label(nullptr);
-    retro_ui_internal_help_begin(title, block, visible, window->no_help_bar);
+    retro_ui_internal_help_begin(title, block, visible, window->no_help_bar, panel ? ImGui::GetWindowSize().x : 0.0f);
     bool drags = visible && page && !modal && window->scrolls;
     if (g_window_depth < WINDOW_DEPTH_MAX)
     {

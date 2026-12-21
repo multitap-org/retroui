@@ -204,6 +204,7 @@ uint32_t side_panel_move(const SidePanelSpot* spots, uint32_t count, uint32_t fo
 void side_panel_open(SidePanel* panel, uint64_t now_ms)
 {
     panel->opened_ms = now_ms;
+    panel->just_opened = true;
     panel->strip_scroll = 0.0f;
     panel->strip_drag = TouchDrag{};
     panel->focused = 0;
@@ -211,6 +212,12 @@ void side_panel_open(SidePanel* panel, uint64_t now_ms)
     panel->scroll = 0.0f;
     panel->drag = TouchDrag{};
     panel->focus_first = true;
+}
+
+void side_panel_open_in_place(SidePanel* panel, uint64_t now_ms)
+{
+    side_panel_open(panel, now_ms);
+    panel->opened_ms = now_ms >= TOUCH_SIDEBAR_SLIDE_MS ? now_ms - TOUCH_SIDEBAR_SLIDE_MS : 0;
 }
 
 void side_panel_page(SidePanel* panel)
@@ -254,7 +261,7 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
         // Opened from a key or a button: the focus shows at once. The mouse
         // moving hides it again (and the help bar with it: tooltips then).
         bool moved = io.MouseDelta.x != 0.0f || io.MouseDelta.y != 0.0f;
-        if (panel->focus_first && panel->opened_ms == now_ms)
+        if (panel->focus_first && panel->just_opened)
         {
             ImGui::SetNavCursorVisible(true);
         }
@@ -263,6 +270,7 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
             ImGui::SetNavCursorVisible(false);
         }
     }
+    panel->just_opened = false;
     frame->input = nav_visible ? SidePanelInput::nav : touch ? SidePanelInput::touch : SidePanelInput::mouse;
     if (frame->input == SidePanelInput::nav)
     {
