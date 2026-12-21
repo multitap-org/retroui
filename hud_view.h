@@ -5,17 +5,18 @@
 // in code"). HUD widgets take no input and never pause; any number show at
 // once. Two stacks, so nothing they show overlaps:
 //
-//   STATE ICONS     top right: small square chips, one per state (PLAY,
+//   STATE ICONS     top left: small square chips, one per state (PLAY,
 //                   PAUSED, REC, REWINDING, FAST FORWARD with its speed, the
-//                   NO sign while no input is taken),
-//                   right to left in the order they were added.
+//                   NO sign while no input is taken), left to right in the
+//                   order they were added; panels come from the right, so
+//                   they never cover them (Andrés, 2026-12-21).
 //   NOTIFICATIONS   bottom right: short-lived cards of one width (a
 //                   controller with no remap, why the DVR didn't open),
 //                   the newest at the bottom, older ones pushed up; cards
 //                   that don't fit above the area's top aren't drawn (the
 //                   oldest first).
 //
-//   +--------------------------------------------- [||][>>x4] +
+//   + [||][>>x4] ---------------------------------------------+
 //   |                                                         |
 //   |                      (the game)       +---------------+ |
 //   |                                       |[PORT 2] DUAL  5| |

@@ -239,7 +239,7 @@ int main()
     HudCard extra = two_line_card("PORT 9", 99);
     check(!hud_view_add_card(stack, &extra), "full: refused");
 
-    // Icons: from the top right, right to left in the order added, apart.
+    // Icons: from the top left, left to right in the order added, apart.
     hud_view_clear(stack);
     check(hud_view_add_icon(stack, HudIcon::pause, ""), "add an icon");
     hud_view_add_icon(stack, HudIcon::fast_forward, "x4");
@@ -247,11 +247,15 @@ int main()
     HudRect pause = hud_view_icon_rect(stack, &screen, 0);
     HudRect ff = hud_view_icon_rect(stack, &screen, 1);
     HudRect rec = hud_view_icon_rect(stack, &screen, 2);
-    check(pause.x + pause.width == 640.0f - HUD_VIEW_MARGIN && pause.y == HUD_VIEW_MARGIN, "icons: the first at the corner");
+    check(pause.x == HUD_VIEW_MARGIN && pause.y == HUD_VIEW_MARGIN, "icons: the first at the top left corner");
     check(pause.width == HUD_VIEW_ICON && rec.width == HUD_VIEW_ICON, "icons: square without a label");
     check(ff.width > HUD_VIEW_ICON, "icons: wider with a label");
-    check(ff.x + ff.width + HUD_VIEW_GAP == pause.x && rec.x + rec.width + HUD_VIEW_GAP == ff.x,
-          "icons: right to left, a gap apart");
+    check(pause.x + pause.width + HUD_VIEW_GAP == ff.x && ff.x + ff.width + HUD_VIEW_GAP == rec.x,
+          "icons: left to right, a gap apart");
+    HudArea under_panel = screen;
+    under_panel.right = 200.0f;   // a panel up from the right: the icons stay at the left
+    check(hud_view_icon_rect(stack, &under_panel, 0).x == HUD_VIEW_MARGIN && hud_view_icon_rect(stack, &under_panel, 0).shown,
+          "icons: a panel from the right doesn't move them");
 
     // The menu bar showing: the icons hang below it.
     HudArea below_bar = screen;

@@ -413,16 +413,18 @@ HudRect hud_view_icon_rect(const HudStack* stack, const HudArea* area, uint32_t 
     {
         return rect;
     }
-    float right = area->right - HUD_VIEW_MARGIN;
+    // Top left, left to right: never under a panel, which comes from the
+    // right (Andrés, 2026-12-21: "así nunca van a chocar").
+    float left = HUD_VIEW_MARGIN;
     for (uint32_t i = 0; i < index; i++)
     {
-        right -= icon_width(&stack->icons[i]) + HUD_VIEW_GAP;
+        left += icon_width(&stack->icons[i]) + HUD_VIEW_GAP;
     }
     rect.width = icon_width(&stack->icons[index]);
     rect.height = HUD_VIEW_ICON;
-    rect.x = right - rect.width;
+    rect.x = left;
     rect.y = area->top + HUD_VIEW_MARGIN;
-    rect.shown = rect.x >= 0.0f && rect.y + rect.height <= area->bottom;
+    rect.shown = rect.x + rect.width <= area->right && rect.y + rect.height <= area->bottom;
     return rect;
 }
 
