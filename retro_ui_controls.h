@@ -444,6 +444,12 @@ struct RetroUiWindow
 // (may be nullptr).
 bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* closed);
 // A panel's level (page_width set): its × was tapped this frame, back to the game.
+// The thin scrollbar of a page's lists and the side panel (Andrés,
+// 2026-12-21): indicator and scrollbar at once, in a column the rows leave.
+constexpr float RETRO_UI_THIN_SCROLL = 2.0f;              // its width, in blocks
+constexpr float RETRO_UI_THIN_SCROLL_GAP = 1.0f;          // each side of it
+constexpr float RETRO_UI_THIN_SCROLL_THUMB_LEAST = 8.0f;  // the thumb's least height
+
 bool retro_ui_window_closed_all();
 // The same, once: true for the frame whose × was pressed, then cleared (for
 // the app, after every window was drawn: any panel window's × goes to the game).

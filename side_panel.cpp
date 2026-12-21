@@ -387,23 +387,36 @@ void side_panel_list_end(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fr
     float height = frame->list_bottom - frame->list_top;
     float content = bottom + panel->scroll - frame->list_top + SIDE_PANEL_GAP;
     touch_ui_keep_focus_in_view(&frame->focus, frame->list_top, height, &panel->scroll);
-    // A drag on the strip scrolls the strip alone.
-    touch_ui_drag_scroll(ui, &panel->drag, frame->x + frame->strip_width, frame->list_top, frame->width - frame->strip_width, height,
-                         content, &panel->scroll);
+    // A drag on the strip scrolls the strip alone; the right margin is the bar's.
+    touch_ui_drag_scroll(ui, &panel->drag, frame->x + frame->strip_width, frame->list_top,
+                         frame->width - frame->strip_width - SIDE_PANEL_MARGIN, height, content, &panel->scroll);
     touch_ui_pop_clip();
-    // Rows not shown: a small arrow in the right margin, at that end.
-    const char* arrows[2] = {PIXEL_FONT_UTF8_ARROW_UP, PIXEL_FONT_UTF8_ARROW_DOWN};
-    bool more[2] = {frame->more_above, frame->more_below};
-    for (uint32_t i = 0; i < 2; i++)
+    // The thin scrollbar in the right margin (a page's the same, Andrés,
+    // 2026-12-21): indicator, and held, the list follows it.
+    float most = content - height;
+    if (most <= 0.0f)
     {
-        if (more[i])
-        {
-            float arrow = touch_ui_text_width(ui, arrows[i], TouchText::normal);
-            float arrow_y = i == 0 ? frame->list_top : frame->list_bottom - STRIP_MORE;
-            touch_ui_text(ui, std::floor(frame->x + frame->width - (SIDE_PANEL_MARGIN + arrow) * 0.5f), arrow_y, arrows[i],
-                          ui->palette.highlight, TouchText::normal);
-        }
+        return;
     }
+    float track_x = std::floor(frame->x + frame->width - (SIDE_PANEL_MARGIN + RETRO_UI_THIN_SCROLL) * 0.5f);
+    float track_top = frame->list_top + 1.0f;
+    float track_height = height - 2.0f;
+    float thumb = track_height * height / content;
+    thumb = std::floor(thumb > RETRO_UI_THIN_SCROLL_THUMB_LEAST ? thumb : RETRO_UI_THIN_SCROLL_THUMB_LEAST);
+    bool held = false;
+    touch_ui_area(ui, "##side_thin_bar", frame->x + frame->width - SIDE_PANEL_MARGIN, frame->list_top, SIDE_PANEL_MARGIN, height,
+                  &held, TouchNav::taps_only);
+    if (held && track_height > thumb)
+    {
+        float mouse_y = ImGui::GetIO().MousePos.y / static_cast<float>(ui->scale);
+        float ratio = (mouse_y - track_top - thumb * 0.5f) / (track_height - thumb);
+        ratio = ratio < 0.0f ? 0.0f : (ratio > 1.0f ? 1.0f : ratio);
+        panel->scroll = std::floor(ratio * most);
+    }
+    float scroll = panel->scroll < 0.0f ? 0.0f : (panel->scroll > most ? most : panel->scroll);
+    float thumb_top = std::floor(track_top + (scroll / most) * (track_height - thumb));
+    touch_ui_rect(ui, track_x, track_top, RETRO_UI_THIN_SCROLL, track_height, ui->palette.panel_dark);
+    touch_ui_rect(ui, track_x, thumb_top, RETRO_UI_THIN_SCROLL, thumb, ui->palette.highlight);
 }
 
 float side_panel_strip_begin(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, float top, float width)

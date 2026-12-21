@@ -165,20 +165,21 @@ static void drag_scroll_area();
 static void follow_finger();
 static int  g_finger_depth = 0;   // the drag areas being drawn (sliders wait for a sideways finger in them)
 
-// The ▲ / ▼'s column: the arrow and a block each side.
+// The thin scrollbar's column (Andrés, 2026-12-21: "muy delgados y
+// minimalistas", indicator and scrollbar at once): the bar and a gap each
+// side, in blocks (RETRO_UI_THIN_SCROLL*, the side panel's the same).
 static float more_column(float* block_out)
 {
     float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
     block = block > 1.0f ? block : 1.0f;
     *block_out = block;
-    return ImGui::CalcTextSize(PIXEL_FONT_UTF8_ARROW_UP).x + 2.0f * block;
+    return (RETRO_UI_THIN_SCROLL + 2.0f * RETRO_UI_THIN_SCROLL_GAP) * block;
 }
 
-// A list that scrolls keeps a column of its own at its right for the ▲ / ▼:
-// its rows end before it, so the arrow never covers a control (Andrés,
-// 2026-12-21: the arrow sat on a switch). Called right after the list's
-// Begin: the rows' room is narrower from there on. (It scrolled last frame:
-// a page that starts to scroll moves its rows once.)
+// A list that scrolls keeps that column at its right: its rows end before
+// it, so the bar never covers a control (Andrés, 2026-12-21). Called right
+// after the list's Begin: the rows' room is narrower from there on. (It
+// scrolled last frame: a page that starts to scroll moves its rows once.)
 static void reserve_more_column()
 {
     ImGuiWindow* window = ImGui::GetCurrentWindow();
@@ -192,40 +193,92 @@ static void reserve_more_column()
     window->ContentRegionRect.Max.x -= column;
 }
 
-// The ▲ / ▼ in that column, at the list's top and its bottom, while rows are hidden there.
-static void draw_more_arrows()
+// The bar's track and thumb, in the column (top to bottom of the list).
+struct ThinBar
 {
-    ImGuiWindow* window = ImGui::GetCurrentWindow();
-    if (choice_page_over(window))
-    {
-        return;
-    }
-    float scroll = window->Scroll.y;
+    ImRect column;
+    ImRect track;
+    float  thumb_top = 0.0f;
+    float  thumb_height = 0.0f;
+};
+
+static bool thin_bar(ImGuiWindow* window, ThinBar* bar)
+{
     float most = window->ScrollMax.y;
-    if (most <= 0.0f)
+    if (most <= 0.0f || choice_page_over(window))
     {
-        return;
+        return false;
     }
     float block = 1.0f;
     float column = more_column(&block);
     ImRect inner = window->InnerRect;
+    float left = window->WorkRect.Max.x;
+    bar->column = ImRect(left, inner.Min.y, left + column, inner.Max.y);
+    float x = left + RETRO_UI_THIN_SCROLL_GAP * block;
+    bar->track = ImRect(x, inner.Min.y + block, x + RETRO_UI_THIN_SCROLL * block, inner.Max.y - block);
+    float height = bar->track.GetHeight();
+    float visible = inner.GetHeight();
+    float least = RETRO_UI_THIN_SCROLL_THUMB_LEAST * block;
+    float thumb = height * visible / (visible + most);
+    bar->thumb_height = std::floor(thumb > least ? (thumb < height ? thumb : height) : least);
+    float ratio = ImSaturate(window->Scroll.y / most);
+    bar->thumb_top = std::floor(bar->track.Min.y + ratio * (height - bar->thumb_height));
+    return true;
+}
+
+// The window whose bar the mouse or a finger holds (0: none).
+static ImGuiID g_thin_bar_held = 0;
+
+// Held on its column: the list follows the finger (the thumb's middle under
+// it). Before drag_scroll_area: the press is the bar's, not a drag of the rows.
+static void thin_bar_input()
+{
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    ThinBar bar;
+    if (!thin_bar(window, &bar))
+    {
+        if (g_thin_bar_held == window->ID)
+        {
+            g_thin_bar_held = 0;
+        }
+        return;
+    }
+    const ImGuiIO& io = ImGui::GetIO();
+    if (ImGui::IsMouseClicked(0) && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) &&
+        ImGui::IsMouseHoveringRect(bar.column.Min, bar.column.Max, false))
+    {
+        g_thin_bar_held = window->ID;
+    }
+    if (g_thin_bar_held != window->ID)
+    {
+        return;
+    }
+    if (!io.MouseDown[0])
+    {
+        g_thin_bar_held = 0;
+        return;
+    }
+    float room = bar.track.GetHeight() - bar.thumb_height;
+    float ratio = room > 0.0f ? ImSaturate((io.MousePos.y - bar.track.Min.y - bar.thumb_height * 0.5f) / room) : 0.0f;
+    ImGui::SetScrollY(window, std::floor(ratio * window->ScrollMax.y));
+    g_drag_taken_frame = ImGui::GetFrameCount();   // the rows don't drag too
+}
+
+// The track (a faint line) and the thumb (the theme's accent).
+static void draw_more_arrows()
+{
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    ThinBar bar;
+    if (!thin_bar(window, &bar))
+    {
+        return;
+    }
+    const RetroUiPalette* palette = retro_ui_palette();
     ImDrawList* draw = window->DrawList;
     draw->PushClipRect(window->Pos, ImVec2(window->Pos.x + window->Size.x, window->Pos.y + window->Size.y), false);
-    ImU32 color = retro_ui_color_imgui(retro_ui_palette()->highlight);
-    const char* arrows[2] = {PIXEL_FONT_UTF8_ARROW_UP, PIXEL_FONT_UTF8_ARROW_DOWN};
-    bool more[2] = {scroll > 0.5f, scroll < most - 0.5f};
-    for (int i = 0; i < 2; i++)
-    {
-        if (!more[i])
-        {
-            continue;
-        }
-        ImVec2 size = ImGui::CalcTextSize(arrows[i]);
-        // In the column: its left edge is where the rows end.
-        float x = std::floor(window->WorkRect.Max.x + (column - size.x) * 0.5f);
-        float y = i == 0 ? inner.Min.y + block : std::floor(inner.Max.y - size.y - block);
-        draw->AddText(ImVec2(x, y), color, arrows[i]);
-    }
+    draw->AddRectFilled(bar.track.Min, bar.track.Max, retro_ui_color_imgui(palette->panel_dark));
+    draw->AddRectFilled(ImVec2(bar.track.Min.x, bar.thumb_top), ImVec2(bar.track.Max.x, bar.thumb_top + bar.thumb_height),
+                        retro_ui_color_imgui(palette->highlight));
     draw->PopClipRect();
 }
 
@@ -552,6 +605,7 @@ void retro_ui_window_end()
     }
     if (tracked && g_window_drags[g_window_depth])
     {
+        thin_bar_input();
         drag_scroll_area();
         g_finger_depth--;
         draw_more_arrows();
@@ -876,7 +930,7 @@ static bool begin_scroll_area(const char* id, float width, float height, uint32_
         retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
         if (drags && retro_ui_page_mode())
         {
-            reserve_more_column();   // its ▲ / ▼ (draw_more_arrows at its end)
+            reserve_more_column();   // its thin bar (draw_more_arrows at its end)
         }
     }
     if (g_scroll_area_depth < SCROLL_AREA_DEPTH_MAX)
@@ -1074,6 +1128,10 @@ void retro_ui_end_scroll_area()
     bool tracked = g_scroll_area_depth >= 0 && g_scroll_area_depth < SCROLL_AREA_DEPTH_MAX;
     if (tracked && g_scroll_area_drags[g_scroll_area_depth])
     {
+        if (retro_ui_page_mode())
+        {
+            thin_bar_input();
+        }
         drag_scroll_area();
         g_finger_depth--;
         if (retro_ui_page_mode())
