@@ -23,6 +23,20 @@
 //
 // Ids are separate from labels: a label can change (the language) and the
 // control stays the same one.
+//
+// On a page (page mode: a phone, a console, a TV) a row is a card instead
+// (Andrés, 2026-12-20, one panel version 2), one shape for every row:
+//
+//   LABEL
+//   [ control, the card's whole width                       ] [END]
+//   ■ □ □                                             ↺ RESET
+//
+// The bottom row only on a row with the C F G boxes: a square per layer,
+// filled with its color while the layer holds a value (a tap clears it, as a
+// click on a box), and the row's end button, its RESET. A row without boxes
+// keeps its end button at the end of the control's line. On a phone the
+// first tap picks the card (outlined, its help in the help bar), the next
+// acts in it.
 
 #include <cstddef>
 #include <cstdint>
@@ -191,7 +205,8 @@ float retro_ui_code_boxes_height();
 // it. True when either was clicked (the caller opens a picker).
 bool retro_ui_picker_field(const char* id, const char* hint, const char* value, const char* help);
 
-// A list to pick one from:
+// A list to pick one from (on a page, its list is a page of its own in the
+// page's place, with ◀ back: retro_ui_controls_fields.cpp, begin_page_choice):
 //   if (retro_ui_begin_choice("id", preview)) {
 //       for each item: if (retro_ui_choice_item(i, label, i == current)) picked = i;
 //       retro_ui_end_choice();
@@ -220,6 +235,9 @@ void retro_ui_next_choice_swatches(const uint32_t* colors, uint32_t count);
 void retro_ui_next_choice_led(bool lit);
 // Inside a choice: its list opened this frame (read what it lists afresh).
 bool retro_ui_choice_opened();
+// The next choice opens its list now, as if its field were pressed (MENU >
+// DEBUG shows a page's choice page so).
+void retro_ui_next_choice_open();
 
 // --- retro_ui_controls_lists.cpp: list rows, clipped lists, tables ----------
 

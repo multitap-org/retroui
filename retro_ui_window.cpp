@@ -207,6 +207,17 @@ static bool header_button(bool at_left, const char* id_name)
     return pressed;
 }
 
+void retro_ui_internal_choice_header(bool panel, bool* back, bool* close_all)
+{
+    // The title after the ◀ square, as a page's header (its background is the title bar's).
+    bool before = g_panel_page;
+    g_panel_page = true;
+    draw_page_header(ImGui::GetCurrentWindow());
+    g_panel_page = before;
+    *back = header_button(true, "#choice_back");
+    *close_all = panel && header_button(false, "#choice_close");
+}
+
 void retro_ui_internal_modal_header_plain()
 {
     draw_modal_header(ImGui::GetCurrentWindow());

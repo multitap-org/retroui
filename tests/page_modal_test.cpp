@@ -1,11 +1,12 @@
 // A page's modals by keys, with ImGui and no window or GPU: a choice's list
-// opens over the whole screen, one press picks and closes, Escape closes; the
+// opens as a page in its window's place, one press picks and closes, Escape closes; the
 // answers' buttons are low on the screen and a greyed one does nothing.
 
 #include <cstdint>
 #include <cstdio>
 
 #include "imgui.h"
+#include "imgui_internal.h"   // the choice page's own window
 #include "retro_ui.h"
 #include "retro_ui_controls.h"
 
@@ -29,6 +30,7 @@ static void no_callback(const ImDrawList* list, const ImDrawCmd* command)
 static uint32_t g_current = 0;
 static bool     g_list = false;       // the list showed
 static ImVec2   g_list_size;
+static float    g_list_top = -1.0f;
 static int32_t  g_pressed = -1;
 static ImVec2   g_button_min;         // the last button's
 static ImVec2   g_button_max;
@@ -101,7 +103,8 @@ static void frame()
             if (retro_ui_begin_choice("number", NAMES[g_current]))
             {
                 g_list = true;
-                g_list_size = ImGui::GetWindowSize();
+                g_list_size = ImGui::GetCurrentWindow()->RootWindow->Size;   // the choice's page (its list scrolls inside)
+                g_list_top = ImGui::GetCurrentWindow()->RootWindow->Pos.y;
                 for (uint32_t i = 0; i < 3; i++)
                 {
                     if (retro_ui_choice_item(i, NAMES[i], i == g_current))
@@ -163,7 +166,8 @@ int main()
     check(!g_list, "a choice starts closed");
     press(ImGuiKey_Space);
     check(g_list, "pressed: its list");
-    check(g_list_size.x == 195.0f && g_list_size.y == 400.0f, "over the whole screen");
+    // In its window's place, down to its help bar.
+    check(g_list_size.x == 195.0f && g_list_top == 0.0f && g_list_size.y > 300.0f, "over the whole screen");
     press(ImGuiKey_DownArrow);
     press(ImGuiKey_Space);
     check(g_current == 1, "a row picks");

@@ -423,3 +423,14 @@ bool retro_ui_internal_help_greyed_row(ImVec2 corner, const char* name, const ch
     add_greyed_spot(scope, ImRect(corner, ImVec2(window->WorkRect.Max.x, bottom)), window->GetID("##greyed"), name, why);
     return true;
 }
+
+void retro_ui_internal_help_picked(const char* name, const char* help, bool why)
+{
+    HelpScope* scope = current_scope();
+    if (scope == nullptr || help == nullptr)
+    {
+        return;
+    }
+    scope->window->has_help = true;
+    set_help(scope, name, help, why);
+}

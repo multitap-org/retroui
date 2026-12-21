@@ -228,20 +228,36 @@ static void draw_marker_boxes(const RetroUiRow* row)
 
 // --- A row as a card (page mode) ---------------------------------------------
 //
-// On a page (a phone, a console, a TV) each row is a card, as the QUICK MENU's
-// CORE OPTIONS (Andrés, 2026-12-20): the button's idle face a little wider
-// than the row, and along its bottom a line in three segments, one per layer
-// (core, folder, game): white where the layer holds nothing, the layer's color
-// where it holds a value. It takes the C F G boxes' place there.
+// On a page (a phone, a console, a TV) each row is a card, one shape for every
+// setting (Andrés, 2026-12-20, one panel version 2): the button's idle face,
+// its title on the first line, the control under it across the card's whole
+// width, and, on a row with layers (the C F G boxes), a bottom row: three
+// small squares at the left, one per layer (core, folder, game), each filled
+// with its layer's color while that layer holds a value (an outline in that
+// color otherwise), and the row's end button (its RESET) at the right as
+// "↺ RESET". A tap on a filled square clears that layer, as a click on the
+// desktop's box does.
+//
+// Two taps on a phone (the QUICK MENU's rule for a finger, side_panel.h): the
+// first tap on a card picks the whole card, outlined in the focus color, and
+// the help bar explains it; the next one acts inside it. Until it's picked,
+// an item over the whole card (the "cover", from last frame's height) takes
+// the tap, so nothing in it acts. Not on a console or a TV, where the mouse
+// acts at once as in the QUICK MENU, and never for the keys or a gamepad.
 
-constexpr float CARD_PAD = 4.0f;    // retro pixels around the row's contents
-constexpr float CARD_LINE = 2.0f;   // the layers' line
-constexpr float CARD_LINE_GAP = 1.0f;   // between its segments
+constexpr float CARD_PAD = 4.0f;      // retro pixels around the card's contents
+constexpr float CARD_PICKED = 2.0f;   // the picked card's outline
+constexpr float CARD_SQUARE = 6.0f;   // a layer's square, its edge included
+constexpr float CARD_SQUARE_EDGE = 1.0f;
+constexpr float CARD_SQUARE_GAP = 3.0f;
 
 static ImDrawListSplitter g_card_splitter;   // the card goes under the row, drawn once its height is known
-static bool   g_card = false;                // the row being drawn is a card
-static ImVec2 g_card_top;
-static float  g_card_inset = 0.0f;           // taken off the right of the window's work area
+static bool    g_card = false;               // the row being drawn is a card
+static ImVec2  g_card_corner;                // its face's top left corner
+static ImVec2  g_card_top;                   // its contents' top left corner
+static float   g_card_inset = 0.0f;          // taken off the right of the window's work area
+static ImGuiID g_card_id = 0;                // its cover's id, and its height's key in the window's storage
+static bool    g_card_picked = false;        // the first tap picked it: its contents act
 
 static bool row_is_card()
 {
@@ -254,14 +270,63 @@ static float card_block()
     return block > 1.0f ? block : 1.0f;
 }
 
+// The card picked in the window being drawn (its cover's id), kept in the window.
+static ImGuiID picked_key()
+{
+    return ImHashStr("retro_ui_card_picked");
+}
+
+void retro_ui_internal_forget_picked_card()
+{
+    ImGui::GetCurrentWindow()->StateStorage.SetInt(picked_key(), 0);
+}
+
+// A finger picks a card before it acts in it: a phone (page mode, not a console).
+static bool cards_take_two_taps()
+{
+    return retro_ui_page_mode() && !retro_ui_console();
+}
+
+// The item over the whole card while it isn't picked: drawn first, it takes
+// the tap, so the controls under it don't (ImGui hovers the first item there).
+// It takes no room, and the keys never reach it.
+static void card_cover(ImGuiWindow* window, float right)
+{
+    float height = window->StateStorage.GetFloat(g_card_id, 0.0f);   // last frame's
+    if (g_card_picked || height <= 0.0f || !cards_take_two_taps())
+    {
+        return;
+    }
+    ImRect box(g_card_corner, ImVec2(right, g_card_corner.y + height));
+    // A greyed card is picked too: its help says why it's greyed.
+    ImGuiContext* context = ImGui::GetCurrentContext();
+    ImGuiItemFlags flags = context->CurrentItemFlags;
+    context->CurrentItemFlags &= ~ImGuiItemFlags_Disabled;
+    if (ImGui::ItemAdd(box, g_card_id, nullptr, ImGuiItemFlags_NoNav))
+    {
+        bool hovered = false;
+        bool held = false;
+        if (ImGui::ButtonBehavior(box, g_card_id, &hovered, &held))
+        {
+            window->StateStorage.SetInt(picked_key(), static_cast<int>(g_card_id));
+            g_card_picked = true;
+        }
+    }
+    context->CurrentItemFlags = flags;
+}
+
 static void card_begin()
 {
     // The contents sit inside the card, pad from each side: drawn outside
     // them, a card in a scrolling child (the strip windows) loses its sides.
     float pad = CARD_PAD * card_block();
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    g_card_corner = ImGui::GetCursorScreenPos();
+    g_card_id = window->GetID("##card");
+    g_card_picked = cards_take_two_taps() && window->StateStorage.GetInt(picked_key(), 0) == static_cast<int>(g_card_id);
+    card_cover(window, window->ContentRegionRect.Max.x);
     ImGui::Dummy(ImVec2(0.0f, pad - ImGui::GetStyle().ItemSpacing.y > 0.0f ? pad - ImGui::GetStyle().ItemSpacing.y : 0.0f));
     ImGui::Indent(pad);
-    ImGuiWindow* window = ImGui::GetCurrentWindow();
     window->WorkRect.Max.x -= pad;
     window->ContentRegionRect.Max.x -= pad;
     g_card_inset = pad;
@@ -271,11 +336,92 @@ static void card_begin()
     g_card = true;
 }
 
-static void card_end(const RetroUiRow* row)
+// The bottom row of a card with layers: the three squares, then "↺ RESET" at
+// the right (greyed while hidden). True when RESET was pressed; a filled
+// square tapped is the next frame's retro_ui_row_box_clicked, as the desktop's box.
+static bool card_bottom_row(const RetroUiRow* row)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    float block = card_block();
+    float height = ImGui::GetTextLineHeight();
+    float square = CARD_SQUARE * block;
+    float gap = CARD_SQUARE_GAP * block;
+    ImVec2 corner = ImGui::GetCursorScreenPos();
+    bool usable = row->enabled && (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) == 0;
+    for (int i = 0; i < 3; i++)
+    {
+        // Its tap area takes the row's height and the gap after it: a square alone is too small for a finger.
+        ImGui::PushID(i);
+        ImGui::SetCursorScreenPos(ImVec2(corner.x + static_cast<float>(i) * (square + gap), corner.y));
+        bool lit = row->box_letter[i] != nullptr;
+        bool tapped = ImGui::InvisibleButton("##square", ImVec2(square + gap, height)) && lit && usable;
+        ImGui::PopID();
+        if (tapped)
+        {
+            // The row's caller asks for it after its begin, before this is drawn: the next frame's begin hands it out.
+            ImGui::GetCurrentWindow()->StateStorage.SetInt(g_card_id + 1u, i + 1);
+        }
+        if (lit && row->box_help[i] != nullptr && !retro_ui_internal_help_item(nullptr, row->box_help[i]))
+        {
+            retro_ui_item_tooltip(row->box_help[i]);
+        }
+        ImVec2 min(corner.x + static_cast<float>(i) * (square + gap), corner.y + std::floor((height - square) * 0.5f));
+        ImVec2 max(min.x + square, min.y + square);
+        uint32_t color = usable ? row->box_color[i] : palette->text_disabled;
+        if (lit)
+        {
+            draw->AddRectFilled(min, max, retro_ui_color_imgui(color));
+        }
+        else
+        {
+            draw->AddRect(min, max, retro_ui_color_imgui(color), 0.0f, 0, CARD_SQUARE_EDGE * block);
+        }
+    }
+    bool pressed = false;
+    if (row->end_button != nullptr)
+    {
+        char label[200] = {};
+        std::snprintf(label, sizeof(label), "%s %s", PIXEL_FONT_UTF8_RESET, row->end_button);
+        float width = ImGui::CalcTextSize(label).x;
+        float right = ImGui::GetWindowPos().x + ImGui::GetContentRegionMax().x;
+        ImGui::SetCursorScreenPos(ImVec2(right - width, corner.y));
+        bool reset_usable = usable && !row->end_button_hidden;
+        ImGui::PushID("end");
+        // Not a stop for the keys: on its own line it would come between
+        // every changed row and the next. A gamepad resets the row it is on
+        // with its own button, as the squares are only for a finger.
+        pressed = ImGui::InvisibleButton("##reset", ImVec2(width, height)) && reset_usable;
+        ImGui::PopID();
+        bool hovered = ImGui::IsItemHovered() && reset_usable;
+        draw->AddText(ImGui::GetItemRectMin(),
+                      retro_ui_color_imgui(!reset_usable ? palette->text_disabled : hovered ? palette->highlight : palette->text),
+                      label);
+        if (reset_usable && row->end_button_help != nullptr && !retro_ui_internal_help_item(row->end_button, row->end_button_help))
+        {
+            retro_ui_item_tooltip(row->end_button_help);
+        }
+    }
+    else
+    {
+        ImGui::SetCursorScreenPos(corner);
+        ImGui::Dummy(ImVec2(3.0f * (square + gap), height));
+    }
+    return pressed;
+}
+
+// The card's face under its contents, its picked outline, and its height for
+// the next frame's cover. True when its bottom row's RESET was pressed.
+static bool card_end(const RetroUiRow* row)
 {
     if (!g_card)
     {
-        return;
+        return false;
+    }
+    bool pressed = false;
+    if (row->marker_boxes)
+    {
+        pressed = card_bottom_row(row);
     }
     g_card = false;
     ImDrawList* draw = ImGui::GetWindowDrawList();
@@ -283,36 +429,23 @@ static void card_end(const RetroUiRow* row)
     const RetroUiPalette* palette = retro_ui_palette();
     float block = card_block();
     float pad = CARD_PAD * block;
-    float line = CARD_LINE * block;
     float bottom = ImGui::GetCursorScreenPos().y - ImGui::GetStyle().ItemSpacing.y + pad;
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     window->WorkRect.Max.x += g_card_inset;
     window->ContentRegionRect.Max.x += g_card_inset;
     ImGui::Unindent(g_card_inset);
     g_card_inset = 0.0f;
-    float left = g_card_top.x - pad;
     float right = window->ContentRegionRect.Max.x;
-    draw->AddRectFilled(ImVec2(left, g_card_top.y - pad), ImVec2(right, bottom), retro_ui_color_imgui(palette->button_idle));
-    // The layers' line: a segment each, white where no layer holds a value,
-    // the same on every card (Andrés, 2026-12-20: one look with PARAMETERS).
-    bool layers = row->marker_boxes || row->marker != nullptr;
-    float gap = CARD_LINE_GAP * block;
-    float segment = std::floor((right - left - 2.0f * gap) / 3.0f);
-    for (int i = 0; i < 3; i++)
+    ImVec2 min(g_card_corner.x, g_card_corner.y);
+    draw->AddRectFilled(min, ImVec2(right, bottom), retro_ui_color_imgui(palette->button_idle));
+    if (g_card_picked)
     {
-        uint32_t color = palette->text;
-        if (layers)
-        {
-            const char* letter = row->marker_boxes ? row->box_letter[i] : (i == 0 ? row->marker : nullptr);
-            uint32_t lit = row->marker_boxes ? row->box_color[i] : row->marker_color;
-            color = letter != nullptr ? lit : palette->text;
-        }
-        float x = left + static_cast<float>(i) * (segment + gap);
-        float end = i == 2 ? right : x + segment;
-        draw->AddRectFilled(ImVec2(x, bottom), ImVec2(end, bottom + line), retro_ui_color_imgui(color));
+        draw->AddRect(min, ImVec2(right, bottom), retro_ui_color_imgui(palette->edge), 0.0f, 0, CARD_PICKED * block);
     }
     g_card_splitter.Merge(draw);
-    ImGui::Dummy(ImVec2(0.0f, pad + line));
+    window->StateStorage.SetFloat(g_card_id, bottom - min.y);
+    ImGui::Dummy(ImVec2(0.0f, pad));
+    return pressed;
 }
 
 void retro_ui_row_begin(const RetroUiRow* row)
@@ -321,18 +454,25 @@ void retro_ui_row_begin(const RetroUiRow* row)
     // A forgotten id: one shared by such rows (ImGui flags the clash in a
     // debug build) rather than a crash in PushID on a null string.
     ImGui::PushID(row->id != nullptr ? row->id : "##row");
-    if (row_is_card())
+    bool card = row_is_card();
+    if (card)
     {
         card_begin();
     }
     g_row_corner = ImGui::GetCursorScreenPos();
     retro_ui_internal_set_label(row->label);
     retro_ui_internal_help_row_begin();
-    g_row_reserved = row->end_button != nullptr ? end_button_width(row) + retro_ui_item_spacing() : 0.0f;
+    // On a card with layers the end button is in its bottom row: the control
+    // has the line's whole width.
+    bool end_on_line = row->end_button != nullptr && !(card && row->marker_boxes);
+    g_row_reserved = end_on_line ? end_button_width(row) + retro_ui_item_spacing() : 0.0f;
     g_next_reserved = 0.0f;
-    if (row_is_card())
+    if (card)
     {
-        g_box_clicked = -1;   // no boxes on a card: its line says it
+        // The boxes are its bottom row's squares: one tapped last frame.
+        ImGuiStorage* storage = &ImGui::GetCurrentWindow()->StateStorage;
+        g_box_clicked = storage->GetInt(g_card_id + 1u, 0) - 1;
+        storage->SetInt(g_card_id + 1u, 0);
     }
     else if (row->marker_column || row->marker_boxes || row->marker != nullptr)
     {
@@ -349,14 +489,24 @@ void retro_ui_row_begin(const RetroUiRow* row)
     {
         ImGui::AlignTextToFramePadding();
         float start = ImGui::GetCursorPosX();
-        bool clip = row->clip_label && row->label_width > 0.0f;
+        bool clip = row->clip_label && row->label_width > 0.0f && !card;
         if (clip)
         {
             ImVec2 corner = ImGui::GetCursorScreenPos();
             ImGui::PushClipRect(corner, ImVec2(corner.x + row->label_width - retro_ui_item_spacing(), corner.y + ImGui::GetFrameHeight()),
                                 true);
         }
-        ImGui::TextUnformatted(row->label);
+        if (card)
+        {
+            // A card's title has the card's width: a long one goes on in lines.
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextUnformatted(row->label);
+            ImGui::PopTextWrapPos();
+        }
+        else
+        {
+            ImGui::TextUnformatted(row->label);
+        }
         if (clip)
         {
             ImGui::PopClipRect();
@@ -383,11 +533,10 @@ void retro_ui_row_begin(const RetroUiRow* row)
                 retro_ui_item_tooltip(row->help);
             }
         }
-        if (retro_ui_page_upright() || g_rows_stacked)
+        if (card || retro_ui_page_upright() || g_rows_stacked)
         {
-            // An upright page (a phone held up): a label column would leave
-            // the control too little width, so it goes under its label and
-            // takes the width (the next line starts at the window's left).
+            // A card, or a narrow column: the control goes under its label
+            // and takes the width (the next line starts at the window's left).
         }
         else if (row->label_width > 0.0f)
         {
@@ -414,8 +563,11 @@ bool retro_ui_row_end(const RetroUiRow* row)
         }
     }
     // The end button fills the room kept for it: greyed out while hidden or
-    // while the row is disabled, so every row ends at the right edge.
-    if (row->end_button != nullptr)
+    // while the row is disabled, so every row ends at the right edge. (A
+    // card with layers has it in its bottom row: card_end.)
+    bool card_with_layers = g_card && row->marker_boxes;
+    bool picked = g_card && g_card_picked;
+    if (row->end_button != nullptr && !card_with_layers)
     {
         bool usable = row->enabled && !row->end_button_hidden;
         float width = end_button_width(row);
@@ -450,16 +602,29 @@ bool retro_ui_row_end(const RetroUiRow* row)
             }
         }
     }
+    if (card_with_layers)
+    {
+        // Its bottom row, greyed with the rest while the row is.
+        pressed = card_end(row);
+    }
     if (!row->enabled)
     {
         ImGui::EndDisabled();
     }
     retro_ui_internal_help_row_end(row->label, row->help);
+    if (picked)
+    {
+        // The picked card's help in the help bar (a greyed one says why).
+        retro_ui_internal_help_picked(row->label, row->enabled ? row->help : row->disabled_help, !row->enabled);
+    }
     g_row_reserved = 0.0f;
     g_next_reserved = 0.0f;
-    ImGui::PopID();
     g_row_focused = !g_focus_before_row && ImGui::GetCurrentContext()->NavIdIsAlive;
-    card_end(row);
+    if (!card_with_layers)
+    {
+        card_end(row);
+    }
+    ImGui::PopID();
     return pressed;
 }
 
@@ -1140,8 +1305,20 @@ static bool arrows_field(const char* preview, float width)
     return pressed;
 }
 
-// A choice on a page: its field (as the combo's), and the list as a modal over
-// the whole screen with big rows; a row picks and closes, X, Escape and B close.
+static bool g_choice_open_next = false;   // retro_ui_next_choice_open
+
+void retro_ui_next_choice_open()
+{
+    g_choice_open_next = true;
+}
+
+// A choice on a page: its field (as the combo's), and its list as a page of
+// its own in the page's place (Andrés, 2026-12-20, one panel version 2: as
+// QUICK MENU > CORE SETTINGS > SAVE TO, never a popup a tap falls through):
+// the header names it with ◀ back to the card, a dim name tops the list, the
+// values are full-width rows, the current one outlined. A row picks and goes
+// back; ◀, Escape and B go back. retro_ui_internal_begin_choice_page has the
+// page; the list scrolls with a finger (retro_ui_end_choice ends it).
 static bool begin_page_choice(const char* preview)
 {
     float width = take_control_width();
@@ -1151,16 +1328,18 @@ static bool begin_page_choice(const char* preview)
     retro_ui_internal_label_with_id(title, sizeof(title), name != nullptr ? name : "", "page_choice");
     bool arrows = g_arrows_next;
     g_arrows_next = false;
-    if (arrows ? arrows_field(preview, width) : retro_ui_combo_field("##field", preview, width))
+    bool open_now = g_choice_open_next;
+    g_choice_open_next = false;
+    if ((arrows ? arrows_field(preview, width) : retro_ui_combo_field("##field", preview, width)) || open_now)
     {
         ImGui::OpenPopup(title);
     }
-    bool closed = false;
-    if (!retro_ui_internal_begin_page_popup(title, true, &closed))
+    bool back = false;
+    if (!retro_ui_internal_begin_choice_page(title, name != nullptr ? name : "", &back))
     {
         return false;
     }
-    if (closed || ImGui::IsKeyPressed(ImGuiKey_Escape))
+    if (back || ImGui::IsKeyPressed(ImGuiKey_Escape))
     {
         ImGui::CloseCurrentPopup();
     }
@@ -1250,38 +1429,59 @@ static bool swatch_selectable(const char* label, bool selected)
     return picked;
 }
 
-// A row of a page's list: a card as tall as a modal's button, a check on the current one.
+// A row of a choice's page: the QUICK MENU's item (side_panel.h), the idle
+// button's face on its lip, the value at the left, the current one outlined.
+constexpr float CHOICE_ROW = 20.0f;         // retro pixels (SIDE_PANEL_ROW)
+constexpr float CHOICE_LIP = 2.0f;          // ... its lip, and the lip's shade
+constexpr uint32_t CHOICE_LIP_SHADE = 0x48000000u;
+constexpr float CHOICE_TEXT_INSET = 8.0f;   // the value from its left edge (SIDE_PANEL_TEXT_INSET)
+
 static bool page_choice_item(const char* label, bool selected)
 {
-    float height = RETRO_UI_MODAL_BUTTON * std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    const RetroUiPalette* palette = retro_ui_palette();
+    float block = card_block();
+    float height = CHOICE_ROW * block;
     ImVec2 corner = ImGui::GetCursorScreenPos();
     ImVec2 end(corner.x + ImGui::GetContentRegionAvail().x, corner.y + height);
     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+    ImGui::PushStyleColor(ImGuiCol_Header, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+    ImGui::PushStyleColor(ImGuiCol_HeaderActive, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
-    draw_list->AddRectFilled(corner, end, retro_ui_color_imgui(retro_ui_palette()->panel_face));
+    // The face goes under the item: drawn first, the item's own (none) over it.
+    bool held = ImGui::IsMouseDown(ImGuiMouseButton_Left) &&
+                ImGui::GetActiveID() == ImGui::GetID(label) && ImGui::IsMouseHoveringRect(corner, end);
+    float lip = CHOICE_LIP * block;
+    if (held)
+    {
+        draw_list->AddRectFilled(ImVec2(corner.x, corner.y + lip), end, retro_ui_color_imgui(palette->button_face));
+    }
+    else
+    {
+        draw_list->AddRectFilled(corner, end, retro_ui_color_imgui(palette->button_idle));
+        draw_list->AddRectFilled(ImVec2(corner.x, end.y - lip), end, retro_ui_color_imgui(CHOICE_LIP_SHADE));
+    }
     bool picked = ImGui::Selectable(label, false, 0, ImVec2(end.x - corner.x, height));
-    ImGui::PopStyleColor();
+    ImGui::PopStyleColor(4);
+    if (picked)
+    {
+        // Its list scrolls in an area of its own: the Selectable, in that child, doesn't close the page.
+        ImGui::CloseCurrentPopup();
+    }
     if (selected)
     {
         ImGui::SetItemDefaultFocus();
-        draw_list->AddRect(corner, end, retro_ui_color_imgui(retro_ui_palette()->highlight), 0.0f, 0,
-                           std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT));
+        draw_list->AddRect(corner, end, retro_ui_color_imgui(palette->text_highlight), 0.0f, 0, block);
     }
     const char* text_end = ImGui::FindRenderedTextEnd(label);
-    float y = std::floor(corner.y + (height - ImGui::GetFontSize()) * 0.5f);
-    float padding = ImGui::GetStyle().WindowPadding.x * 2.0f;
+    float y = std::floor(corner.y + (height - lip - ImGui::GetFontSize()) * 0.5f) + (held ? lip : 0.0f);
+    float inset = CHOICE_TEXT_INSET * block;
     if (g_swatch_count > 0)
     {
-        draw_swatches(draw_list, ImVec2(corner.x + padding, y));
+        draw_swatches(draw_list, ImVec2(corner.x + inset, y));
     }
-    draw_list->AddText(ImVec2(corner.x + padding + swatches_room(), y), retro_ui_color_imgui(retro_ui_text_on(retro_ui_palette()->panel_face)),
-                       label, text_end);
-    if (selected)
-    {
-        ImVec2 check = ImGui::CalcTextSize(PIXEL_FONT_UTF8_CHECK);
-        draw_list->AddText(ImVec2(std::floor(end.x - padding - check.x), y), retro_ui_color_imgui(retro_ui_palette()->check),
-                           PIXEL_FONT_UTF8_CHECK);
-    }
+    uint32_t text = held ? palette->button_text : palette->button_idle_text;
+    draw_list->AddText(ImVec2(corner.x + inset + swatches_room(), y), retro_ui_color_imgui(text), label, text_end);
     return picked;
 }
 
@@ -1347,7 +1547,7 @@ void retro_ui_end_choice()
 {
     if (retro_ui_page_mode())
     {
-        ImGui::EndPopup();
+        retro_ui_internal_end_choice_page();
         ImGui::PopID();
         return;
     }

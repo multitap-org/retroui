@@ -68,6 +68,16 @@ void retro_ui_internal_modal_header_plain();
 bool retro_ui_internal_finger_waits();           // in a finger area: the finger hasn't gone sideways
 bool retro_ui_internal_begin_page_popup(const char* title, bool closable, bool* closed);   // retro_ui_controls_windows.cpp
 bool retro_ui_internal_modal_header();           // a popup's: draws it; true when its X was pressed
+// A choice's page (retro_ui_begin_choice on a page; retro_ui_controls_windows.cpp):
+// over the page that holds it, in its place; BeginPopupModal's rules (end it
+// with retro_ui_internal_end_choice_page when true). *back: its ◀ (or the
+// panel's ×) was pressed, close it.
+bool retro_ui_internal_begin_choice_page(const char* title, const char* name, bool* back);
+void retro_ui_internal_end_choice_page();
+// Its header (retro_ui_window.cpp): the title, ◀, and × on a panel's level.
+void retro_ui_internal_choice_header(bool panel, bool* back, bool* close_all);
+// retro_ui_controls_fields.cpp: no card is picked in the window being drawn (a page that opens).
+void retro_ui_internal_forget_picked_card();
 
 // retro_ui_controls_layout.cpp: the text of the label last drawn (a page's list is named after it), taken once
 const char* retro_ui_internal_take_label();
@@ -89,6 +99,8 @@ bool  retro_ui_internal_help_item(const char* name, const char* text);   // the 
 void  retro_ui_internal_help_row_begin();
 void  retro_ui_internal_help_row_end(const char* name, const char* help);
 bool  retro_ui_internal_help_greyed_row(ImVec2 corner, const char* name, const char* why);
+// A card a finger picked (page mode): its help, whatever has the keys' focus. `why`: it's greyed.
+void  retro_ui_internal_help_picked(const char* name, const char* help, bool why);
 
 // retro_ui_internal.cpp: Equal columns
 float retro_ui_internal_equal_column(float total, float gap, uint32_t count, uint32_t index);

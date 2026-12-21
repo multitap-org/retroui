@@ -1,6 +1,7 @@
 // The finger area in a full screen window (IMAGE SETTINGS' list): the keys
 // and a finger reach its last row, and a finger going up or down leaves the
-// sliders alone. Then the one navigation rule, for a finger area and a plain
+// sliders alone; a tap picks a card, and a finger sideways then moves its
+// slider. Then the one navigation rule, for a finger area and a plain
 // scroll area (SETTINGS' page): up from the first row reaches the button
 // above it, and down from there comes back in (ImGui, no window or GPU).
 
@@ -206,9 +207,18 @@ int main()
         changed = changed || g_values[i] != 0.0f;
     }
     check(!changed, "a finger up or down changes no slider");
-    finger(150.0f, 100.0f, true);
-    finger(190.0f, 100.0f, true);
-    finger(190.0f, 100.0f, false);
+    // On a phone a card is picked by a first tap: then a finger moves its
+    // slider. (At the end of the list a slider's line is at 110 - 122.)
+    finger(150.0f, 116.0f, true);
+    finger(150.0f, 116.0f, false);
+    for (int i = 0; i < ROWS; i++)
+    {
+        changed = changed || g_values[i] != 0.0f;
+    }
+    check(!changed, "a first tap picks a card, its slider stays");
+    finger(150.0f, 116.0f, true);
+    finger(190.0f, 116.0f, true);
+    finger(190.0f, 116.0f, false);
     for (int i = 0; i < ROWS; i++)
     {
         changed = changed || g_values[i] != 0.0f;
