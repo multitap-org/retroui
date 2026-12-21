@@ -165,7 +165,34 @@ static void drag_scroll_area();
 static void follow_finger();
 static int  g_finger_depth = 0;   // the drag areas being drawn (sliders wait for a sideways finger in them)
 
-// The ▲ / ▼ in the window's right margin, at its top and its bottom, while rows are hidden there.
+// The ▲ / ▼'s column: the arrow and a block each side.
+static float more_column(float* block_out)
+{
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    block = block > 1.0f ? block : 1.0f;
+    *block_out = block;
+    return ImGui::CalcTextSize(PIXEL_FONT_UTF8_ARROW_UP).x + 2.0f * block;
+}
+
+// A list that scrolls keeps a column of its own at its right for the ▲ / ▼:
+// its rows end before it, so the arrow never covers a control (Andrés,
+// 2026-12-21: the arrow sat on a switch). Called right after the list's
+// Begin: the rows' room is narrower from there on. (It scrolled last frame:
+// a page that starts to scroll moves its rows once.)
+static void reserve_more_column()
+{
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    if (window->ScrollMax.y <= 0.0f)
+    {
+        return;
+    }
+    float block = 1.0f;
+    float column = more_column(&block);
+    window->WorkRect.Max.x -= column;
+    window->ContentRegionRect.Max.x -= column;
+}
+
+// The ▲ / ▼ in that column, at the list's top and its bottom, while rows are hidden there.
 static void draw_more_arrows()
 {
     ImGuiWindow* window = ImGui::GetCurrentWindow();
@@ -179,8 +206,8 @@ static void draw_more_arrows()
     {
         return;
     }
-    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
-    block = block > 1.0f ? block : 1.0f;
+    float block = 1.0f;
+    float column = more_column(&block);
     ImRect inner = window->InnerRect;
     ImDrawList* draw = window->DrawList;
     draw->PushClipRect(window->Pos, ImVec2(window->Pos.x + window->Size.x, window->Pos.y + window->Size.y), false);
@@ -194,7 +221,8 @@ static void draw_more_arrows()
             continue;
         }
         ImVec2 size = ImGui::CalcTextSize(arrows[i]);
-        float x = std::floor(inner.Max.x - size.x - block);
+        // In the column: its left edge is where the rows end.
+        float x = std::floor(window->WorkRect.Max.x + (column - size.x) * 0.5f);
         float y = i == 0 ? inner.Min.y + block : std::floor(inner.Max.y - size.y - block);
         draw->AddText(ImVec2(x, y), color, arrows[i]);
     }
@@ -508,6 +536,7 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     {
         follow_finger();
         g_finger_depth++;
+        reserve_more_column();
     }
     g_window_depth++;
     return visible;
@@ -845,6 +874,10 @@ static bool begin_scroll_area(const char* id, float width, float height, uint32_
     {
         // A child has its own draw list: the pixel font needs nearest sampling here too.
         retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
+        if (drags && retro_ui_page_mode())
+        {
+            reserve_more_column();   // its ▲ / ▼ (draw_more_arrows at its end)
+        }
     }
     if (g_scroll_area_depth < SCROLL_AREA_DEPTH_MAX)
     {
