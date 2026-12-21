@@ -418,6 +418,9 @@ struct RetroUiWindow
 bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* closed);
 // A panel's level (page_width set): its × was tapped this frame, back to the game.
 bool retro_ui_window_closed_all();
+// The same, once: true for the frame whose × was pressed, then cleared (for
+// the app, after every window was drawn: any panel window's × goes to the game).
+bool retro_ui_window_take_closed_all();
 void retro_ui_window_end();
 
 // The window being drawn opened this frame (or reopened after being closed).

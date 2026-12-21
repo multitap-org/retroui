@@ -232,6 +232,13 @@ bool retro_ui_window_closed_all()
     return g_closed_all;
 }
 
+bool retro_ui_window_take_closed_all()
+{
+    bool closed = g_closed_all;
+    g_closed_all = false;
+    return closed;
+}
+
 // What a page window being drawn does besides ImGui's (one per depth).
 static bool g_window_hidden[WINDOW_DEPTH_MAX] = {};   // its contents are under a choice's page
 static bool g_window_drags[WINDOW_DEPTH_MAX] = {};      // a finger drags its own list
