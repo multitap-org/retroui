@@ -152,6 +152,7 @@ struct SidePanelFrame
     float clip_top = 0.0f;       // the column being drawn
     float clip_bottom = 0.0f;
     bool  in_strip = false;      // between strip_begin and strip_end (and the foot's begin and end)
+    float strip_width = 0.0f;    // the strip at its left (strip_begin): the list's drag starts right of it
     float strip_foot = 0.0f;     // set by the caller before strip_begin: the room kept at the strip's
                                  // bottom for its foot (side_panel_strip_foot_height), 0: none
     bool  item_active = false;   // the last item drawn: pressed now, has the focus

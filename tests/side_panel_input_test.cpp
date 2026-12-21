@@ -39,6 +39,7 @@ struct Page
     int       held = -1;
     bool      touch = false;
     SidePanelInput input = SidePanelInput::mouse;
+    bool      tall = false;   // the list longer than its room
 };
 
 static void frame(Page* page)
@@ -95,7 +96,7 @@ static void frame(Page* page)
             page->held = i;
         }
     }
-    side_panel_list_end(&ui, &page->panel, &panel_frame, y + 72.0f);
+    side_panel_list_end(&ui, &page->panel, &panel_frame, y + (page->tall ? 400.0f : 72.0f));
     side_panel_help_bar(&ui, &page->panel, &panel_frame);
     side_panel_end();
     ImGui::Render();
@@ -230,6 +231,24 @@ int main()
     io.AddMouseButtonEvent(0, false);
     settle(&page);
     check(page.input == SidePanelInput::touch, "touch: a tap gives it back to the finger");
+
+    // The wheel (or a finger) over the strip scrolls the strip alone; over the
+    // list, the list alone (both scrolled: the quick menu, 2026-12-21).
+    page.tall = true;
+    page.panel.scroll = 0.0f;
+    page.panel.strip_scroll = 0.0f;
+    io.AddMousePosEvent(170.0f, 100.0f);   // the panel is at the right: x 160 on
+    settle(&page);
+    float strip_before = page.panel.strip_scroll;
+    io.AddMouseWheelEvent(0.0f, -1.0f);
+    settle(&page);
+    check(page.panel.strip_scroll > strip_before && page.panel.scroll == 0.0f, "the wheel on the strip: the strip alone");
+    strip_before = page.panel.strip_scroll;
+    io.AddMousePosEvent(300.0f, 100.0f);
+    settle(&page);
+    io.AddMouseWheelEvent(0.0f, -1.0f);
+    settle(&page);
+    check(page.panel.scroll > 0.0f && page.panel.strip_scroll == strip_before, "the wheel on the list: the list alone");
 
     ImGui::DestroyContext();
     if (g_failures != 0)

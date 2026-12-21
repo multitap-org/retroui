@@ -360,7 +360,9 @@ void side_panel_list_end(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fr
     float height = frame->list_bottom - frame->list_top;
     float content = bottom + panel->scroll - frame->list_top + SIDE_PANEL_GAP;
     touch_ui_keep_focus_in_view(&frame->focus, frame->list_top, height, &panel->scroll);
-    touch_ui_drag_scroll(ui, &panel->drag, frame->x, frame->list_top, frame->width, height, content, &panel->scroll);
+    // A drag on the strip scrolls the strip alone.
+    touch_ui_drag_scroll(ui, &panel->drag, frame->x + frame->strip_width, frame->list_top, frame->width - frame->strip_width, height,
+                         content, &panel->scroll);
     touch_ui_pop_clip();
     // Rows not shown: a small arrow in the right margin, at that end.
     const char* arrows[2] = {PIXEL_FONT_UTF8_ARROW_UP, PIXEL_FONT_UTF8_ARROW_DOWN};
@@ -380,6 +382,7 @@ void side_panel_list_end(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fr
 float side_panel_strip_begin(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, float top, float width)
 {
     frame->in_strip = true;
+    frame->strip_width = width;
     frame->focus = TouchFocus{};
     frame->clip_top = top;
     frame->clip_bottom = frame->list_bottom - frame->strip_foot;
