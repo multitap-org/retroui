@@ -284,8 +284,16 @@ void guide_bar_draw(const GuideBar* bar, RetroUiFont* pixel_font, int32_t scale,
         retro_ui_set_guide_height(0.0f);
         return;
     }
-    float block = static_cast<float>(scale);
-    retro_ui_begin_layer("##button_guide", pixel_font, scale, true);
+    // At UI HELP SIZE, as the help bars (Andrés, 2026-12-21: "la barra haz que
+    // use ui help size"): the measures that came in the UI's retro pixels go
+    // to the help's, and the line's height goes back to the UI's.
+    int32_t help_scale = retro_ui_help_scale(scale);
+    float to_help = static_cast<float>(scale) / static_cast<float>(help_scale);
+    left *= to_help;
+    right *= to_help;
+    screen_height *= to_help;
+    float block = static_cast<float>(help_scale);
+    retro_ui_begin_layer("##button_guide", pixel_font, help_scale, true);
     bool upright = screen_height > right;
     bool text = bar->text[0] != '\0' || bar->text_short[0] != '\0';
     GuideBarItem items[GUIDE_BAR_ITEMS_MAX];
@@ -313,7 +321,7 @@ void guide_bar_draw(const GuideBar* bar, RetroUiFont* pixel_font, int32_t scale,
         split = split_items(bar, items, count, right - left, block);
     }
     float lines = note_split || split < count ? 2.0f : 1.0f;
-    retro_ui_set_guide_height(lines * SIDE_PANEL_GUIDE);
+    retro_ui_set_guide_height(lines * SIDE_PANEL_GUIDE / to_help);
     bool background = row || strip;
     if (strip)
     {

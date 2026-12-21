@@ -66,6 +66,7 @@ void retro_ui_internal_panel_page(bool panel);
 void retro_ui_internal_panel_header(bool* back, bool* close_all);
 uint32_t retro_ui_internal_modal_dark();         // its screen's color, ARGB
 void retro_ui_internal_modal_header_plain();
+bool retro_ui_internal_begin_page_list(const char* id, float width, float height);   // a list box on a page (retro_ui_begin_list)
 bool retro_ui_internal_finger_waits();           // in a finger area: the finger hasn't gone sideways
 bool retro_ui_internal_begin_page_popup(const char* title, bool closable, bool* closed);   // retro_ui_controls_windows.cpp
 bool retro_ui_internal_modal_header();           // a popup's: draws it; true when its X was pressed

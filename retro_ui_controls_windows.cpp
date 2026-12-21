@@ -744,7 +744,7 @@ static int32_t g_scroll_area_depth = 0;
 // Both push the child's background color (ARGB; 0: none); retro_ui_end_scroll_area pops it.
 // On a page (a phone, a console, a TV) no scroll area has a bar: as on any
 // phone, a finger or the mouse drags it (Andrés, 2026-12-20).
-static bool begin_scroll_area(const char* id, float width, float height, uint32_t background, bool finger)
+static bool begin_scroll_area(const char* id, float width, float height, uint32_t background, bool finger, int child_flags)
 {
     bool drags = finger || retro_ui_page_mode();
     if (drags)
@@ -760,7 +760,7 @@ static bool begin_scroll_area(const char* id, float width, float height, uint32_
     // tabs), down from there comes back in, and the same past its last row.
     // Without it ImGui keeps the focus on its side of the edge: SETTINGS on the
     // X1 went down into a page and never back up.
-    bool visible = ImGui::BeginChild(id, ImVec2(width, height), ImGuiChildFlags_NavFlattened,
+    bool visible = ImGui::BeginChild(id, ImVec2(width, height), ImGuiChildFlags_NavFlattened | child_flags,
                                      retro_ui_page_mode() ? ImGuiWindowFlags_NoScrollbar : 0);
     if (waiting && visible)
     {
@@ -782,12 +782,19 @@ static bool begin_scroll_area(const char* id, float width, float height, uint32_
 
 bool retro_ui_begin_scroll_area(const char* id, float width, float height)
 {
-    return begin_scroll_area(id, width, height, 0x00000000u, false);
+    return begin_scroll_area(id, width, height, 0x00000000u, false, 0);
+}
+
+// A list box on a page: a scroll area that keeps a list's padding, so it
+// drags with a finger or the mouse and has no scroll bar, as every list there.
+bool retro_ui_internal_begin_page_list(const char* id, float width, float height)
+{
+    return begin_scroll_area(id, width, height, 0x00000000u, false, ImGuiChildFlags_AlwaysUseWindowPadding);
 }
 
 bool retro_ui_begin_scroll_field(const char* id, float width, float height)
 {
-    return begin_scroll_area(id, width, height, retro_ui_palette()->field_face, false);
+    return begin_scroll_area(id, width, height, retro_ui_palette()->field_face, false, 0);
 }
 
 // --- A finger's drag (retro_ui_begin_finger_area) ---
@@ -847,7 +854,7 @@ static void take_area_focus()
 
 bool retro_ui_begin_finger_area(const char* id, float width, float height)
 {
-    bool visible = begin_scroll_area(id, width, height, 0x00000000u, true);
+    bool visible = begin_scroll_area(id, width, height, 0x00000000u, true, 0);
     if (visible && g_finger_takes_focus)
     {
         take_area_focus();
@@ -1115,7 +1122,7 @@ bool retro_ui_internal_begin_choice_page(const char* title, const char* name, bo
     ImGui::GetCurrentWindow()->StateStorage.SetFloat(ImHashStr("retro_ui_choice_rail"), rail);   // (its end unindents)
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(ImGui::GetStyle().ItemSpacing.x, CHOICE_GAP * block));
     retro_ui_dim_text(name, nullptr);
-    begin_scroll_area("##choice_list", 0.0f, 0.0f, 0x00000000u, true);
+    begin_scroll_area("##choice_list", 0.0f, 0.0f, 0x00000000u, true, 0);
     return true;
 }
 

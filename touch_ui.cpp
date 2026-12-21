@@ -10,7 +10,7 @@
 
 #include "pixel_font_imgui.h"
 #include "retro_ui.h"
-#include "retro_ui_internal.h"   // the HD font and the sampler text needs   // retro_ui_help_text_smaller
+#include "retro_ui_internal.h"   // the HD font and the sampler text needs
 #include "touch_columns.h"
 
 // Retro pixels across the short side of the screen (a phone's 390 dp at 2 dp
@@ -29,7 +29,11 @@ static float font_scale(const TouchUi* ui, TouchText size)
     {
         return static_cast<float>((ui->scale * 3) / 2);
     }
-    if (size == TouchText::smaller || (size == TouchText::help && retro_ui_help_text_smaller()))
+    if (size == TouchText::help)
+    {
+        return static_cast<float>(retro_ui_help_scale(ui->scale));   // UI HELP SIZE's
+    }
+    if (size == TouchText::smaller)
     {
         return static_cast<float>(ui->scale > 2 ? ui->scale - 1 : ui->scale);   // whole blocks stay sharp
     }

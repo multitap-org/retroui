@@ -11,6 +11,7 @@
 #include "imgui_internal.h"   // ImGuiWindow, the window list
 
 #include "pixel_font_imgui.h"
+#include "retro_ui_controls.h"   // retro_ui_end_scroll_area (a list on a page)
 #include "retro_ui_internal.h"
 #include "side_panel.h"   // the items' measures
 
@@ -388,13 +389,25 @@ bool retro_ui_begin_list(const char* id, float width, float height)
     // widgets. Without it a gamepad that entered the list could never leave
     // it (a move past its edge stays inside, and a B tap only reaches ImGui
     // while a popup is open): seen in TOOLS > CORES on the SHIELD.
+    // On a page it's a scroll area: dragged, without a scroll bar (CHOOSE FOLDER).
+    if (retro_ui_page_mode())
+    {
+        return retro_ui_internal_begin_page_list(id, width, height);
+    }
     return ImGui::BeginChild(id, ImVec2(width, height),
                              ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_NavFlattened);
 }
 
 void retro_ui_end_list()
 {
-    ImGui::EndChild();
+    if (retro_ui_page_mode())
+    {
+        retro_ui_end_scroll_area();
+    }
+    else
+    {
+        ImGui::EndChild();
+    }
     if (retro_ui_palette()->button_light == retro_ui_palette()->button_dark)
     {
         return;   // a flat theme: no edge

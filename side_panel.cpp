@@ -284,7 +284,9 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
     frame->x = touch_sidebar_x(screen_width, frame->width, eased);
     frame->now_ms = now_ms;
     frame->help_height = help_bar_height(ui, frame->width);
-    frame->guide_height = touch && !panel->touch_guide ? 0.0f : SIDE_PANEL_GUIDE;
+    // The guide's line as it was drawn last frame (at UI HELP SIZE, guide_bar.cpp).
+    float guide = retro_ui_guide_height() > 0.0f ? retro_ui_guide_height() : SIDE_PANEL_GUIDE;
+    frame->guide_height = touch && !panel->touch_guide ? 0.0f : guide;
     frame->help_over = frame->input == SidePanelInput::touch && screen_width > screen_height;
     frame->list_bottom = screen_height - frame->guide_height - (frame->help_over ? 0.0f : frame->help_height);
     if (!frame->help_over)

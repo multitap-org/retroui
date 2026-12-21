@@ -85,25 +85,24 @@ static HelpWindow* window_of(ImGuiID id)
     return window;
 }
 
-static bool g_help_smaller = true;
+static int32_t g_help_offset = -1;
 
-void retro_ui_set_help_text_smaller(bool smaller)
+void retro_ui_set_help_size_offset(int32_t offset)
 {
-    g_help_smaller = smaller;
+    g_help_offset = offset;
 }
 
-bool retro_ui_help_text_smaller()
-{
-    return g_help_smaller;
-}
-
+// UI HELP SIZE: whole steps from the UI's scale, never under 1x (Andrés,
+// 2026-12-21: "la misma metrica que ui size (2x, 3x etc)").
 static float small_block(float block)
 {
-    if (!g_help_smaller)
-    {
-        return block;   // UI HELP SIZE: NORMAL
-    }
-    return block > 2.0f ? block - 1.0f : block;   // one size smaller, never under 2x (Andrés)
+    float scale = block + static_cast<float>(g_help_offset);
+    return scale > 1.0f ? scale : 1.0f;
+}
+
+int32_t retro_ui_help_scale(int32_t scale)
+{
+    return static_cast<int32_t>(small_block(static_cast<float>(scale)));
 }
 
 constexpr uint32_t HELP_LINES = 2;
