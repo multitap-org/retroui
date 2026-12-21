@@ -76,6 +76,15 @@ static void test_moves()
     check_move(side_panel_move(pair, 3, 2, 0, Move::right), 10, "then the list");
     check_move(side_panel_move(pair, 3, 2, 0, Move::left), 1, "left to the neighbour");
     check_move(side_panel_move(pair, 3, 1, 0, Move::left), 0, "left at the first: stays");
+    // A page drawn in the list's place (side_panel_host): one spot over the whole place.
+    const SidePanelSpot hosted[] = {
+        {1, true, false, 0.0f, 0.0f, 24.0f, 20.0f}, {2, true, true, 0.0f, 150.0f, 24.0f, 20.0f},
+        {50, false, false, 28.0f, 0.0f, 200.0f, 180.0f},
+    };
+    check_move(side_panel_move(hosted, 3, 1, 0, Move::right), 50, "a page in the list's place: right from a tab onto it");
+    check_move(side_panel_move(hosted, 3, 2, 77, Move::right), 50, "from the foot too, the list's last row gone");
+    check_move(side_panel_move(hosted, 3, 0, 0, Move::down), 50, "nothing focused: the page");
+    check_move(side_panel_move(hosted, 3, 2, 0, Move::up), 1, "up the strip still");
 }
 
 int main()

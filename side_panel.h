@@ -134,6 +134,9 @@ struct SidePanel
     uint64_t  hold_since_ms = 0;
     uint32_t  hold_spent = 0;        // a finger's hold fired on this item: not again until it's lifted
     bool      focus_first = false;   // the next item drawn with `focus_now` takes the focus (opening, a page change)
+    bool      host = false;          // set by the caller before begin: a page is drawn in the list's place
+                                     // this frame (side_panel_host)
+    bool      host_leave = false;    // the page's LEFT found nothing: the open tab takes the focus (side_panel_host_leave)
 };
 
 // One frame's: filled by begin, the items and the bar.
@@ -262,6 +265,19 @@ bool side_panel_slider(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fram
 
 // The last item drawn was held its hold_ms with A / Enter (true once a hold).
 bool side_panel_last_held(const SidePanelFrame* frame);
+
+// A page drawn in the list's place, as a level of the panel (a phone's
+// SETTINGS pages, Andrés 2026-12-21: "todo es un solo stack"): with
+// SidePanel::host set before begin, after strip_end and in place of
+// list_begin / list_end. Its place is right of the strip, from `top` to the
+// help bar (frame->x + frame->strip_width, frame->list_bottom); the caller
+// draws the page there (a window of its own, over the panel) and fills the
+// frame's help_name / help_text from it before side_panel_help_bar. RIGHT
+// from the strip comes onto it: true then, the page takes the focus. While
+// the page has the focus the arrows are the page's, not the panel's.
+bool side_panel_host(SidePanel* panel, SidePanelFrame* frame, const char* id, float top);
+// The page's LEFT found nothing to its left: on the next frame the open tab takes the focus.
+void side_panel_host_leave(SidePanel* panel);
 
 // The help bar at the panel's bottom (keyboard / gamepad, touch): the focused
 // or picked item's name and help; nothing when there's none (its space stays).

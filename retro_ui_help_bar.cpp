@@ -45,6 +45,7 @@ struct HelpScope
     bool        no_bar = false;  // a window that asked for none
     bool        alive_before = false;   // a row: the focus was already drawn when it began
     float       panel_width = 0.0f;     // a panel's level: its width (window pixels), 0: not one
+    bool        hosted = false;         // inside a side panel: no bar, its help handed out
 };
 
 constexpr size_t HELP_WINDOWS_MAX = 48;
@@ -55,6 +56,8 @@ static size_t     g_window_count = 0;
 static HelpScope  g_scopes[HELP_SCOPES_MAX];
 static int32_t    g_scope_count = 0;
 static const char* g_drawn = "";   // the last bar drawn's text
+static const HelpWindow* g_hosted = nullptr;   // the last hosted window's (retro_ui_internal_help_hosted)
+static int g_hosted_frame = -1;                // ... ended on this frame
 
 void retro_ui_set_help_bar(bool on)
 {
@@ -172,7 +175,8 @@ float retro_ui_internal_help_height(const char* imgui_title, float block)
     return window != nullptr && window->has_help ? bar_height(block, 0.0f) : 0.0f;
 }
 
-void retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible, bool no_bar, float panel_width)
+void retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible, bool no_bar, float panel_width,
+                                  bool hosted)
 {
     g_scope_count++;
     if (g_scope_count > HELP_SCOPES_MAX)
@@ -183,6 +187,7 @@ void retro_ui_internal_help_begin(const char* imgui_title, float block, bool vis
     *scope = HelpScope{};
     scope->no_bar = no_bar;
     scope->panel_width = panel_width;
+    scope->hosted = hosted;
     if (!visible || !g_on || no_bar)
     {
         return;
@@ -190,7 +195,7 @@ void retro_ui_internal_help_begin(const char* imgui_title, float block, bool vis
     scope->window = window_of(ImHashStr(imgui_title));
     scope->imgui = ImGui::GetCurrentWindow();
     scope->block = block;
-    if (scope->window == nullptr || !scope->window->has_help)
+    if (scope->window == nullptr || !scope->window->has_help || hosted)
     {
         return;
     }
@@ -313,6 +318,12 @@ void retro_ui_internal_help_end()
     {
         scope->window->text[0] = '\0';   // nothing to say (with a list open over it, what it said stays)
     }
+    if (scope->hosted)
+    {
+        g_hosted = scope->window;   // the panel's bar says it
+        g_hosted_frame = ImGui::GetFrameCount();
+        return;
+    }
     if (scope->height <= 0.0f)
     {
         return;
@@ -324,6 +335,14 @@ void retro_ui_internal_help_end()
     window->DC.CursorMaxPos.y += scope->height;
     window->DC.IdealMaxPos.y += scope->height;
     draw_bar(scope);
+}
+
+void retro_ui_internal_help_hosted(char* name, size_t name_size, char* text, size_t text_size, bool* why)
+{
+    bool now = g_hosted != nullptr && g_hosted_frame == ImGui::GetFrameCount();
+    std::snprintf(name, name_size, "%s", now ? g_hosted->name : "");
+    std::snprintf(text, text_size, "%s", now ? g_hosted->text : "");
+    *why = now && g_hosted->why;
 }
 
 const char* retro_ui_internal_help_drawn()

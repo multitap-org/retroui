@@ -94,7 +94,12 @@ bool retro_ui_internal_fit(const char* text, float width, char* out, size_t out_
 // (no tooltip).
 float retro_ui_internal_help_height(const char* imgui_title, float block);   // what the bar adds to a set size
 // `panel_width`: a panel's level (RetroUiWindow::page_width), its bar as the side panel's; 0: none.
-void  retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible, bool no_bar, float panel_width = 0.0f);
+// `hosted`: a window drawn inside a side panel (RetroUiHost): its help is
+// collected, no bar drawn; retro_ui_internal_help_hosted hands it out.
+void  retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible, bool no_bar, float panel_width = 0.0f,
+                                   bool hosted = false);
+// The last hosted window ended this frame: its focused row's name and help ("" when none).
+void  retro_ui_internal_help_hosted(char* name, size_t name_size, char* text, size_t text_size, bool* why);
 void  retro_ui_internal_help_end();
 const char* retro_ui_internal_help_drawn();      // the last bar drawn's text (its test), "": empty
 float retro_ui_internal_help_current_height();   // the window being drawn's, 0: none

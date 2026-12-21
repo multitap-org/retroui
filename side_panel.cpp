@@ -245,7 +245,16 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
                       SidePanelFrame* frame)
 {
     *frame = SidePanelFrame{};
-    touch_ui_begin_overlay(ui, id);
+    if (panel->host)
+    {
+        // A page is drawn in it, over it: the panel never takes the focus
+        // from the page by itself, nor comes in front of it.
+        touch_ui_begin_overlay_behind(ui, id);
+    }
+    else
+    {
+        touch_ui_begin_overlay(ui, id);
+    }
     ImGuiIO& io = ImGui::GetIO();
     bool nav_visible = io.NavVisible;
     if (touch)
@@ -288,7 +297,8 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
     // The guide's line as it was drawn last frame (at UI HELP SIZE, guide_bar.cpp).
     float guide = retro_ui_guide_height() > 0.0f ? retro_ui_guide_height() : SIDE_PANEL_GUIDE;
     frame->guide_height = touch && !panel->touch_guide ? 0.0f : guide;
-    frame->help_over = frame->input == SidePanelInput::touch && screen_width > screen_height;
+    // (A page drawn in it keeps the bar's room, as its own window did.)
+    frame->help_over = frame->input == SidePanelInput::touch && screen_width > screen_height && !panel->host;
     frame->strip_bottom = screen_height - frame->guide_height;
     frame->list_bottom = frame->strip_bottom - (frame->help_over ? 0.0f : frame->help_height);
     if (!frame->help_over)
@@ -296,7 +306,23 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
         panel->bar_up = false;
     }
 
-    // The arrows: ours, from where last frame's items were.
+    // Back from a page drawn in it: the open tab.
+    if (panel->host_leave)
+    {
+        panel->host_leave = false;
+        panel->move_to = tab_landing(panel->spots, panel->spot_count);
+        ImGui::SetNavCursorVisible(true);
+    }
+    // The arrows: ours, from where last frame's items were. With a page in
+    // it, only while the panel has the focus (the page's are ImGui's).
+    bool ours = true;
+    if (panel->host)
+    {
+        const ImGuiWindow* nav = ImGui::GetCurrentContext()->NavWindow;
+        ours = nav == nullptr || nav->RootWindow == ImGui::GetCurrentWindow()->RootWindow;
+    }
+    panel->slide = 0;
+    if (ours)
     {
         ImGui::NavMoveRequestCancel();
         SidePanelMove move = ImGui::IsKeyPressed(ImGuiKey_UpArrow)      ? SidePanelMove::up
@@ -304,7 +330,6 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
                              : ImGui::IsKeyPressed(ImGuiKey_LeftArrow)  ? SidePanelMove::left
                              : ImGui::IsKeyPressed(ImGuiKey_RightArrow) ? SidePanelMove::right
                                                                         : SidePanelMove::none;
-        panel->slide = 0;
         if (panel->focused_slider && panel->focused != 0 && panel->picked == 0 &&
             (move == SidePanelMove::left || move == SidePanelMove::right))
         {
@@ -422,6 +447,33 @@ void side_panel_strip_end(const TouchUi* ui, SidePanel* panel, SidePanelFrame* f
     }
     touch_ui_pop_clip();
     frame->in_strip = false;
+}
+
+bool side_panel_host(SidePanel* panel, SidePanelFrame* frame, const char* id, float top)
+{
+    frame->list_top = top;
+    frame->clip_top = top;
+    frame->clip_bottom = frame->list_bottom;
+    uint32_t own_id = static_cast<uint32_t>(ImGui::GetID(id));
+    // One spot for the arrows over the whole place, in the list's column.
+    if (panel->spot_count < SIDE_PANEL_SPOTS)
+    {
+        SidePanelSpot* spot = &panel->spots[panel->spot_count];
+        panel->spot_count++;
+        float x = frame->x + frame->strip_width;
+        *spot = {own_id, false, false, x, top, frame->x + frame->width - x, frame->list_bottom - top};
+    }
+    bool entered = own_id != 0 && panel->move_to == own_id;
+    if (entered)
+    {
+        panel->move_to = 0;
+    }
+    return entered;
+}
+
+void side_panel_host_leave(SidePanel* panel)
+{
+    panel->host_leave = true;
 }
 
 float side_panel_strip_foot_height(float tab_height, int32_t count)
@@ -900,12 +952,16 @@ void side_panel_help_bar(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fr
     // cover exactly). A greyed item's help is all amber: why it's greyed.
     char line[512];
     const char* text = frame->help_text != nullptr ? frame->help_text : "";
-    std::snprintf(line, sizeof(line), "%s: %s", frame->help_name, text);
+    bool named = frame->help_name[0] != '\0';   // (a page's row may have no name: its help alone)
+    std::snprintf(line, sizeof(line), named ? "%s: %s" : "%s%s", frame->help_name, text);
     uint32_t body = frame->help_why ? SIDE_PANEL_WHY : palette->text;
     uint32_t name = frame->help_why ? SIDE_PANEL_WHY : palette->highlight;
     touch_ui_text_wrapped(ui, text_x, text_y, text_width, line, body, TouchText::help);
-    char head[128];
-    std::snprintf(head, sizeof(head), "%s:", frame->help_name);
-    touch_ui_text(ui, text_x, text_y, head, name, TouchText::help);
+    if (named)
+    {
+        char head[128];
+        std::snprintf(head, sizeof(head), "%s:", frame->help_name);
+        touch_ui_text(ui, text_x, text_y, head, name, TouchText::help);
+    }
     touch_ui_pop_clip();
 }

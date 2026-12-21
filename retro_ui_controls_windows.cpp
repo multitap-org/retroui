@@ -242,6 +242,25 @@ bool retro_ui_window_take_closed_all()
 // What a page window being drawn does besides ImGui's (one per depth).
 static bool g_window_hidden[WINDOW_DEPTH_MAX] = {};   // its contents are under a choice's page
 static bool g_window_drags[WINDOW_DEPTH_MAX] = {};      // a finger drags its own list
+static RetroUiHost* g_window_host[WINDOW_DEPTH_MAX] = {};   // drawn inside a side panel: what it hands out at its end
+
+// A window drawn inside a side panel, its contents done: what it hands the
+// panel. LEFT found nothing when ImGui's move to the left, in this window,
+// scored no row (a slider or a choice's arrows own the key while they have
+// the focus, so they never ask for one).
+static void hosted_end(RetroUiHost* host, bool visible)
+{
+    const ImGuiContext* context = ImGui::GetCurrentContext();
+    const ImGuiWindow* window = ImGui::GetCurrentWindow();
+    bool here = visible && context->NavWindow != nullptr && context->NavWindow->RootWindow == window;
+    host->focused = here;
+    host->left_edge = here && context->NavMoveScoringItems && context->NavMoveDir == ImGuiDir_Left &&
+                      (context->NavMoveFlags & ImGuiNavMoveFlags_IsTabbing) == 0 && context->NavMoveResultLocal.ID == 0 &&
+                      context->NavMoveResultLocalVisible.ID == 0 && context->NavMoveResultOther.ID == 0 &&
+                      context->OpenPopupStack.Size == 0;
+    retro_ui_internal_help_hosted(host->help_name, sizeof(host->help_name), host->help_text, sizeof(host->help_text),
+                                  &host->help_why);
+}
 
 bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* closed)
 {
@@ -307,8 +326,10 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     }
     // Page mode: the whole screen, whatever size the window asked for; its
     // title bar as tall as piccoletto's header (PAGE_HEADER retro pixels).
-    bool strip = window->strip && retro_ui_page_mode() && !window->full_screen;
-    bool page = (retro_ui_page_mode() && !strip) || window->full_screen;
+    // Inside a side panel (RetroUiHost): a page without its header, rail, help bar or backdrop.
+    bool hosted = window->host != nullptr && window->host->on;
+    bool strip = window->strip && retro_ui_page_mode() && !window->full_screen && !hosted;
+    bool page = ((retro_ui_page_mode() && !strip) || window->full_screen) && !hosted;
     if (strip)
     {
         // Along the bottom (over the help bar's room only), edge to edge; its height follows its contents.
@@ -353,7 +374,7 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         // (ImGui sizes the title bar from FramePadding when the window begins.)
         ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, header_padding));
     }
-    if (!strip && !page && help_height > 0.0f)
+    if (!strip && !page && !hosted && help_height > 0.0f)
     {
         // Anywhere else, a window with a help bar that would reach the guide's
         // line goes up (by last frame's size; a centered one from the middle).
@@ -369,13 +390,29 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
             }
         }
     }
+    if (hosted)
+    {
+        // The list's place: the panel draws everything around it, and its
+        // background shows through (the window has none).
+        const RetroUiHost* host = window->host;
+        ImGui::SetNextWindowPos(ImVec2(host->x, host->y), ImGuiCond_Always);
+        ImGui::SetNextWindowSize(ImVec2(host->width, host->height), ImGuiCond_Always);
+        flags &= ~ImGuiWindowFlags_AlwaysAutoResize;
+        flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize | ImGuiWindowFlags_NoTitleBar |
+                 ImGuiWindowFlags_NoBackground | ImGuiWindowFlags_NoScrollbar;
+        if (host->take_focus)
+        {
+            ImGui::SetNextWindowFocus();   // (ImGui gives it back its last focused row)
+        }
+    }
     if (window->focus)
     {
         ImGui::SetNextWindowFocus();
     }
     bool backdrop = strip || (page && !modal && window->page_backdrop);
-    bool panel = page && !modal && window->page_width > 0.0f;
-    retro_ui_internal_panel_page(panel);
+    // A panel's level: its own (a page as wide as the panel), or drawn inside the panel.
+    bool panel = hosted || (page && !modal && window->page_width > 0.0f);
+    retro_ui_internal_panel_page(panel && !hosted);
     g_closed_all = panel && g_closed_all_next;
     g_closed_all_next = false;
     if (backdrop)
@@ -411,7 +448,11 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     if (visible)
     {
         retro_ui_begin_window(scale);
-        if (panel && window->closable)
+        if (hosted)
+        {
+            // No header: the panel's (its ◀ and × are the panel's to report).
+        }
+        else if (panel && window->closable)
         {
             bool back = false;
             bool close_all = false;
@@ -437,20 +478,31 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         rail_before = ImGui::GetCurrentWindow()->StateStorage.GetFloat(ImHashStr("retro_ui_rail"), 0.0f);
         ImGui::GetCurrentWindow()->StateStorage.SetFloat(ImHashStr("retro_ui_rail"), 0.0f);   // (its rail sets it)
         ImGui::GetCurrentWindow()->StateStorage.SetBool(ImHashStr("retro_ui_panel"), panel);   // (a choice's page's header)
-        ImGui::GetCurrentWindow()->StateStorage.SetBool(ImHashStr("retro_ui_page"), page && !modal);
+        ImGui::GetCurrentWindow()->StateStorage.SetBool(ImHashStr("retro_ui_page"), (page && !modal) || hosted);
+        // Inside a panel, a choice's page covers the panel's header and starts right of its strip.
+        float host_header = hosted ? window->host->header : 0.0f;
+        ImGui::GetCurrentWindow()->StateStorage.SetFloat(ImHashStr("retro_ui_host_header"), host_header);
+        if (hosted)
+        {
+            ImGui::GetCurrentWindow()->StateStorage.SetFloat(ImHashStr("retro_ui_host_left"), window->host->panel_x);
+            ImGui::GetCurrentWindow()->StateStorage.SetFloat(ImHashStr("retro_ui_rail"), window->host->x - window->host->panel_x);
+        }
         window_focus_begin();
     }
     retro_ui_internal_modal_page(false);
     retro_ui_internal_panel_page(false);
     retro_ui_internal_set_label(nullptr);
     // A panel's page: its help bar is in the list's column, right of the rail (as last frame's).
-    retro_ui_internal_help_begin(title, block, visible, window->no_help_bar, panel ? ImGui::GetWindowSize().x - rail_before : 0.0f);
-    bool drags = visible && page && !modal && window->scrolls;
+    // Inside a panel: its help is collected for the panel's bar, none drawn here.
+    float panel_width = panel && !hosted ? ImGui::GetWindowSize().x - rail_before : 0.0f;
+    retro_ui_internal_help_begin(title, block, visible, window->no_help_bar, panel_width, hosted);
+    bool drags = visible && (page || hosted) && !modal && window->scrolls;
     if (g_window_depth < WINDOW_DEPTH_MAX)
     {
         g_window_visible[g_window_depth] = visible;
-        g_window_hidden[g_window_depth] = visible && page && !modal && hideable_begin();
+        g_window_hidden[g_window_depth] = visible && (page || hosted) && !modal && hideable_begin();
         g_window_drags[g_window_depth] = drags;
+        g_window_host[g_window_depth] = hosted ? window->host : nullptr;
     }
     if (drags)
     {
@@ -476,6 +528,11 @@ void retro_ui_window_end()
         draw_more_arrows();
     }
     retro_ui_internal_help_end();
+    if (tracked && g_window_host[g_window_depth] != nullptr)
+    {
+        hosted_end(g_window_host[g_window_depth], g_window_visible[g_window_depth]);
+        g_window_host[g_window_depth] = nullptr;
+    }
     if (tracked && g_window_visible[g_window_depth])
     {
         window_focus_end();
@@ -1100,10 +1157,23 @@ bool retro_ui_internal_begin_choice_page(const char* title, const char* name, bo
     block = block > 1.0f ? block : 1.0f;
     // Down to where the page's contents end: its help bar stays seen.
     float bottom = owner->InnerRect.Max.y;
-    ImGui::SetNextWindowPos(owner->Pos, ImGuiCond_Always);
-    ImGui::SetNextWindowSize(ImVec2(owner->Size.x, bottom - owner->Pos.y), ImGuiCond_Always);
+    ImVec2 position = owner->Pos;
+    ImVec2 size(owner->Size.x, bottom - owner->Pos.y);
+    float header_height = owner->TitleBarHeight;
+    float host_header = page ? owner->StateStorage.GetFloat(ImHashStr("retro_ui_host_header"), 0.0f) : 0.0f;
+    if (host_header > 0.0f)
+    {
+        // A page inside a side panel: over the panel's header, from its left
+        // edge (its strip showing through, as a page's own rail does).
+        float left = owner->StateStorage.GetFloat(ImHashStr("retro_ui_host_left"), owner->Pos.x);
+        position = ImVec2(left, owner->Pos.y - host_header);
+        size = ImVec2(owner->Pos.x + owner->Size.x - left, bottom - position.y);
+        header_height = host_header;
+    }
+    ImGui::SetNextWindowPos(position, ImGuiCond_Always);
+    ImGui::SetNextWindowSize(size, ImGuiCond_Always);
     // The header as tall as the page's (its title bar's height comes from FramePadding).
-    float padding = std::floor((owner->TitleBarHeight - ImGui::GetFontSize()) * 0.5f);
+    float padding = std::floor((header_height - ImGui::GetFontSize()) * 0.5f);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(ImGui::GetStyle().FramePadding.x, padding > 0.0f ? padding : 0.0f));
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, owner->WindowPadding);
     // The header's background is the page's (a panel's is the bar's color),

@@ -383,6 +383,32 @@ bool retro_ui_tile(const char* id, const char* label, const RetroUiTile* tile);
 // The window's frame is the theme's (light edge, pixel X); positions and sizes
 // are in window pixels.
 
+// A page drawn inside a side panel, as a level of it (a phone's SETTINGS
+// pages, Andrés 2026-12-21: one panel, "todo es un solo stack"): the panel
+// draws its header, strip, help bar and button guide around it
+// (side_panel_host); the window is the list's place, with no title bar, no
+// background and no help bar of its own. Its help is handed out for the
+// panel's bar. ◀, B and Escape are the app's (its back rule), × the panel's.
+constexpr size_t RETRO_UI_HOST_NAME = 128;
+constexpr size_t RETRO_UI_HOST_TEXT = 512;
+struct RetroUiHost
+{
+    bool  on = false;          // filled by the panel this frame: the window goes here
+    float x = 0.0f;            // the list's place, window pixels
+    float y = 0.0f;
+    float width = 0.0f;
+    float height = 0.0f;
+    float panel_x = 0.0f;      // the panel's left edge and its header's height above `y`: a
+    float header = 0.0f;       // choice's page covers them (the strip showing through, as on a page)
+    bool  take_focus = false;  // the page takes the focus this frame (RIGHT from the strip)
+    // What the window hands out at its end:
+    bool  focused = false;     // it has the focus
+    bool  left_edge = false;   // LEFT was pressed in it and found nothing (to the strip, then)
+    bool  help_why = false;    // its focused row's help (as its help bar would say it), greyed: why
+    char  help_name[RETRO_UI_HOST_NAME] = {};
+    char  help_text[RETRO_UI_HOST_TEXT] = {};
+};
+
 struct RetroUiWindow
 {
     const char* id        = nullptr;   // stable: the window stays the same one when its title changes
@@ -410,6 +436,7 @@ struct RetroUiWindow
     bool        strip     = false;     // on a page (page mode): a strip along the bottom, edge to edge and as tall
                                        // as its contents, over the game, which shows through it (every widget's backdrop).
                                        // Elsewhere: as any window
+    RetroUiHost* host     = nullptr;   // drawn inside a side panel when it's on (nullptr: no)
 };
 
 // Draws the window's frame. True while its contents show; call

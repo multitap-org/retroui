@@ -87,6 +87,9 @@ void touch_ui_end_screen();
 void touch_ui_begin_overlay(const TouchUi* ui, const char* id);
 // The same without coming to the front: a question over it stays over it.
 void touch_ui_begin_overlay_covered(const TouchUi* ui, const char* id);
+// The same, kept behind what is drawn over it even when it takes the focus
+// (a side panel with a page drawn in it: the page stays over the panel).
+void touch_ui_begin_overlay_behind(const TouchUi* ui, const char* id);
 
 // The screen's size in retro pixels (its height less retro_ui_bottom_reserved).
 float touch_ui_width(const TouchUi* ui);

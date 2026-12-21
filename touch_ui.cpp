@@ -117,9 +117,8 @@ void touch_ui_begin_overlay(const TouchUi* ui, const char* id)
     touch_ui_begin_overlay_covered(ui, id);
 }
 
-void touch_ui_begin_overlay_covered(const TouchUi* ui, const char* id)
+static void begin_overlay(const char* id, ImGuiWindowFlags more)
 {
-    (void)ui;
     const ImGuiIO& io = ImGui::GetIO();
     ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
     ImGui::SetNextWindowSize(io.DisplaySize);
@@ -128,9 +127,21 @@ void touch_ui_begin_overlay_covered(const TouchUi* ui, const char* id)
     ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
     ImGui::PushStyleColor(ImGuiCol_WindowBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove |
-                             ImGuiWindowFlags_NoBackground;
+                             ImGuiWindowFlags_NoBackground | more;
     ImGui::Begin(id, nullptr, flags);
     retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
+}
+
+void touch_ui_begin_overlay_covered(const TouchUi* ui, const char* id)
+{
+    (void)ui;
+    begin_overlay(id, ImGuiWindowFlags_None);
+}
+
+void touch_ui_begin_overlay_behind(const TouchUi* ui, const char* id)
+{
+    (void)ui;
+    begin_overlay(id, ImGuiWindowFlags_NoBringToFrontOnFocus);
 }
 
 void touch_ui_end_screen()
