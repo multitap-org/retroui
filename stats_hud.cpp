@@ -71,6 +71,17 @@ void stats_hud_place(StatsHudCorner corner, const StatsHudRect* picture, const S
     {
         *y = std::floor(keep_out->y + keep_out->height + STATS_HUD_MARGIN);
     }
+    // A card that grows keeps its top and grows down; up only as far as the
+    // bottom needs, never above the top (Andrés, 2026-12-21: "debe crecer
+    // siempre desde arriba hacia abajo a menos que no alcance abajo").
+    *y = stats_hud_card_top(*y, top, bottom + card_height, card_height);
+}
+
+float stats_hud_card_top(float y, float top, float bottom, float card_height)
+{
+    float lowest = std::floor(bottom - card_height);
+    y = y < lowest ? y : lowest;
+    return y > top ? y : std::floor(top);
 }
 
 // --- Drawing ----------------------------------------------------------------

@@ -105,6 +105,11 @@ enum class StatsHudCorner
 void stats_hud_place(StatsHudCorner corner, const StatsHudRect* picture, const StatsHudRect* keep_out, float card_width,
                      float card_height, float* x, float* y);
 
+// A card's top for its wanted top `y`, kept between `top` and `bottom` (the
+// lowest its bottom edge may go): the card grows down, and goes up only as far
+// as the bottom needs, never above `top`. Every HUD card over a game follows it.
+float stats_hud_card_top(float y, float top, float bottom, float card_height);
+
 // --- Drawing ----------------------------------------------------------------
 
 // The card's look, for every HUD card over a game (piccolo's STATISTICS too,
