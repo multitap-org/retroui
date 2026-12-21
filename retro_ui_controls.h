@@ -443,6 +443,9 @@ struct RetroUiRailTab
 constexpr float RETRO_UI_RAIL_WIDTH = 28.0f;   // retro pixels
 constexpr float RETRO_UI_RAIL_TAB   = 24.0f;
 int  retro_ui_rail_begin(const RetroUiRailTab* tabs, int count);
+// The rail's room for tabs in the window being drawn, retro pixels (its
+// tabs and foot fit when they take no more: a toggle when they don't).
+float retro_ui_rail_room();
 void retro_ui_rail_end();
 
 // A strip of glyph tabs, drawn the same by a page's rail and by the side

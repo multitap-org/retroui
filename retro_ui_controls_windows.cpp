@@ -238,6 +238,7 @@ static bool g_window_drags[WINDOW_DEPTH_MAX] = {};      // a finger drags its ow
 
 bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* closed)
 {
+    float rail_before = 0.0f;   // the rail it had last frame (retro_ui_rail_begin)
     if (closed != nullptr)
     {
         *closed = false;
@@ -426,6 +427,7 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         {
             retro_ui_internal_forget_picked_card();   // a page that opens has no card picked
         }
+        rail_before = ImGui::GetCurrentWindow()->StateStorage.GetFloat(ImHashStr("retro_ui_rail"), 0.0f);
         ImGui::GetCurrentWindow()->StateStorage.SetFloat(ImHashStr("retro_ui_rail"), 0.0f);   // (its rail sets it)
         ImGui::GetCurrentWindow()->StateStorage.SetBool(ImHashStr("retro_ui_panel"), panel);   // (a choice's page's header)
         ImGui::GetCurrentWindow()->StateStorage.SetBool(ImHashStr("retro_ui_page"), page && !modal);
@@ -434,7 +436,8 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     retro_ui_internal_modal_page(false);
     retro_ui_internal_panel_page(false);
     retro_ui_internal_set_label(nullptr);
-    retro_ui_internal_help_begin(title, block, visible, window->no_help_bar, panel ? ImGui::GetWindowSize().x : 0.0f);
+    // A panel's page: its help bar is in the list's column, right of the rail (as last frame's).
+    retro_ui_internal_help_begin(title, block, visible, window->no_help_bar, panel ? ImGui::GetWindowSize().x - rail_before : 0.0f);
     bool drags = visible && page && !modal && window->scrolls;
     if (g_window_depth < WINDOW_DEPTH_MAX)
     {
@@ -553,10 +556,10 @@ int retro_ui_rail_begin(const RetroUiRailTab* tabs, int count)
     float width = RETRO_UI_RAIL_WIDTH * block;
     float tab = RETRO_UI_RAIL_TAB * block;
     float gap = RETRO_UI_STRIP_TAB_GAP * block;
-    // Down to the help bar: the foot's tabs sit right above it.
-    float help = retro_ui_internal_help_current_height();
+    // Down to the window's bottom: the help bar is in the list's column, right
+    // of the rail (Andrés, 2026-12-21, as the side panel's strip).
     ImVec2 top(window->Pos.x, window->Pos.y + window->TitleBarHeight);
-    ImVec2 bottom(window->Pos.x + width, window->Pos.y + window->Size.y - help);
+    ImVec2 bottom(window->Pos.x + width, window->Pos.y + window->Size.y);
     ImDrawList* draw = window->DrawList;
     // (Its own clip, not the contents': under a choice's page the strip stays.)
     window->StateStorage.SetFloat(ImHashStr("retro_ui_rail"), width);   // the choice's page starts right of it
@@ -599,6 +602,14 @@ int retro_ui_rail_begin(const RetroUiRailTab* tabs, int count)
     g_rail_indent = width;
     ImGui::Indent(width);
     return tapped;
+}
+
+float retro_ui_rail_room()
+{
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    block = block > 1.0f ? block : 1.0f;
+    return (window->Size.y - window->TitleBarHeight) / block - 4.0f;   // (the tabs start 4 under its top)
 }
 
 void retro_ui_rail_end()

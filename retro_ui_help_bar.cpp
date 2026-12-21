@@ -211,7 +211,9 @@ static void draw_bar(const HelpScope* scope)
     const RetroUiPalette* palette = retro_ui_palette();
     float block = scope->block;
     ImVec2 max(window->Pos.x + window->Size.x, window->Pos.y + window->Size.y);
-    ImVec2 min(window->Pos.x, max.y - scope->height);
+    // A panel's page: right of its rail, in the list's column (retro_ui_rail_begin).
+    float rail = scope->panel_width > 0.0f ? window->StateStorage.GetFloat(ImHashStr("retro_ui_rail"), 0.0f) : 0.0f;
+    ImVec2 min(window->Pos.x + rail, max.y - scope->height);
     draw_list->PushClipRect(window->Pos, max, false);
     draw_list->AddRectFilled(min, max, retro_ui_color_imgui(palette->field_face));
     draw_list->AddRectFilled(min, ImVec2(max.x, min.y + HELP_EDGE * block), retro_ui_color_imgui(palette->panel_dark));
