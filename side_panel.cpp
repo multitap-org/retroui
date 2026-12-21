@@ -39,7 +39,9 @@ float side_panel_width(float screen_width, float screen_height, bool phone)
     if (screen_height <= screen_width)
     {
         share = SIDE_PANEL_WIDTH_WANTED / screen_width;
-        float least = phone ? SIDE_PANEL_SHARE_MIN_PHONE : SIDE_PANEL_SHARE_MIN;
+        // A console or TV (a big screen far away): 60 %, as the desktop
+        // (Andrés, 2026-12-21: at 70 % too much stays empty).
+        float least = phone && !retro_ui_console() ? SIDE_PANEL_SHARE_MIN_PHONE : SIDE_PANEL_SHARE_MIN;
         share = share < least ? least : share;
         share = share > SIDE_PANEL_SHARE_MAX ? SIDE_PANEL_SHARE_MAX : share;
     }
@@ -350,9 +352,10 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
     // The game stays in view beside it (no dimming); a tap there closes it.
     bool held = false;
     bool outside = touch_ui_area(ui, "##side_outside", 0.0f, 0.0f, frame->x, screen_height, &held, TouchNav::taps_only);
-    // Its body: every widget's own backdrop (the title bar's color at 80 %,
-    // r2a073), not BACKGROUND: dark, so its white text reads (r2a068 / r2a069).
-    touch_ui_rect(ui, frame->x, 0.0f, frame->width, screen_height, retro_ui_widget_backdrop());
+    // Its body: the title bar's color, opaque (Andrés, 2026-12-21: the whole
+    // sidebar; widgets keep their 80 %), not BACKGROUND: dark, so its white
+    // text reads (r2a068 / r2a069).
+    touch_ui_rect(ui, frame->x, 0.0f, frame->width, screen_height, retro_ui_panel_backdrop());
     touch_ui_rect(ui, frame->x, 0.0f, 1.0f, screen_height, ui->palette.panel_light);
     return outside;
 }

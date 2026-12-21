@@ -217,6 +217,8 @@ bool retro_ui_color_reads_on(uint32_t text, uint32_t surface);
 // Every widget's own backdrop over the game (Andrés, r2a073): the theme's
 // title-bar color (bar_face) at 80 %.
 uint32_t retro_ui_widget_backdrop();
+// The sidebar's (the side panel and its levels): the same color, opaque (Andrés, 2026-12-21).
+uint32_t retro_ui_panel_backdrop();
 // A widget's cards over the game (PORT MANAGER's; Andrés, 2026-12-14: the
 // SCREEN MANAGER strip's too): their face at this alpha, the lit one opaquer.
 constexpr uint32_t RETRO_UI_CARD_ALPHA = 0xB0000000u;

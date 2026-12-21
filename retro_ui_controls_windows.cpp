@@ -498,8 +498,10 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     g_closed_all_next = false;
     if (backdrop)
     {
-        // Every widget's backdrop over the game (PORT MANAGER's, the QUICK MENU's): the game shows through.
-        ImGui::PushStyleColor(ImGuiCol_WindowBg, retro_ui_color_vec4(retro_ui_widget_backdrop()));
+        // Every widget's backdrop over the game (PORT MANAGER's): the game shows
+        // through; a panel's level, the sidebar's, opaque (retro_ui_panel_backdrop).
+        uint32_t back = panel ? retro_ui_panel_backdrop() : retro_ui_widget_backdrop();
+        ImGui::PushStyleColor(ImGuiCol_WindowBg, retro_ui_color_vec4(back));
     }
     if (page && !modal)
     {

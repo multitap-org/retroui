@@ -93,6 +93,11 @@ uint32_t retro_ui_widget_backdrop()
     return (retro_ui_palette()->bar_face & 0x00FFFFFFu) | 0xCC000000u;
 }
 
+uint32_t retro_ui_panel_backdrop()
+{
+    return retro_ui_palette()->bar_face | 0xFF000000u;
+}
+
 bool retro_ui_color_reads_on(uint32_t text, uint32_t surface)
 {
     return contrast(text, surface) >= 4.5f;
