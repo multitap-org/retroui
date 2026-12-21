@@ -217,6 +217,11 @@ static void draw_bar(const HelpScope* scope)
     draw_list->PushClipRect(window->Pos, max, false);
     draw_list->AddRectFilled(min, max, retro_ui_color_imgui(palette->field_face));
     draw_list->AddRectFilled(min, ImVec2(max.x, min.y + HELP_EDGE * block), retro_ui_color_imgui(palette->panel_dark));
+    if (rail > 0.0f)
+    {
+        // The line between it and the rail (one color).
+        draw_list->AddRectFilled(min, ImVec2(min.x + HELP_EDGE * block, max.y), retro_ui_color_imgui(palette->panel_dark));
+    }
     if (!retro_ui_page_mode())
     {
         // The window's own edge, drawn before its contents, again around the bar.

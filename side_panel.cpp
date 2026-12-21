@@ -882,6 +882,10 @@ void side_panel_help_bar(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fr
     }
     touch_ui_rect(ui, x, y, width, height, palette->field_face);
     touch_ui_rect(ui, x, y, width, 1.0f, palette->panel_dark);
+    if (frame->strip_width > 1.0f)
+    {
+        touch_ui_rect(ui, x, y, 1.0f, height, palette->panel_dark);   // the line between it and the strip (one color)
+    }
     panel->move_to = 0;   // its item isn't drawn any more
     if (frame->help_name == nullptr)
     {
