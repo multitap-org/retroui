@@ -40,6 +40,7 @@ struct Page
     bool      touch = false;
     SidePanelInput input = SidePanelInput::mouse;
     bool      tall = false;   // the list longer than its room
+    float     left = 0.0f;    // the panel's left edge, last frame
 };
 
 static void frame(Page* page)
@@ -57,6 +58,7 @@ static void frame(Page* page)
     SidePanelFrame panel_frame;
     side_panel_begin(&ui, "##test", &page->panel, page->now_ms, page->touch, &panel_frame);
     page->input = panel_frame.input;
+    page->left = panel_frame.x;
     float top = side_panel_top(&ui);
     float y = side_panel_strip_begin(&ui, &page->panel, &panel_frame, top, 24.0f);
     for (int i = 0; i < TAB_COUNT; i++)
@@ -237,14 +239,14 @@ int main()
     page.tall = true;
     page.panel.scroll = 0.0f;
     page.panel.strip_scroll = 0.0f;
-    io.AddMousePosEvent(170.0f, 100.0f);   // the panel is at the right: x 160 on
+    io.AddMousePosEvent(page.left + 10.0f, 100.0f);   // on the strip (24 wide, at the panel's left edge)
     settle(&page);
     float strip_before = page.panel.strip_scroll;
     io.AddMouseWheelEvent(0.0f, -1.0f);
     settle(&page);
     check(page.panel.strip_scroll > strip_before && page.panel.scroll == 0.0f, "the wheel on the strip: the strip alone");
     strip_before = page.panel.strip_scroll;
-    io.AddMousePosEvent(300.0f, 100.0f);
+    io.AddMousePosEvent(page.left + 100.0f, 100.0f);   // on the list
     settle(&page);
     io.AddMouseWheelEvent(0.0f, -1.0f);
     settle(&page);

@@ -8,7 +8,8 @@
 //
 // How wide: by how many retro pixels the area drawn in has (the window, the
 // page's canvas), worked out every frame (Andrés, 2026-12-02): 90% when it's
-// taller than wide; else what SIDE_PANEL_WIDTH_WANTED is of it, from 60% to 90%.
+// taller than wide; else what SIDE_PANEL_WIDTH_WANTED is of it, from 60% to 90%
+// (from 70% on a phone, so its help bar takes fewer lines: Andrés, 2026-12-21).
 //
 // Help is never inside a control (Andrés, 2026-12-01):
 //   mouse     a tooltip on the item under the pointer;
@@ -51,6 +52,7 @@
 constexpr float SIDE_PANEL_WIDTH_WANTED   = 230.0f;   // retro pixels: every label of the QUICK MENU fits
 constexpr float SIDE_PANEL_SHARE_PORTRAIT = 0.9f;
 constexpr float SIDE_PANEL_SHARE_MIN      = 0.6f;
+constexpr float SIDE_PANEL_SHARE_MIN_PHONE = 0.7f;
 constexpr float SIDE_PANEL_SHARE_MAX      = 0.9f;
 
 constexpr float SIDE_PANEL_MARGIN = 8.0f;    // inside the panel's edges
@@ -61,8 +63,8 @@ constexpr float SIDE_PANEL_TEXT_INSET = 8.0f;   // a label from the item's left 
 constexpr float SIDE_PANEL_GUIDE  = 16.0f;   // the row under the help bar (the button guide's, B6; on touch only with SidePanel::touch_guide)
 constexpr uint32_t SIDE_PANEL_WHY = 0xFFE8B840u;   // a greyed item's help: why it's greyed (amber)
 
-// Its width in retro pixels on a screen that size (whole pixels).
-float side_panel_width(float screen_width, float screen_height);
+// Its width in retro pixels on a screen that size (whole pixels); `phone`: the phone UI.
+float side_panel_width(float screen_width, float screen_height, bool phone);
 
 // The help bar's text lines for that width (retro pixels) and letter width
 // (with its gap): room for the longest help, the same whatever is explained.

@@ -1,4 +1,4 @@
-// side_panel_width: 90% upright, else 230 retro pixels within 60% - 90%. side_panel_help_lines: the help bar's lines.
+// side_panel_width: 90% upright, else 230 retro pixels within 60% (70% on a phone) - 90%. side_panel_help_lines: the help bar's lines.
 
 #include <cmath>
 #include <cstdio>
@@ -7,9 +7,9 @@
 
 static int g_failures = 0;
 
-static void check(float screen_width, float screen_height, float expected, const char* what)
+static void check(float screen_width, float screen_height, float expected, const char* what, bool phone = false)
 {
-    float got = side_panel_width(screen_width, screen_height);
+    float got = side_panel_width(screen_width, screen_height, phone);
     if (std::fabs(got - expected) > 0.001f)
     {
         std::printf("FAILED: %s (%.0f x %.0f): %.1f, expected %.1f\n", what, static_cast<double>(screen_width),
@@ -85,7 +85,10 @@ int main()
     check(320.0f, 240.0f, 230.0f, "640 x 480 at 2x: 72%");
     check(216.0f, 384.0f, 194.0f, "upright: 90%");
     check(195.0f, 422.0f, 175.0f, "a phone upright: 90%");
-    check(422.0f, 195.0f, 253.0f, "a phone sideways: 60%");
+    check(422.0f, 195.0f, 253.0f, "a phone's size sideways, not the phone UI: 60%");
+    check(422.0f, 195.0f, 295.0f, "a phone sideways: 70%", true);
+    check(195.0f, 422.0f, 175.0f, "a phone upright: 90% still", true);
+    check(320.0f, 240.0f, 230.0f, "the phone UI where 230 is more than 70%: 230", true);
     check(640.0f, 360.0f, 384.0f, "a desktop: 60%");
     check(853.0f, 360.0f, 511.0f, "ultrawide: 60%");
     check(240.0f, 200.0f, 216.0f, "a small window: 90%");

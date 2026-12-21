@@ -29,7 +29,7 @@ constexpr uint32_t ITEM_LIP_SHADE = 0x48000000u;
 // ---------------------------------------------------------------------------
 // The width (no ImGui)
 
-float side_panel_width(float screen_width, float screen_height)
+float side_panel_width(float screen_width, float screen_height, bool phone)
 {
     if (screen_width <= 0.0f || screen_height <= 0.0f)
     {
@@ -39,7 +39,8 @@ float side_panel_width(float screen_width, float screen_height)
     if (screen_height <= screen_width)
     {
         share = SIDE_PANEL_WIDTH_WANTED / screen_width;
-        share = share < SIDE_PANEL_SHARE_MIN ? SIDE_PANEL_SHARE_MIN : share;
+        float least = phone ? SIDE_PANEL_SHARE_MIN_PHONE : SIDE_PANEL_SHARE_MIN;
+        share = share < least ? least : share;
         share = share > SIDE_PANEL_SHARE_MAX ? SIDE_PANEL_SHARE_MAX : share;
     }
     // (a hair more: 230 / 320 of 320 must be 230, not 229)
@@ -280,7 +281,7 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
     float screen_width = touch_ui_width(ui);
     float screen_height = touch_ui_height(ui);
     float eased = retro_ui_ease_out(now_ms, panel->opened_ms, TOUCH_SIDEBAR_SLIDE_MS);
-    frame->width = side_panel_width(screen_width, screen_height);
+    frame->width = side_panel_width(screen_width, screen_height, touch);
     frame->x = touch_sidebar_x(screen_width, frame->width, eased);
     frame->now_ms = now_ms;
     frame->help_height = help_bar_height(ui, frame->width);
