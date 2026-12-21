@@ -28,6 +28,10 @@ constexpr const char* PIXEL_FONT_UTF8_RESET = "\xE2\x86\xBA";   // U+21BA
 // The link (U+1F517) by its Private Use Area copy, U+E00B: ImGui's characters
 // are 16-bit, a literal U+1F517 would draw as the box (see PIXEL_FONT_LINK_BMP).
 constexpr const char* PIXEL_FONT_UTF8_LINK = "\xEE\x80\x8B";    // U+E00B
+// A file browser's rows (pixel_font.h): a folder, a file, an archive.
+constexpr const char* PIXEL_FONT_UTF8_FOLDER = "\xEE\x80\x8D";    // U+E00D
+constexpr const char* PIXEL_FONT_UTF8_FILE = "\xEE\x80\x8E";      // U+E00E
+constexpr const char* PIXEL_FONT_UTF8_ARCHIVE = "\xEE\x80\x8F";   // U+E00F
 
 // Adds the font to ImGui's atlas. Returns nullptr (and logs) on failure.
 ImFont* pixel_font_imgui_add();

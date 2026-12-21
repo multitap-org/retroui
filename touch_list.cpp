@@ -83,7 +83,9 @@ void touch_ui_drag_scroll(const TouchUi* ui, TouchDrag* drag, float x, float y, 
 
 void touch_ui_keep_focus_in_view(const TouchFocus* focus, float top, float height, float* scroll)
 {
-    if (!focus->has)
+    // Only when the focus has just come to the row: a list the wheel or a
+    // finger scrolled stays there, the focused row out of sight with it.
+    if (!focus->has || !focus->arrived)
     {
         return;
     }

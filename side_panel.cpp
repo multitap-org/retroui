@@ -652,6 +652,7 @@ bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame,
             panel->list_focused = item_id;
         }
         frame->focus.has = frame->input != SidePanelInput::mouse;   // the mouse scrolls freely
+        frame->focus.arrived = ImGui::GetCurrentContext()->NavJustMovedToId == item_id;
         frame->focus.y = y;
         frame->focus.height = height;
     }

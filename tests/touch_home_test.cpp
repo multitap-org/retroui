@@ -109,6 +109,9 @@ static void test_keep_focus()
     focus.y = 150.0f;   // under the list's bottom (140)
     focus.height = 34.0f;
     touch_ui_keep_focus_in_view(&focus, 40.0f, 100.0f, &scroll);
+    check_near(scroll, 30.0f, "focus: out of view but not just come, the list stays (the wheel moved it)");
+    focus.arrived = true;
+    touch_ui_keep_focus_in_view(&focus, 40.0f, 100.0f, &scroll);
     check_near(scroll, 30.0f + 150.0f + 34.0f + TOUCH_UI_GAP - 140.0f, "focus: below, scrolls it up into view");
     scroll = 30.0f;
     focus.y = 20.0f;   // above the top (40)
@@ -163,6 +166,7 @@ static bool imgui_start()
     io.IniFilename = nullptr;
     io.DisplaySize = ImVec2(SCREEN_WIDTH * SCALE, SCREEN_HEIGHT * SCALE);
     io.ConfigInputTrickleEventQueue = false;   // a frame's pos and button together
+    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;   // the keys move the focus (a list keeps it in view)
     io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
     ImGuiPlatformIO& platform = ImGui::GetPlatformIO();
     platform.DrawCallback_SetSamplerNearest = no_sampler;
@@ -294,6 +298,29 @@ static void test_list_taps()
     frame_end();
     list_frame(&list, 50.0f, LIST_Y + 10.0f, false);
     check_near(list.scroll, 18.0f + TOUCH_WHEEL_STEP, "list: the wheel scrolls it");
+
+    // A row the keys focused, then the wheel past it: the list stays where
+    // the wheel left it (it went back to the row, CHOOSE FOLDER 2026-12-21).
+    ImGui::GetIO().AddKeyEvent(ImGuiKey_DownArrow, true);
+    list_frame(&list, 50.0f, LIST_Y + 10.0f, false);
+    ImGui::GetIO().AddKeyEvent(ImGuiKey_DownArrow, false);
+    for (int32_t i = 0; i < 4; i++)
+    {
+        list_frame(&list, 50.0f, LIST_Y + 10.0f, false);
+    }
+    float focused_at = list.scroll;
+    for (int32_t i = 0; i < 6; i++)
+    {
+        frame_begin(50.0f, LIST_Y + 10.0f, false);
+        ImGui::GetIO().AddMouseWheelEvent(0.0f, -1.0f);
+        draw_list(&list);
+        frame_end();
+    }
+    for (int32_t i = 0; i < 4; i++)
+    {
+        list_frame(&list, 50.0f, LIST_Y + 10.0f, false);
+    }
+    check(list.scroll > focused_at + 4.0f * TOUCH_WHEEL_STEP, "list: the wheel scrolls past the focused row and stays");
 }
 
 // One selected row with RESUME, and a greyed one under it.

@@ -51,10 +51,11 @@ bool touch_drag_step(TouchDrag* drag, const TouchDragInput* input, float height,
 void touch_ui_drag_scroll(const TouchUi* ui, TouchDrag* drag, float x, float y, float width, float height,
                           float content_height, float* scroll);
 
-// The gamepad's focus kept in view in a list whose visible part starts at
-// `top`, `height` tall: the focused row was drawn this frame (`focus`, from
-// the rows' TouchUi); the scroll moves for the next frame, TOUCH_UI_GAP past
-// the row. Call before touch_ui_drag_scroll, which clamps the scroll.
+// The gamepad's focus brought into view in a list whose visible part starts
+// at `top`, `height` tall, on the frame it comes to a row (`focus`, from the
+// rows' TouchUi): the scroll moves for the next frame, TOUCH_UI_GAP past the
+// row. Scrolled by the wheel or a finger later, the list stays put, as
+// ImGui's own lists do. Call before touch_ui_drag_scroll, which clamps the scroll.
 void touch_ui_keep_focus_in_view(const TouchFocus* focus, float top, float height, float* scroll);
 
 // --- Rows -------------------------------------------------------------------

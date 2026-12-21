@@ -23,9 +23,10 @@ struct TouchFingers;
 // it has it), so a scrolled list can bring it into view. Reset each frame.
 struct TouchFocus
 {
-    bool  has    = false;
-    float y      = 0.0f;   // retro pixels
-    float height = 0.0f;
+    bool  has     = false;
+    bool  arrived = false;  // the focus came to it this frame (the keys, the gamepad, a list opening)
+    float y       = 0.0f;   // retro pixels
+    float height  = 0.0f;
 };
 
 struct RetroPad;

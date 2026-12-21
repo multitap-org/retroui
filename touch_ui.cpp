@@ -311,6 +311,7 @@ bool touch_ui_button(const TouchUi* ui, const char* id, float x, float y, float 
     if (ui->focus != nullptr && ImGui::IsItemFocused())
     {
         ui->focus->has = true;
+        ui->focus->arrived = ImGui::GetCurrentContext()->NavJustMovedToId == ImGui::GetItemID();
         ui->focus->y = y;
         ui->focus->height = height;
     }
@@ -432,6 +433,7 @@ void touch_ui_field(const TouchUi* ui, const char* id, float x, float y, float w
     if (ui->focus != nullptr && ImGui::IsItemFocused())
     {
         ui->focus->has = true;
+        ui->focus->arrived = ImGui::GetCurrentContext()->NavJustMovedToId == ImGui::GetItemID();
         ui->focus->y = y;
         ui->focus->height = height;
     }

@@ -52,6 +52,10 @@ constexpr uint32_t PIXEL_FONT_PS_TRIANGLE = 0x25B3;   // WHITE UP-POINTING TRIAN
 constexpr uint32_t PIXEL_FONT_SPINNER_FIRST  = 0xE000;
 constexpr uint32_t PIXEL_FONT_SPINNER_FRAMES = 11;
 constexpr uint32_t PIXEL_FONT_HOLD_RING      = 0xE00C;
+// A file browser's rows (Private Use Area): a folder, a file, an archive (a zip, a 7z).
+constexpr uint32_t PIXEL_FONT_FOLDER  = 0xE00D;
+constexpr uint32_t PIXEL_FONT_FILE    = 0xE00E;
+constexpr uint32_t PIXEL_FONT_ARCHIVE = 0xE00F;
 
 // The hold ring (U+E00C at rest, the spinner's frames while held) is a
 // capital's size (Andrés, 2026-12-17: "del tamaño de una mayúscula"): a 5 x 5
