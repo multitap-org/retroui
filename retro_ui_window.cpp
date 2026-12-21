@@ -56,10 +56,16 @@ void retro_ui_pop_theme()
 // square at the left for the back arrow (retro_ui_close_button draws it),
 // then the title, as piccoletto's pages.
 static bool g_modal_page = false;   // the page being drawn is a modal
+static bool g_panel_page = false;   // ... a panel's level (no header background: the panel's shows)
 
 void retro_ui_internal_modal_page(bool modal)
 {
     g_modal_page = modal;
+}
+
+void retro_ui_internal_panel_page(bool panel)
+{
+    g_panel_page = panel;
 }
 
 uint32_t retro_ui_internal_modal_dark()
@@ -99,7 +105,10 @@ static void draw_page_header(ImGuiWindow* window)
     ImRect title = window->TitleBarRect();
     ImDrawList* draw_list = window->DrawList;
     draw_list->PushClipRect(title.Min, title.Max, false);
-    draw_list->AddRectFilled(title.Min, title.Max, retro_ui_color_imgui(retro_ui_palette()->background));
+    if (!g_panel_page)
+    {
+        draw_list->AddRectFilled(title.Min, title.Max, retro_ui_color_imgui(retro_ui_palette()->background));
+    }
     float side = title.GetHeight();
     const char* end = ImGui::FindRenderedTextEnd(window->Name);
     ImVec2 text = ImGui::CalcTextSize(window->Name, end);
@@ -148,20 +157,33 @@ void retro_ui_begin_window(int32_t scale)
     retro_ui_internal_draw_bevel(ImGui::GetWindowPos(), ImGui::GetWindowSize(), static_cast<float>(scale), retro_ui_palette()->panel_light, retro_ui_palette()->panel_light, true);
 }
 
+static bool header_button(bool at_left, const char* id_name);
+
 bool retro_ui_close_button()
+{
+    // A page's way out is the back arrow at its header's left.
+    return header_button(retro_ui_page_mode() && !g_modal_page, "#retro_close");
+}
+
+bool retro_ui_internal_panel_close_button()
+{
+    return header_button(false, "#retro_close_all");
+}
+
+// A square button at an end of the title bar: ◀ at the left, × at the right.
+static bool header_button(bool at_left, const char* id_name)
 {
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     ImRect title = window->TitleBarRect();
     float side = title.GetHeight();
     ImRect box(ImVec2(title.Max.x - side, title.Min.y), title.Max);
-    // A page's way out is the back arrow at its header's left.
     const char* glyph = PIXEL_FONT_CLOSE;
-    if (retro_ui_page_mode() && !g_modal_page)
+    if (at_left)
     {
         box = ImRect(title.Min, ImVec2(title.Min.x + side, title.Max.y));
         glyph = PIXEL_FONT_UTF8_ARROW_LEFT;
     }
-    ImGuiID id = window->GetID("#retro_close");
+    ImGuiID id = window->GetID(id_name);
 
     // The title bar is outside the content's clip rect: open it up while we
     // add and draw the button there.

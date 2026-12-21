@@ -137,6 +137,13 @@ static void push_dark_title(uint32_t argb)
     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
 }
 
+static bool g_closed_all = false;
+
+bool retro_ui_window_closed_all()
+{
+    return g_closed_all;
+}
+
 bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* closed)
 {
     if (closed != nullptr)
@@ -219,8 +226,10 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     float header_padding = 0.0f;
     if (page)
     {
-        ImGui::SetNextWindowPos(ImVec2(window->page_left, window->page_top), ImGuiCond_Always);
+        // A page narrower than the screen hugs its right edge, like the side panel.
         float page_width = window->page_width > 0.0f ? window->page_width : io.DisplaySize.x - window->page_left;
+        float page_x = window->page_width > 0.0f ? io.DisplaySize.x - page_width : window->page_left;
+        ImGui::SetNextWindowPos(ImVec2(page_x, window->page_top), ImGuiCond_Always);
         ImGui::SetNextWindowSize(ImVec2(page_width, floor - window->page_top), ImGuiCond_Always);
         flags &= ~ImGuiWindowFlags_AlwaysAutoResize;
         flags |= ImGuiWindowFlags_NoMove | ImGuiWindowFlags_NoResize;
@@ -250,6 +259,9 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         ImGui::SetNextWindowFocus();
     }
     bool backdrop = strip || (page && !modal && window->page_backdrop);
+    bool panel = page && !modal && window->page_width > 0.0f;
+    retro_ui_internal_panel_page(panel);
+    g_closed_all = false;
     if (backdrop)
     {
         // Every widget's backdrop over the game (PORT MANAGER's, the QUICK MENU's): the game shows through.
@@ -277,6 +289,10 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         {
             *closed = true;
         }
+        if (panel && window->closable && retro_ui_internal_panel_close_button())
+        {
+            g_closed_all = true;
+        }
         if (window->focus_on_open && ImGui::IsWindowAppearing())
         {
             ImGui::SetWindowFocus();
@@ -284,6 +300,7 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         window_focus_begin();
     }
     retro_ui_internal_modal_page(false);
+    retro_ui_internal_panel_page(false);
     retro_ui_internal_set_label(nullptr);
     retro_ui_internal_help_begin(title, block, visible, window->no_help_bar);
     if (g_window_depth < WINDOW_DEPTH_MAX)
@@ -306,6 +323,74 @@ void retro_ui_window_end()
     ImGui::End();
 }
 
+// --- A strip of glyph tabs (the rail's, the side panel's) ----------------------
+
+constexpr int GLYPH_SIZE = 9;   // a glyph is 9 x 9 retro pixels
+
+void retro_ui_glyph_tab_back(float x, float y, float width, float height, float block, bool open)
+{
+    if (!open)
+    {
+        return;
+    }
+    const RetroUiPalette* palette = retro_ui_palette();
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    draw->AddRectFilled(ImVec2(x, y), ImVec2(x + width, y + height), retro_ui_color_imgui(palette->panel_face));
+    draw->AddRectFilled(ImVec2(x, y), ImVec2(x + 2.0f * block, y + height), retro_ui_color_imgui(palette->highlight));
+}
+
+void retro_ui_glyph_tab_glyph(float x, float y, float width, float height, float block, const char* const* glyph,
+                              bool open, bool enabled)
+{
+    if (glyph == nullptr)
+    {
+        return;
+    }
+    const RetroUiPalette* palette = retro_ui_palette();
+    uint32_t argb = !enabled ? palette->text_disabled : open ? palette->text_highlight : palette->text;
+    ImU32 color = retro_ui_color_imgui(argb);
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    float size = static_cast<float>(GLYPH_SIZE) * block;
+    float left = x + std::floor((width - size) * 0.5f / block) * block;
+    float up = y + std::floor((height - size) * 0.5f / block) * block;
+    for (int row = 0; row < GLYPH_SIZE; row++)
+    {
+        for (int column = 0; column < GLYPH_SIZE; column++)
+        {
+            if (glyph[row][column] == '#')
+            {
+                ImVec2 at(left + static_cast<float>(column) * block, up + static_cast<float>(row) * block);
+                draw->AddRectFilled(at, ImVec2(at.x + block, at.y + block), color);
+            }
+        }
+    }
+}
+
+float retro_ui_strip_foot_height(float tab_height, int count)
+{
+    if (count <= 0)
+    {
+        return 0.0f;
+    }
+    return RETRO_UI_STRIP_FOOT_LINE + RETRO_UI_STRIP_FOOT_PAD +
+           static_cast<float>(count) * (tab_height + RETRO_UI_STRIP_TAB_GAP);
+}
+
+void retro_ui_strip_foot_line(float x, float y, float width, float block)
+{
+    ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(x, y), ImVec2(x + width, y + RETRO_UI_STRIP_FOOT_LINE * block),
+                                              retro_ui_color_imgui(retro_ui_palette()->panel_dark));
+}
+
+void retro_ui_strip_divider(float x, float y, float width, float block)
+{
+    // Inset like the mockup's: a line between the groups, not a border.
+    float inset = 4.0f * block;
+    ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(x + inset, y),
+                                              ImVec2(x + width - inset, y + RETRO_UI_STRIP_DIVIDER * block),
+                                              retro_ui_color_imgui(retro_ui_palette()->panel_light));
+}
+
 static float g_rail_indent = 0.0f;
 
 int retro_ui_rail_begin(const RetroUiRailTab* tabs, int count)
@@ -316,42 +401,46 @@ int retro_ui_rail_begin(const RetroUiRailTab* tabs, int count)
     block = block > 1.0f ? block : 1.0f;
     float width = RETRO_UI_RAIL_WIDTH * block;
     float tab = RETRO_UI_RAIL_TAB * block;
+    float gap = RETRO_UI_STRIP_TAB_GAP * block;
+    // Down to the help bar: the foot's tabs sit right above it.
+    float help = retro_ui_internal_help_current_height();
     ImVec2 top(window->Pos.x, window->Pos.y + window->TitleBarHeight);
-    ImVec2 bottom(window->Pos.x + width, window->Pos.y + window->Size.y);
+    ImVec2 bottom(window->Pos.x + width, window->Pos.y + window->Size.y - help);
     ImDrawList* draw = window->DrawList;
-    draw->PushClipRect(top, bottom, false);   // over the contents' clip: it never scrolls
-    draw->AddRectFilled(top, bottom, retro_ui_color_imgui(palette->field_face));
+    draw->PushClipRect(top, ImVec2(bottom.x, window->Pos.y + window->Size.y), false);   // over the contents' clip: it never scrolls
+    draw->AddRectFilled(top, ImVec2(bottom.x, window->Pos.y + window->Size.y), retro_ui_color_imgui(palette->field_face));
     bool here = ImGui::IsWindowHovered(ImGuiHoveredFlags_RootAndChildWindows);
-    int tapped = -1;
-    float y = top.y + 4.0f * block;
+    int feet = 0;
     for (int i = 0; i < count; i++)
     {
-        ImVec2 min(top.x, y);
-        ImVec2 max(top.x + width, y + tab);
-        if (tabs[i].open)
+        feet += tabs[i].foot ? 1 : 0;
+    }
+    float foot_top = bottom.y - retro_ui_strip_foot_height(RETRO_UI_RAIL_TAB, feet) * block;
+    if (feet > 0)
+    {
+        retro_ui_strip_foot_line(top.x, foot_top, width, block);
+    }
+    int tapped = -1;
+    float y = top.y + 4.0f * block;
+    float foot_y = foot_top + (RETRO_UI_STRIP_FOOT_LINE + RETRO_UI_STRIP_FOOT_PAD) * block;
+    for (int i = 0; i < count; i++)
+    {
+        float* at = tabs[i].foot ? &foot_y : &y;
+        if (tabs[i].divider && !tabs[i].foot)
         {
-            draw->AddRectFilled(min, max, retro_ui_color_imgui(palette->panel_face));
-            draw->AddRectFilled(min, ImVec2(min.x + 2.0f * block, max.y), retro_ui_color_imgui(palette->highlight));
+            retro_ui_strip_divider(top.x, y, width, block);
+            y += (RETRO_UI_STRIP_DIVIDER + RETRO_UI_STRIP_TAB_GAP) * block;
         }
-        if (here && ImGui::IsMouseHoveringRect(min, max, false) && ImGui::IsMouseClicked(ImGuiMouseButton_Left))
+        ImVec2 min(top.x, *at);
+        ImVec2 max(top.x + width, *at + tab);
+        retro_ui_glyph_tab_back(min.x, min.y, width, tab, block, tabs[i].open);
+        if (here && tabs[i].enabled && ImGui::IsMouseHoveringRect(min, max, false) &&
+            ImGui::IsMouseClicked(ImGuiMouseButton_Left))
         {
             tapped = i;
         }
-        ImU32 color = retro_ui_color_imgui(tabs[i].open ? palette->text_highlight : palette->text);
-        float left = min.x + std::floor((width - 9.0f * block) * 0.5f);
-        float up = min.y + std::floor((tab - 9.0f * block) * 0.5f);
-        for (int row = 0; row < 9 && tabs[i].glyph != nullptr; row++)
-        {
-            for (int column = 0; column < 9; column++)
-            {
-                if (tabs[i].glyph[row][column] == '#')
-                {
-                    ImVec2 at(left + static_cast<float>(column) * block, up + static_cast<float>(row) * block);
-                    draw->AddRectFilled(at, ImVec2(at.x + block, at.y + block), color);
-                }
-            }
-        }
-        y += tab + 2.0f * block;
+        retro_ui_glyph_tab_glyph(min.x, min.y, width, tab, block, tabs[i].glyph, tabs[i].open, tabs[i].enabled);
+        *at += tab + gap;
     }
     draw->PopClipRect();
     g_rail_indent = width;
@@ -496,11 +585,23 @@ void retro_ui_end_tab()
 // retro_ui_end_scroll_area needs to know whether its begin showed the contents.
 constexpr int32_t SCROLL_AREA_DEPTH_MAX = 8;
 static bool g_scroll_area_visible[SCROLL_AREA_DEPTH_MAX] = {};
+static bool g_scroll_area_drags[SCROLL_AREA_DEPTH_MAX] = {};   // a finger (or on a page, the mouse) drags it
+static void follow_finger();
+static void drag_scroll_area();
+static bool g_finger_area = false;
 static int32_t g_scroll_area_depth = 0;
 
 // Both push the child's background color (ARGB; 0: none); retro_ui_end_scroll_area pops it.
-static bool begin_scroll_area(const char* id, float width, float height, uint32_t background)
+// On a page (a phone, a console, a TV) no scroll area has a bar: as on any
+// phone, a finger or the mouse drags it (Andrés, 2026-12-20).
+static bool begin_scroll_area(const char* id, float width, float height, uint32_t background, bool finger)
 {
+    bool drags = finger || retro_ui_page_mode();
+    if (drags)
+    {
+        follow_finger();
+        g_finger_area = true;
+    }
     ImGui::PushStyleColor(ImGuiCol_ChildBg, retro_ui_color_vec4(background));
     bool waiting = focus_waiting();
     // NavFlattened, the one rule for the d-pad and the arrows: a scroll area is
@@ -509,7 +610,8 @@ static bool begin_scroll_area(const char* id, float width, float height, uint32_
     // tabs), down from there comes back in, and the same past its last row.
     // Without it ImGui keeps the focus on its side of the edge: SETTINGS on the
     // X1 went down into a page and never back up.
-    bool visible = ImGui::BeginChild(id, ImVec2(width, height), ImGuiChildFlags_NavFlattened);
+    bool visible = ImGui::BeginChild(id, ImVec2(width, height), ImGuiChildFlags_NavFlattened,
+                                     retro_ui_page_mode() ? ImGuiWindowFlags_NoScrollbar : 0);
     if (waiting && visible)
     {
         ask_focus();
@@ -522,6 +624,7 @@ static bool begin_scroll_area(const char* id, float width, float height, uint32_
     if (g_scroll_area_depth < SCROLL_AREA_DEPTH_MAX)
     {
         g_scroll_area_visible[g_scroll_area_depth] = visible;
+        g_scroll_area_drags[g_scroll_area_depth] = drags;
     }
     g_scroll_area_depth++;
     return visible;
@@ -529,18 +632,17 @@ static bool begin_scroll_area(const char* id, float width, float height, uint32_
 
 bool retro_ui_begin_scroll_area(const char* id, float width, float height)
 {
-    return begin_scroll_area(id, width, height, 0x00000000u);
+    return begin_scroll_area(id, width, height, 0x00000000u, false);
 }
 
 bool retro_ui_begin_scroll_field(const char* id, float width, float height)
 {
-    return begin_scroll_area(id, width, height, retro_ui_palette()->field_face);
+    return begin_scroll_area(id, width, height, retro_ui_palette()->field_face, false);
 }
 
 // --- A finger's drag (retro_ui_begin_finger_area) ---
 
 constexpr float FINGER_START = 3.0f;   // retro pixels it goes before it's a drag
-static bool      g_finger_area = false;
 static TouchDrag g_finger_drag;
 static bool      g_finger_sideways = false;   // it went sideways first: it's a slider's
 static bool      g_finger_up_down = false;    // ... up or down: it scrolls
@@ -566,7 +668,12 @@ static void follow_finger()
 
 bool retro_ui_internal_finger_waits()
 {
-    if (ImGui::GetIO().MouseSource != ImGuiMouseSource_TouchScreen)
+    // On a page the mouse drags a list as a finger does, so it waits too, but
+    // only while its button is down: an arrow or the d-pad never waits.
+    const ImGuiIO& io = ImGui::GetIO();
+    bool finger = io.MouseSource == ImGuiMouseSource_TouchScreen;
+    bool mouse_drag = retro_ui_page_mode() && io.MouseDown[0];
+    if (!finger && !mouse_drag)
     {
         return false;
     }
@@ -590,9 +697,7 @@ static void take_area_focus()
 
 bool retro_ui_begin_finger_area(const char* id, float width, float height)
 {
-    follow_finger();
-    g_finger_area = true;
-    bool visible = begin_scroll_area(id, width, height, 0x00000000u);
+    bool visible = begin_scroll_area(id, width, height, 0x00000000u, true);
     if (visible && g_finger_takes_focus)
     {
         take_area_focus();
@@ -602,30 +707,35 @@ bool retro_ui_begin_finger_area(const char* id, float width, float height)
 
 void retro_ui_end_finger_area()
 {
-    const ImGuiIO& io = ImGui::GetIO();
-    if (io.MouseSource == ImGuiMouseSource_TouchScreen)
-    {
-        ImVec2 at = ImGui::GetWindowPos();
-        ImVec2 size = ImGui::GetWindowSize();
-        TouchDragInput input;
-        input.pressed = ImGui::IsMouseClicked(0);
-        input.down = io.MouseDown[0] && !g_finger_sideways;
-        input.inside = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) &&
-                       ImGui::IsMouseHoveringRect(at, ImVec2(at.x + size.x, at.y + size.y), false);
-        input.delta_y = g_finger_up_down ? io.MouseDelta.y : 0.0f;
-        float scroll = ImGui::GetScrollY();
-        float before = scroll;
-        if (touch_drag_step(&g_finger_drag, &input, size.y, size.y + ImGui::GetScrollMaxY(), &scroll))
-        {
-            ImGui::ClearActiveID();   // what was pressed lets go
-        }
-        if (scroll != before)
-        {
-            ImGui::SetScrollY(scroll);
-        }
-    }
-    g_finger_area = false;
     retro_ui_end_scroll_area();
+}
+
+// A drag in the scroll area being ended: its scroll follows the finger.
+static void drag_scroll_area()
+{
+    const ImGuiIO& io = ImGui::GetIO();
+    if (io.MouseSource != ImGuiMouseSource_TouchScreen && !retro_ui_page_mode())
+    {
+        return;
+    }
+    ImVec2 at = ImGui::GetWindowPos();
+    ImVec2 size = ImGui::GetWindowSize();
+    TouchDragInput input;
+    input.pressed = ImGui::IsMouseClicked(0);
+    input.down = io.MouseDown[0] && !g_finger_sideways;
+    input.inside = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) &&
+                   ImGui::IsMouseHoveringRect(at, ImVec2(at.x + size.x, at.y + size.y), false);
+    input.delta_y = g_finger_up_down ? io.MouseDelta.y : 0.0f;
+    float scroll = ImGui::GetScrollY();
+    float before = scroll;
+    if (touch_drag_step(&g_finger_drag, &input, size.y, size.y + ImGui::GetScrollMaxY(), &scroll))
+    {
+        ImGui::ClearActiveID();   // what was pressed lets go
+    }
+    if (scroll != before)
+    {
+        ImGui::SetScrollY(scroll);
+    }
 }
 
 // A row: the same drag, sideways (follow_finger's "sideways" is its scroll here).
@@ -646,7 +756,7 @@ bool retro_ui_begin_finger_row(const char* id, float width, float height)
 void retro_ui_end_finger_row()
 {
     const ImGuiIO& io = ImGui::GetIO();
-    if (io.MouseSource == ImGuiMouseSource_TouchScreen)
+    if (io.MouseSource == ImGuiMouseSource_TouchScreen || retro_ui_page_mode())
     {
         ImVec2 at = ImGui::GetWindowPos();
         ImVec2 size = ImGui::GetWindowSize();
@@ -676,8 +786,13 @@ void retro_ui_end_finger_row()
 void retro_ui_end_scroll_area()
 {
     g_scroll_area_depth--;
-    if (g_scroll_area_depth >= 0 && g_scroll_area_depth < SCROLL_AREA_DEPTH_MAX &&
-        g_scroll_area_visible[g_scroll_area_depth])
+    bool tracked = g_scroll_area_depth >= 0 && g_scroll_area_depth < SCROLL_AREA_DEPTH_MAX;
+    if (tracked && g_scroll_area_drags[g_scroll_area_depth])
+    {
+        drag_scroll_area();
+        g_finger_area = false;
+    }
+    if (tracked && g_scroll_area_visible[g_scroll_area_depth])
     {
         ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear, nullptr);
     }

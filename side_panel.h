@@ -150,7 +150,9 @@ struct SidePanelFrame
     bool  more_below = false;
     float clip_top = 0.0f;       // the column being drawn
     float clip_bottom = 0.0f;
-    bool  in_strip = false;      // between strip_begin and strip_end
+    bool  in_strip = false;      // between strip_begin and strip_end (and the foot's begin and end)
+    float strip_foot = 0.0f;     // set by the caller before strip_begin: the room kept at the strip's
+                                 // bottom for its foot (side_panel_strip_foot_height), 0: none
     bool  item_active = false;   // the last item drawn: pressed now, has the focus
     bool  item_focused = false;
     bool  held = false;          // the last item drawn was held its hold_ms (this frame only)
@@ -194,6 +196,15 @@ void side_panel_list_end(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fr
 float side_panel_strip_begin(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, float top, float width);
 void side_panel_strip_end(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, float width, float bottom);
 
+// The strip's foot (a phone's one panel, Andrés 2026-12-20: MAIN MENU,
+// SETTINGS and TOOLS, always there): `count` tabs at the strip's bottom,
+// after a line, which never scroll. Its height, to set SidePanelFrame::strip_foot:
+float side_panel_strip_foot_height(float tab_height, int32_t count);
+// After strip_end: draws the line and returns the y of its first tab. End with
+// side_panel_strip_foot_end().
+float side_panel_strip_foot_begin(const TouchUi* ui, SidePanelFrame* frame, float width);
+void side_panel_strip_foot_end(SidePanelFrame* frame);
+
 struct SidePanelItem
 {
     const char* label = "";
@@ -223,6 +234,12 @@ struct SidePanelItem
 // tap; never while greyed).
 bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, const char* id, float x, float y,
                      float width, float height, const SidePanelItem* item);
+
+// A tab of the strip (or of its foot): a glyph (9 rows of 9, '#' lit), drawn
+// as a page's rail draws its tabs (retro_ui_glyph_tab_*), the open one lit.
+// `item`: its name and help (its label stays empty). True when it acts.
+bool side_panel_glyph_tab(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, const char* id, float x, float y,
+                          float width, float height, const char* const* glyph, const SidePanelItem* item);
 
 // A slider: its name and value, a bar under them. With the focus, LEFT and
 // RIGHT move it a step (*steps -1 / +1); the mouse or a finger drags the bar

@@ -59,6 +59,10 @@ void retro_ui_internal_label_with_id(char* out, size_t out_size, const char* lab
 
 // retro_ui_window.cpp: A page's modal
 void retro_ui_internal_modal_page(bool modal);   // the page being begun is one (its header, its X)
+// The page being begun is a panel's level (RetroUiWindow::page_width): the
+// QUICK MENU's header, ◀ at the left and × at the right.
+void retro_ui_internal_panel_page(bool panel);
+bool retro_ui_internal_panel_close_button();   // its ×: true when tapped
 uint32_t retro_ui_internal_modal_dark();         // its screen's color, ARGB
 void retro_ui_internal_modal_header_plain();
 bool retro_ui_internal_finger_waits();           // in a finger area: the finger hasn't gone sideways

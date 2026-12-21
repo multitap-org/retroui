@@ -241,6 +241,7 @@ constexpr float CARD_LINE_GAP = 1.0f;   // between its segments
 static ImDrawListSplitter g_card_splitter;   // the card goes under the row, drawn once its height is known
 static bool   g_card = false;                // the row being drawn is a card
 static ImVec2 g_card_top;
+static float  g_card_inset = 0.0f;           // taken off the right of the window's work area
 
 static bool row_is_card()
 {
@@ -255,8 +256,15 @@ static float card_block()
 
 static void card_begin()
 {
+    // The contents sit inside the card, pad from each side: drawn outside
+    // them, a card in a scrolling child (the strip windows) loses its sides.
     float pad = CARD_PAD * card_block();
     ImGui::Dummy(ImVec2(0.0f, pad - ImGui::GetStyle().ItemSpacing.y > 0.0f ? pad - ImGui::GetStyle().ItemSpacing.y : 0.0f));
+    ImGui::Indent(pad);
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    window->WorkRect.Max.x -= pad;
+    window->ContentRegionRect.Max.x -= pad;
+    g_card_inset = pad;
     g_card_top = ImGui::GetCursorScreenPos();
     g_card_splitter.Split(ImGui::GetWindowDrawList(), 2);
     g_card_splitter.SetCurrentChannel(ImGui::GetWindowDrawList(), 1);
@@ -277,16 +285,22 @@ static void card_end(const RetroUiRow* row)
     float pad = CARD_PAD * block;
     float line = CARD_LINE * block;
     float bottom = ImGui::GetCursorScreenPos().y - ImGui::GetStyle().ItemSpacing.y + pad;
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    window->WorkRect.Max.x += g_card_inset;
+    window->ContentRegionRect.Max.x += g_card_inset;
+    ImGui::Unindent(g_card_inset);
+    g_card_inset = 0.0f;
     float left = g_card_top.x - pad;
-    float right = ImGui::GetWindowPos().x + ImGui::GetWindowContentRegionMax().x + pad;
+    float right = window->ContentRegionRect.Max.x;
     draw->AddRectFilled(ImVec2(left, g_card_top.y - pad), ImVec2(right, bottom), retro_ui_color_imgui(palette->button_idle));
-    // The layers' line: a segment each; a row without layers has a plain lip.
+    // The layers' line: a segment each, white where no layer holds a value,
+    // the same on every card (Andrés, 2026-12-20: one look with PARAMETERS).
     bool layers = row->marker_boxes || row->marker != nullptr;
     float gap = CARD_LINE_GAP * block;
     float segment = std::floor((right - left - 2.0f * gap) / 3.0f);
     for (int i = 0; i < 3; i++)
     {
-        uint32_t color = 0x48000000u;   // the lip's shade (side_panel's ITEM_LIP_SHADE)
+        uint32_t color = palette->text;
         if (layers)
         {
             const char* letter = row->marker_boxes ? row->box_letter[i] : (i == 0 ? row->marker : nullptr);
@@ -295,10 +309,6 @@ static void card_end(const RetroUiRow* row)
         }
         float x = left + static_cast<float>(i) * (segment + gap);
         float end = i == 2 ? right : x + segment;
-        if (!layers)
-        {
-            x = i == 0 ? left : x - gap;   // one line, edge to edge
-        }
         draw->AddRectFilled(ImVec2(x, bottom), ImVec2(end, bottom + line), retro_ui_color_imgui(color));
     }
     g_card_splitter.Merge(draw);

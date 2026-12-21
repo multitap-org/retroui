@@ -11,6 +11,7 @@
 
 #include "pixel_font_imgui.h"   // PIXEL_FONT_UTF8_ARROW_RIGHT, pixel_font_imgui_hold_ring
 #include "retro_ui.h"           // retro_ui_tooltip, retro_ui_ease_out
+#include "retro_ui_controls.h"  // retro_ui_glyph_tab_*, the strip's look shared with a page's rail
 
 constexpr float HELP_PAD  = 4.0f;   // inside the help bar
 constexpr float HELP_LETTERS = 110.0f;   // the longest help with its name, and what wrapping loses
@@ -371,9 +372,10 @@ float side_panel_strip_begin(const TouchUi* ui, SidePanel* panel, SidePanelFrame
     frame->in_strip = true;
     frame->focus = TouchFocus{};
     frame->clip_top = top;
-    frame->clip_bottom = frame->list_bottom;
+    frame->clip_bottom = frame->list_bottom - frame->strip_foot;
+    // The strip's background down to the help bar, its foot included.
     touch_ui_rect(ui, frame->x + 1.0f, top, width - 1.0f, frame->list_bottom - top, ui->palette.field_face);
-    touch_ui_push_clip(ui, frame->x + 1.0f, top, width - 1.0f, frame->list_bottom - top);
+    touch_ui_push_clip(ui, frame->x + 1.0f, top, width - 1.0f, frame->clip_bottom - top);
     return top - panel->strip_scroll;
 }
 
@@ -401,6 +403,47 @@ void side_panel_strip_end(const TouchUi* ui, SidePanel* panel, SidePanelFrame* f
     }
     touch_ui_pop_clip();
     frame->in_strip = false;
+}
+
+float side_panel_strip_foot_height(float tab_height, int32_t count)
+{
+    return retro_ui_strip_foot_height(tab_height, count);
+}
+
+float side_panel_strip_foot_begin(const TouchUi* ui, SidePanelFrame* frame, float width)
+{
+    float block = static_cast<float>(ui->scale);
+    float top = frame->list_bottom - frame->strip_foot;
+    frame->in_strip = true;
+    frame->focus = TouchFocus{};   // (it never scrolls: nothing to keep in view)
+    frame->clip_top = top;
+    frame->clip_bottom = frame->list_bottom;
+    retro_ui_strip_foot_line(std::floor((frame->x + 1.0f) * block), std::floor(top * block), std::floor((width - 1.0f) * block),
+                             block);
+    return top + RETRO_UI_STRIP_FOOT_LINE + RETRO_UI_STRIP_FOOT_PAD;
+}
+
+void side_panel_strip_foot_end(SidePanelFrame* frame)
+{
+    frame->in_strip = false;
+}
+
+bool side_panel_glyph_tab(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, const char* id, float x, float y,
+                          float width, float height, const char* const* glyph, const SidePanelItem* item)
+{
+    float block = static_cast<float>(ui->scale);
+    float left = std::floor(x * block);
+    float top = std::floor(y * block);
+    float wide = std::floor(width * block);
+    float tall = std::floor(height * block);
+    retro_ui_glyph_tab_back(left, top, wide, tall, block, item->open_tab);
+    SidePanelItem tab = *item;
+    tab.label = "";
+    tab.style = TouchButton::plain;   // no face: the strip is the background
+    tab.first_tap_acts = true;        // a tab does nothing to the game
+    bool acts = side_panel_item(ui, panel, frame, id, x, y, width, height, &tab);
+    retro_ui_glyph_tab_glyph(left, top, wide, tall, block, glyph, item->open_tab, item->enabled);
+    return acts;
 }
 
 // The item's face, lip, label, detail and marks (touch_ui_button's look).
