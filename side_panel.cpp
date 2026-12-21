@@ -289,7 +289,8 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
     float guide = retro_ui_guide_height() > 0.0f ? retro_ui_guide_height() : SIDE_PANEL_GUIDE;
     frame->guide_height = touch && !panel->touch_guide ? 0.0f : guide;
     frame->help_over = frame->input == SidePanelInput::touch && screen_width > screen_height;
-    frame->list_bottom = screen_height - frame->guide_height - (frame->help_over ? 0.0f : frame->help_height);
+    frame->strip_bottom = screen_height - frame->guide_height;
+    frame->list_bottom = frame->strip_bottom - (frame->help_over ? 0.0f : frame->help_height);
     if (!frame->help_over)
     {
         panel->bar_up = false;
@@ -384,11 +385,15 @@ float side_panel_strip_begin(const TouchUi* ui, SidePanel* panel, SidePanelFrame
 {
     frame->in_strip = true;
     frame->strip_width = width;
+    // The help bar is in the list's column, right of the strip (Andrés,
+    // 2026-12-21): its lines for that width, the list above it.
+    frame->help_height = help_bar_height(ui, frame->width - width + 1.0f);
+    frame->list_bottom = frame->strip_bottom - (frame->help_over ? 0.0f : frame->help_height);
     frame->focus = TouchFocus{};
     frame->clip_top = top;
-    frame->clip_bottom = frame->list_bottom - frame->strip_foot;
-    // The strip's background down to the help bar, its foot included.
-    touch_ui_rect(ui, frame->x + 1.0f, top, width - 1.0f, frame->list_bottom - top, ui->palette.field_face);
+    frame->clip_bottom = frame->strip_bottom - frame->strip_foot;
+    // The strip's background down to the button guide, its foot included.
+    touch_ui_rect(ui, frame->x + 1.0f, top, width - 1.0f, frame->strip_bottom - top, ui->palette.field_face);
     touch_ui_push_clip(ui, frame->x + 1.0f, top, width - 1.0f, frame->clip_bottom - top);
     return top - panel->strip_scroll;
 }
@@ -427,11 +432,11 @@ float side_panel_strip_foot_height(float tab_height, int32_t count)
 float side_panel_strip_foot_begin(const TouchUi* ui, SidePanelFrame* frame, float width)
 {
     float block = static_cast<float>(ui->scale);
-    float top = frame->list_bottom - frame->strip_foot;
+    float top = frame->strip_bottom - frame->strip_foot;
     frame->in_strip = true;
     frame->focus = TouchFocus{};   // (it never scrolls: nothing to keep in view)
     frame->clip_top = top;
-    frame->clip_bottom = frame->list_bottom;
+    frame->clip_bottom = frame->strip_bottom;
     retro_ui_strip_foot_line(std::floor((frame->x + 1.0f) * block), std::floor(top * block), std::floor((width - 1.0f) * block),
                              block);
     return top + RETRO_UI_STRIP_FOOT_LINE + RETRO_UI_STRIP_FOOT_PAD;
@@ -835,17 +840,19 @@ void side_panel_help_bar(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fr
         panel->picked = 0;   // the picked item isn't on this page any more
     }
     const RetroUiPalette* palette = &ui->palette;
-    float x = frame->x + 1.0f;   // right of the border, to the panel's right edge
-    float width = frame->width - 1.0f;
+    // The button guide's row (B6) under the strip and the list, edge to edge.
+    if (frame->guide_height > 0.0f)
+    {
+        touch_ui_rect(ui, frame->x + 1.0f, frame->strip_bottom, frame->width - 1.0f, frame->guide_height, palette->panel_dark);
+    }
+    // The bar: the list's column, right of the strip (or of the border).
+    float x = frame->x + (frame->strip_width > 1.0f ? frame->strip_width : 1.0f);
+    float width = frame->x + frame->width - x;
     float y = frame->list_bottom;
     float height = frame->help_height;
     panel->bar_up = false;
     if (frame->help_over)
     {
-        if (frame->guide_height > 0.0f)
-        {
-            touch_ui_rect(ui, x, frame->list_bottom, width, frame->guide_height, palette->panel_dark);
-        }
         if (frame->help_name == nullptr)
         {
             panel->move_to = 0;
@@ -875,10 +882,6 @@ void side_panel_help_bar(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fr
     }
     touch_ui_rect(ui, x, y, width, height, palette->field_face);
     touch_ui_rect(ui, x, y, width, 1.0f, palette->panel_dark);
-    if (!frame->help_over)
-    {
-        touch_ui_rect(ui, x, y + height, width, frame->guide_height, palette->panel_dark);   // the button guide's row (B6)
-    }
     panel->move_to = 0;   // its item isn't drawn any more
     if (frame->help_name == nullptr)
     {

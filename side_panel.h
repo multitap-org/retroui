@@ -144,6 +144,8 @@ struct SidePanelFrame
     float width = 0.0f;
     float list_top = 0.0f;       // the list's visible part
     float list_bottom = 0.0f;    // (above the help bar)
+    float strip_bottom = 0.0f;   // the strip's: down to the button guide, the help bar
+                                 // being in the list's column (Andrés, 2026-12-21)
     float help_height = 0.0f;    // the help bar's space, kept always
     float guide_height = 0.0f;   // the button guide's row under it (0 on touch)
     uint64_t now_ms = 0;
