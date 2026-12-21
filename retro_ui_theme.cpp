@@ -10,7 +10,8 @@
 #include "settings_file.h"
 
 static const char* const THEME_KEYS[] = {"blue", "purple", "zsnes", "black", "gray8", "red8", "gray16a", "gray16b", "xenon_white", "acid_black",
-                                           "dolphin_white", "dolphin_black", "gray32", "monolith_black"};
+                                           "dolphin_white", "dolphin_black", "gray32", "monolith_black",
+                                           "black_hd", "spice"};
 constexpr uint32_t THEME_KEY_COUNT = static_cast<uint32_t>(sizeof(THEME_KEYS) / sizeof(THEME_KEYS[0]));
 static_assert(THEME_KEY_COUNT == static_cast<uint32_t>(RetroUiTheme::count), "a key for every theme");
 

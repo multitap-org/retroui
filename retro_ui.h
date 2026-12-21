@@ -23,7 +23,7 @@ struct ImVec4;
 
 // The colors of the whole UI (0xAARRGGBB; alpha is always FF). Themes are
 // palettes (decided by Andrés, 2026-11-14, renamed 2026-11-19): BLUE (navy, the
-// default), ATOMIC PURPLE (the indigo GameCube controller), ZSNES (a blue
+// default), INDIGO (the indigo GameCube controller), ZSNES (a blue
 // gradient bar with grey boxes behind the menu titles) and BLACK (flat, the
 // dropdowns the same color as the bar), and the console themes 8-BIT GRAY,
 // 8-BIT RED, 16-BIT GRAY A and 16-BIT GRAY B (the hardware's plastic and
@@ -152,6 +152,8 @@ enum class RetroUiTheme
     dolphin_black,
     gray32,
     monolith_black,
+    black_hd,
+    spice,
     count,
 };
 

@@ -49,9 +49,9 @@ static void check_reads(const char* theme, uint32_t text, uint32_t surface, floa
 
 int main()
 {
-    const char* names[] = {"BLUE",        "ATOMIC PURPLE", "ZSNES",         "BLACK",         "8-BIT GRAY",
+    const char* names[] = {"BLUE",        "INDIGO", "ZSNES",         "BLACK",         "8-BIT GRAY",
                            "8-BIT RED",   "16-BIT GRAY A", "16-BIT GRAY B", "XENON WHITE",   "ACID BLACK",
-                           "DOLPHIN WHITE", "DOLPHIN BLACK", "32-BIT GRAY", "MONOLITH BLACK"};
+                           "DOLPHIN WHITE", "DOLPHIN BLACK", "32-BIT GRAY", "MONOLITH BLACK", "BLACK (HD)", "SPICE"};
     static_assert(sizeof(names) / sizeof(names[0]) == static_cast<size_t>(RetroUiTheme::count), "a name for every theme");
     for (int32_t i = 0; i < static_cast<int32_t>(RetroUiTheme::count); i++)
     {
@@ -92,7 +92,8 @@ int main()
         // rounded corners stay the two DOLPHIN themes' alone.
         bool dolphin = i == static_cast<int32_t>(RetroUiTheme::dolphin_white) || i == static_cast<int32_t>(RetroUiTheme::dolphin_black);
         bool modern = dolphin || i == static_cast<int32_t>(RetroUiTheme::purple) || i == static_cast<int32_t>(RetroUiTheme::xenon_white) ||
-                      i == static_cast<int32_t>(RetroUiTheme::acid_black) || i == static_cast<int32_t>(RetroUiTheme::monolith_black);
+                      i == static_cast<int32_t>(RetroUiTheme::acid_black) || i == static_cast<int32_t>(RetroUiTheme::monolith_black) ||
+                      i == static_cast<int32_t>(RetroUiTheme::black_hd) || i == static_cast<int32_t>(RetroUiTheme::spice);
         if (dolphin != (p->corner_radius > 0u) || modern != p->hd_font)
         {
             std::printf("FAILED: %s: corner_radius %u, hd_font %d: the HD font is the post-32-bit themes', the corners DOLPHIN's\n",
