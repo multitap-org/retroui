@@ -106,9 +106,12 @@ static float window_pixels(const TouchUi* ui, float retro)
     return std::floor(retro * static_cast<float>(ui->scale) + 0.5f);
 }
 
+// A quarter of a window pixel more, so touch_ui's floor (retro * scale)
+// lands back on `window`: without it, 823 / 7 * 7 comes out as 822.99...,
+// one pixel to the left (Andrés, 2026-12-22: the A was left of center).
 static float retro_pixels(const TouchUi* ui, float window)
 {
-    return window / static_cast<float>(ui->scale);
+    return (window + 0.25f) / static_cast<float>(ui->scale);
 }
 
 // The font's pixel (window pixels) at `size`: the cell is
