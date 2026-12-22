@@ -75,7 +75,8 @@ static const RetroUiPalette THEMES[] = {
     // indigo windows, the C-stick's yellow on headings and checks; on the pad
     // a green A, a red B, light grey X and Y, grey d-pad, stick and START,
     // lighter indigo shoulders. No drop shadows on windows. The cards (and
-    // the idle buttons) are the grey of the controller's front (Andrés, 2026-12-21).
+    // the idle buttons) are the GameCube's light grey, with dark text (Andrés,
+    // 2026-12-22: "no tan oscuro").
     {
         .background = 0xFF4B3E85u,
         .shadows = false,
@@ -113,7 +114,7 @@ static const RetroUiPalette THEMES[] = {
         .button_bottom = 0xFF5E50A0u,
         .cursor_edge = 0xFFB4A8F0u,
         .lit = 0xFFF5C518U, .lit_done = 0xFF8F80D0U,
-        .edge = 0xFFF5C518U, .button_idle = 0xFF5C5A68U, .button_idle_text = 0xFFFFFFFFU,
+        .edge = 0xFFF5C518U, .button_idle = 0xFFB4B2BEU, .button_idle_text = 0xFF262046U,
         .face_a = 0xFF00A050U, .face_b = 0xFFD02828U, .face_x = 0xFFC8C6D2U, .face_y = 0xFFC8C6D2U, .control = 0xFFB8B0E0U,
         .pad_background = 0xFF4B3E85U,
         .pad_dpad = 0xFF9A98A6U, .pad_dpad_held = 0xFFC8C6D2U, .pad_dpad_text = 0xFF262046U,
@@ -854,7 +855,7 @@ static const RetroUiPalette THEMES[] = {
     // SPICE: the same controller in its spice orange (Andrés,
     // 2026-12-21): INDIGO's shapes in burnt orange, dark enough for
     // white text; the C-stick's yellow, green A, red B, grey X, Y, d-pad; the
-    // cards grey, as INDIGO's, a warmer grey.
+    // cards light grey with dark text, as INDIGO's, a warmer grey.
     {
         .background = 0xFFA4480Eu,
         .shadows = false,
@@ -892,7 +893,7 @@ static const RetroUiPalette THEMES[] = {
         .button_bottom = 0xFFB8540Fu,
         .cursor_edge = 0xFFF8C090u,
         .lit = 0xFFF5C518U, .lit_done = 0xFFF09A50U,
-        .edge = 0xFFF5C518U, .button_idle = 0xFF5E5A58U, .button_idle_text = 0xFFFFFFFFU,
+        .edge = 0xFFF5C518U, .button_idle = 0xFFBAB4AEU, .button_idle_text = 0xFF4A1F05U,
         .face_a = 0xFF00A050U, .face_b = 0xFFD02828U, .face_x = 0xFFC8C6D2U, .face_y = 0xFFC8C6D2U, .control = 0xFFF0C8A8U,
         .pad_background = 0xFFA4480EU,
         .pad_dpad = 0xFF9A98A6U, .pad_dpad_held = 0xFFC8C6D2U, .pad_dpad_text = 0xFF4A1F05U,
@@ -1072,6 +1073,50 @@ void retro_ui_set_palette(const RetroUiPalette* palette)
 const RetroUiPalette* retro_ui_palette()
 {
     return &g_palette;
+}
+
+static uint32_t g_window_text = 0;
+static uint32_t g_window_text_disabled = 0;
+static bool g_card_text = false;
+
+// Each channel halfway from `a` to `b`, opaque.
+static uint32_t halfway(uint32_t a, uint32_t b)
+{
+    uint32_t mixed = 0xFF000000u;
+    for (uint32_t shift = 0; shift < 24; shift += 8)
+    {
+        uint32_t from = (a >> shift) & 0xFFu;
+        uint32_t to = (b >> shift) & 0xFFu;
+        mixed |= ((from + to) / 2u) << shift;
+    }
+    return mixed;
+}
+
+void retro_ui_internal_card_text_begin()
+{
+    if (g_card_text)
+    {
+        return;
+    }
+    g_card_text = true;
+    g_window_text = g_palette.text;
+    g_window_text_disabled = g_palette.text_disabled;
+    g_palette.text = g_palette.button_idle_text;
+    g_palette.text_disabled = halfway(g_palette.button_idle_text, g_palette.button_idle);
+    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(g_palette.text));
+    ImGui::PushStyleColor(ImGuiCol_TextDisabled, retro_ui_color_vec4(g_palette.text_disabled));
+}
+
+void retro_ui_internal_card_text_end()
+{
+    if (!g_card_text)
+    {
+        return;
+    }
+    g_card_text = false;
+    g_palette.text = g_window_text;
+    g_palette.text_disabled = g_window_text_disabled;
+    ImGui::PopStyleColor(2);
 }
 
 static ImFont* g_hd_font = nullptr;

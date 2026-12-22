@@ -36,6 +36,15 @@ float retro_ui_internal_swatches(ImDrawList* draw_list, float x, float y, float 
 void retro_ui_internal_use_nearest_sampler();   // = retro_ui_internal_text_sampler on the window's draw list
 void retro_ui_internal_use_linear_sampler();
 
+// retro_ui_palette.cpp: Text on a card. A card's face is button_idle, so
+// what is written on it takes button_idle_text, and its greyed text the
+// color halfway between those two, for every theme (a light card, as
+// INDIGO's, would hide the window's light text). Between begin and end the
+// palette's text and text_disabled (and ImGui's) are those; end puts the
+// window's back.
+void retro_ui_internal_card_text_begin();
+void retro_ui_internal_card_text_end();
+
 // retro_ui_internal.cpp: Bevel and shadow
 void retro_ui_internal_draw_bevel(ImVec2 position, ImVec2 size, float block, uint32_t light, uint32_t dark, bool sides);
 void retro_ui_internal_draw_window_shadow(float block);

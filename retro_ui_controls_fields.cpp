@@ -334,6 +334,7 @@ static void card_begin()
     g_card_splitter.Split(ImGui::GetWindowDrawList(), 2);
     g_card_splitter.SetCurrentChannel(ImGui::GetWindowDrawList(), 1);
     g_card = true;
+    retro_ui_internal_card_text_begin();
 }
 
 // The bottom row of a card with layers: the three squares, then "↺ RESET" at
@@ -423,6 +424,7 @@ static bool card_end(const RetroUiRow* row)
     {
         pressed = card_bottom_row(row);
     }
+    retro_ui_internal_card_text_end();
     g_card = false;
     ImDrawList* draw = ImGui::GetWindowDrawList();
     g_card_splitter.SetCurrentChannel(draw, 0);
