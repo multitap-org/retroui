@@ -4,23 +4,12 @@
 // ports' board) go over it once retro_ui_raise_popups runs.
 
 #include <cstdint>
-#include <cstdio>
 
 #include "imgui.h"
 #include "imgui_internal.h"   // the window list
 #include "retro_ui.h"
 #include "retro_ui_controls.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAIL %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 static void no_callback(const ImDrawList* list, const ImDrawCmd* command)
 {
@@ -137,9 +126,5 @@ int main()
     run(false);
     run(true);   // a page: its modals over the whole screen
     ImGui::DestroyContext();
-    if (g_failures == 0)
-    {
-        std::printf("guide precedence: ok\n");
-    }
-    return g_failures == 0 ? 0 : 1;
+    return test_result("guide precedence");
 }

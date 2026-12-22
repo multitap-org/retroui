@@ -4,8 +4,7 @@
 #include <cstdio>
 
 #include "loading_view.h"
-
-static int g_failures = 0;
+#include "test_check.h"
 
 static void check(float progress, uint64_t now_ms, float width, float want_x, float want_lit, const char* what)
 {
@@ -16,7 +15,7 @@ static void check(float progress, uint64_t now_ms, float width, float want_x, fl
     {
         std::printf("FAILED: %s: x %.1f lit %.1f, expected x %.1f lit %.1f\n", what, static_cast<double>(x),
                     static_cast<double>(lit), static_cast<double>(want_x), static_cast<double>(want_lit));
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -33,10 +32,5 @@ int main()
     check(-1.0f, 900, 116.0f, 46.0f, 24.0f, "in the middle coming back");
     check(-1.0f, 1200, 116.0f, 0.0f, 24.0f, "back at the left");
     check(-1.0f, 0, 10.0f, 0.0f, 10.0f, "a bar narrower than the block");
-    if (g_failures != 0)
-    {
-        return 1;
-    }
-    std::printf("loading view: all checks passed\n");
-    return 0;
+    return test_result("loading view");
 }

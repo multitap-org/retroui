@@ -10,15 +10,14 @@
 #include <cstdio>
 
 #include "retro_ui.h"
-
-static int g_failures = 0;
+#include "test_check.h"
 
 static void check_apart(const char* theme, uint32_t element, uint32_t surface, const char* what)
 {
     if ((element & 0x00FFFFFFu) == (surface & 0x00FFFFFFu))
     {
         std::printf("FAILED: %s: %s are both %06X\n", theme, what, element & 0x00FFFFFFu);
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -43,7 +42,7 @@ static void check_reads(const char* theme, uint32_t text, uint32_t surface, floa
     {
         std::printf("FAILED: %s: %s: %06X on %06X is %.2f, less than %.1f\n", theme, what, text & 0x00FFFFFFu,
                     surface & 0x00FFFFFFu, static_cast<double>(ratio), static_cast<double>(least));
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -98,13 +97,8 @@ int main()
         {
             std::printf("FAILED: %s: corner_radius %u, hd_font %d: the HD font is the post-32-bit themes', the corners DOLPHIN's\n",
                         name, static_cast<unsigned>(p->corner_radius), p->hd_font ? 1 : 0);
-            g_failures++;
+            g_test_failures++;
         }
     }
-    if (g_failures == 0)
-    {
-        std::printf("theme contrast: all checks passed\n");
-        return 0;
-    }
-    return 1;
+    return test_result("theme contrast");
 }

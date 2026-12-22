@@ -3,22 +3,11 @@
 // single-lit call still lights one.
 
 #include <cstdint>
-#include <cstdio>
 
 #include "imgui.h"
 #include "pad_picture.h"
 #include "retro_ui.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAIL %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 
 // The parts (rectangles: 4 vertices each) drawn in `color` by `set` (nullptr: the single-lit call).
@@ -109,9 +98,5 @@ int main()
     check(mouse_parts_in(&idle, lit) == 0 && mouse_parts_in(&idle, done) == 0, "mouse: idle: nothing lit or done");
 
     ImGui::DestroyContext();
-    if (g_failures == 0)
-    {
-        std::printf("pad picture set: ok\n");
-    }
-    return g_failures == 0 ? 0 : 1;
+    return test_result("pad picture set");
 }

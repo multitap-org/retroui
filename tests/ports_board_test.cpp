@@ -7,23 +7,12 @@
 // LEFT / RIGHT go card to card there; the board's sheet makes room for it.
 
 #include <cstdint>
-#include <cstdio>
 
 #include "imgui.h"
 #include "imgui_internal.h"   // the window list
 #include "ports_view.h"
 #include "retro_ui.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAIL %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 static void no_callback(const ImDrawList* list, const ImDrawCmd* command)
 {
@@ -227,9 +216,5 @@ int main()
     io.DisplaySize = ImVec2(480.0f, 270.0f);
 
     ImGui::DestroyContext();
-    if (g_failures == 0)
-    {
-        std::printf("ports board: ok\n");
-    }
-    return g_failures == 0 ? 0 : 1;
+    return test_result("ports board");
 }

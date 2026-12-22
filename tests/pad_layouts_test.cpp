@@ -5,17 +5,7 @@
 
 #include "pad_layouts.h"
 #include "retropad.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAILED: %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 static uint32_t bit(RetroPadButton button)
 {
@@ -104,10 +94,5 @@ int main()
     check(pad_pair_zone(766.0f, 273.0f, a_x, a_y, b_x, b_y), "A+B: a little off the line between them, still both");
     check(!pad_pair_zone(800.0f, 300.0f, a_x, a_y, b_x, b_y), "A+B: well off to the side, neither");
 
-    if (g_failures == 0)
-    {
-        std::printf("pad layouts OK\n");
-        return 0;
-    }
-    return 1;
+    return test_result("pad layouts OK");
 }

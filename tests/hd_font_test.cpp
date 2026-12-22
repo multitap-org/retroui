@@ -19,17 +19,7 @@
 #include "hd_glyphs.h"
 #include "pixel_font.h"
 #include "pixel_font_imgui.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAILED: %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 static void no_sampler(const ImDrawList* list, const ImDrawCmd* command)
 {
@@ -104,7 +94,7 @@ static void check_same_size(ImFont* hd, ImFont* pixel, int32_t block, const char
     {
         std::printf("FAILED: \"%s\" at block %d: HD %.2f wide, pixel font %.2f\n", text, static_cast<int>(block),
                     static_cast<double>(hd_size), static_cast<double>(pixel_size));
-        g_failures++;
+        g_test_failures++;
     }
     float hd_height = hd->CalcTextSizeA(size, FLT_MAX, 0.0f, text).y;
     float pixel_height = pixel->CalcTextSizeA(size, FLT_MAX, 0.0f, text).y;
@@ -263,7 +253,7 @@ int main()
             if (!hd_glyph_drawn(codepoint))
             {
                 std::printf("FAILED: U+%04X has no hand-drawn HD glyph\n", static_cast<unsigned>(codepoint));
-                g_failures++;
+                g_test_failures++;
             }
         }
         // Aliases (not in the pixel font's list), lowercase, and the spinner frames.
@@ -400,10 +390,5 @@ int main()
     }
 
     ImGui::DestroyContext();
-    if (g_failures == 0)
-    {
-        std::printf("hd font: all checks passed\n");
-        return 0;
-    }
-    return 1;
+    return test_result("hd font");
 }

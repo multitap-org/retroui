@@ -7,17 +7,7 @@
 #include "imgui.h"
 #include "touch_columns.h"
 #include "touch_list.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAILED: %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 static void no_callback(const ImDrawList* list, const ImDrawCmd* command)
 {
@@ -173,9 +163,5 @@ int main()
     press(ImGuiKey_DownArrow, 1, "down");
     press(ImGuiKey_LeftArrow, FILTER, "left: the choice at its height");
     ImGui::DestroyContext();
-    if (g_failures == 0)
-    {
-        std::printf("touch columns: all checks passed\n");
-    }
-    return g_failures;
+    return test_result("touch columns");
 }

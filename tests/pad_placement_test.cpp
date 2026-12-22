@@ -1,20 +1,8 @@
 // pad_layouts_place: where the touch pad goes around a picture (piccolo's
 // on-screen pad and piccoletto's REMOTE PLAY share it).
 
-#include <cstdio>
-
 #include "pad_layouts.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAILED: %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 int main()
 {
@@ -62,10 +50,5 @@ int main()
     check(overlay->alpha == 0.8f && overlay->default_alpha == 0.4f, "alpha: EDIT LAYOUT's wins");
 
     delete layouts;
-    if (g_failures == 0)
-    {
-        std::printf("pad placement OK\n");
-        return 0;
-    }
-    return 1;
+    return test_result("pad placement OK");
 }

@@ -11,24 +11,14 @@
 #include "hud_chip.h"
 #include "pixel_font.h"
 #include "pixel_font_imgui.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAILED: %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 static void check_near(float got, float expected, const char* what)
 {
     if (std::fabs(got - expected) > 0.001f)
     {
         std::printf("FAILED: %s: %.3f, expected %.3f\n", what, static_cast<double>(got), static_cast<double>(expected));
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -191,10 +181,5 @@ int main()
     }
     test_taps();
     ImGui::DestroyContext();
-    if (g_failures != 0)
-    {
-        return 1;
-    }
-    std::printf("hud chip: all checks passed\n");
-    return 0;
+    return test_result("hud chip");
 }

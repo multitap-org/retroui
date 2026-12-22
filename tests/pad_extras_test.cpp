@@ -4,21 +4,10 @@
 
 #include "pad_extras.h"
 
-#include <cstdio>
 
 #include "pad_glyphs.h"
 #include "settings_file.h"
-
-static int failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAILED: %s\n", what);
-        failures++;
-    }
-}
+#include "test_check.h"
 
 static PadExtra menu_of(PadExtraShape shape, size_t entries, float x, float y)
 {
@@ -188,9 +177,5 @@ int main()
     PadGlyphs glyphs;
     pad_glyphs_load(&glyphs, "");
     check(pad_glyphs_find(&glyphs, "fast_forward") != nullptr && pad_glyphs_find(&glyphs, "") == nullptr, "the shipped glyphs");
-    if (failures == 0)
-    {
-        std::printf("pad extras: all checks passed\n");
-    }
-    return failures == 0 ? 0 : 1;
+    return test_result("pad extras");
 }

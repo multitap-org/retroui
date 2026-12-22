@@ -7,17 +7,7 @@
 #include "hud_view.h"
 #include "pixel_font.h"
 #include "touch_fingers.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAILED: %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 static HudCard two_line_card(const char* chip, uint64_t since_ms)
 {
@@ -284,10 +274,5 @@ int main()
     level.steps_lit = 8;
     check(hud_view_card_height(&level) == hud_view_card_height(&first), "steps: two lines");
     delete stack;
-    if (g_failures == 0)
-    {
-        std::printf("hud view OK\n");
-        return 0;
-    }
-    return 1;
+    return test_result("hud view OK");
 }

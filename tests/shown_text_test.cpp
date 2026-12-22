@@ -4,8 +4,7 @@
 #include <cstring>
 
 #include "retro_ui_controls.h"
-
-static int g_failures = 0;
+#include "test_check.h"
 
 static void check_text(const char* text, size_t out_size, const char* expected)
 {
@@ -15,12 +14,12 @@ static void check_text(const char* text, size_t out_size, const char* expected)
     if (std::strcmp(out, expected) != 0)
     {
         std::printf("FAILED: \"%s\" (room %zu) gave \"%s\", expected \"%s\"\n", text, out_size, out, expected);
-        g_failures++;
+        g_test_failures++;
     }
     if (std::strstr(out, "##") != nullptr)
     {
         std::printf("FAILED: \"%s\" still has \"##\" in \"%s\"\n", text, out);
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -42,14 +41,9 @@ int main()
     if (tiny[0] != '\0')
     {
         std::printf("FAILED: room 1 left \"%c\"\n", tiny[0]);
-        g_failures++;
+        g_test_failures++;
     }
     retro_ui_shown_text("abc", tiny, 0);   // no room at all: nothing written, no crash
 
-    if (g_failures == 0)
-    {
-        std::printf("shown text: all checks passed\n");
-        return 0;
-    }
-    return 1;
+    return test_result("shown text");
 }

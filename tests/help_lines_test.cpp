@@ -5,8 +5,7 @@
 #include <cstring>
 
 #include "retro_ui_help_lines.h"
-
-static int g_failures = 0;
+#include "test_check.h"
 
 static void lines(const char* text, uint32_t columns, const char* first, const char* second)
 {
@@ -15,7 +14,7 @@ static void lines(const char* text, uint32_t columns, const char* first, const c
     if (std::strcmp(got[0], first) != 0 || std::strcmp(got[1], second) != 0)
     {
         std::printf("FAIL \"%s\" in %u: \"%s\" / \"%s\"\n", text, columns, got[0], got[1]);
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -35,11 +34,7 @@ int main()
         std::strcmp(four[2], "FOUR") != 0 || std::strcmp(four[3], "FIVE") != 0)
     {
         std::printf("FAIL four lines\n");
-        g_failures++;
+        g_test_failures++;
     }
-    if (g_failures == 0)
-    {
-        std::printf("help lines: all checks passed\n");
-    }
-    return g_failures;
+    return test_result("help lines");
 }

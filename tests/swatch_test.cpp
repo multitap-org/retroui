@@ -9,17 +9,7 @@
 #include "imgui.h"
 #include "retro_ui.h"
 #include "retro_ui_controls.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAIL %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 static void no_callback(const ImDrawList* list, const ImDrawCmd* command)
 {
@@ -141,9 +131,5 @@ int main()
     check_open("combo");
 
     ImGui::DestroyContext();
-    if (g_failures == 0)
-    {
-        std::printf("swatches: all checks passed\n");
-    }
-    return g_failures;
+    return test_result("swatches");
 }

@@ -3,24 +3,13 @@
 // finger lets go even on a frame nothing draws, and a finger that goes down on
 // a stick owns it.
 
-#include <cstdio>
 #include <cstring>
 
 #include "pad_layouts.h"
 #include "retropad.h"
 #include "touch_fingers.h"
 #include "touch_ui.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAILED: %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 static bool pressed(const RetroPad* pad, RetroPadButton button)
 {
@@ -221,10 +210,5 @@ int main()
     slide_grace(layout, &frame);
 
     delete layouts;
-    if (g_failures != 0)
-    {
-        return 1;
-    }
-    std::printf("pad play: all checks passed\n");
-    return 0;
+    return test_result("pad play");
 }

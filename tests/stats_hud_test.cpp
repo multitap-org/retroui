@@ -3,24 +3,13 @@
 // leaves a finger on a pad's button to the pad.
 
 #include <cmath>
-#include <cstdio>
 #include <cstring>
 
 #include "pad_layouts.h"
 #include "retropad.h"
 #include "stats_hud.h"
 #include "touch_ui.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAILED: %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 static bool near(float a, float b)
 {
@@ -119,11 +108,5 @@ int main()
     test_graph();
     test_level();
     test_place();
-    if (g_failures > 0)
-    {
-        std::printf("stats hud: %d checks failed\n", g_failures);
-        return 1;
-    }
-    std::printf("stats hud: all checks passed\n");
-    return 0;
+    return test_result("stats hud");
 }

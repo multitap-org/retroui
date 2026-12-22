@@ -6,8 +6,7 @@
 #include <cstdio>
 
 #include "continue_view.h"
-
-static int g_failures = 0;
+#include "test_check.h"
 
 static void check_size(uint32_t aspect_width, uint32_t aspect_height, float max_width, float max_height,
                        float expected_width, float expected_height, const char* what)
@@ -21,7 +20,7 @@ static void check_size(uint32_t aspect_width, uint32_t aspect_height, float max_
                     aspect_height, static_cast<double>(max_width), static_cast<double>(max_height),
                     static_cast<double>(width), static_cast<double>(height), static_cast<double>(expected_width),
                     static_cast<double>(expected_height));
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -43,7 +42,7 @@ static void check_card(uint32_t aspect_width, uint32_t aspect_height, float card
                     aspect_width, aspect_height, static_cast<double>(card_width), static_cast<double>(max_height),
                     static_cast<double>(width), static_cast<double>(height), static_cast<double>(expected_width),
                     static_cast<double>(expected_height));
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -64,7 +63,7 @@ static void check_cover(uint32_t aspect_width, uint32_t aspect_height, float max
                     aspect_height, static_cast<double>(max_width), static_cast<double>(max_height),
                     static_cast<double>(width), static_cast<double>(height), static_cast<double>(expected_width),
                     static_cast<double>(expected_height));
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -136,7 +135,7 @@ int main()
                         static_cast<double>(g.width), static_cast<double>(g.height),
                         static_cast<double>(g.picture_width), static_cast<double>(g.picture_height),
                         static_cast<double>(g.tile_width), static_cast<double>(g.tile_height));
-            g_failures++;
+            g_test_failures++;
         }
     }
     {
@@ -153,7 +152,7 @@ int main()
         {
             std::printf("FAILED: vertical picture in the box: %.0f x %.0f\n", static_cast<double>(width),
                         static_cast<double>(height));
-            g_failures++;
+            g_test_failures++;
         }
         // No other games: the card alone takes the room.
         continue_view_panel_geometry(2, false, 26.0f, 1280.0f, 720.0f, &g);
@@ -161,7 +160,7 @@ int main()
         {
             std::printf("FAILED: no shelf: tile %.0f, picture height %.0f\n", static_cast<double>(g.tile_width),
                         static_cast<double>(g.picture_height));
-            g_failures++;
+            g_test_failures++;
         }
     }
     // Every window shape: the panel stays on the screen under the bar, at
@@ -196,7 +195,7 @@ int main()
                                 static_cast<double>(g.x), static_cast<double>(g.y), static_cast<double>(g.width),
                                 static_cast<double>(g.height), inside ? "" : " off the screen",
                                 filled ? "" : " too small", sane ? "" : " a size of zero");
-                    g_failures++;
+                    g_test_failures++;
                 }
             }
         }
@@ -229,14 +228,9 @@ int main()
         if (continue_view_panel_layout(c->screen_width, c->screen_height, c->scale) != c->expected)
         {
             std::printf("FAILED: layout: %s\n", c->what);
-            g_failures++;
+            g_test_failures++;
         }
     }
 
-    if (g_failures == 0)
-    {
-        std::printf("continue view: all checks passed\n");
-        return 0;
-    }
-    return 1;
+    return test_result("continue view");
 }

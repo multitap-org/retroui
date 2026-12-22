@@ -2,7 +2,6 @@
 // decoder, the link glyph, the palette's colors by index.
 
 #include <cstdint>
-#include <cstdio>
 
 #include "host_utf8.h"
 #include "imgui.h"
@@ -11,17 +10,7 @@
 #include "pixel_font_imgui.h"
 #include "retro_ui.h"
 #include "retro_ui_theme.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAILED: %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 static uint32_t decode_first(const char* text, const char** after)
 {
@@ -99,10 +88,5 @@ int main()
     check(retro_ui_keep_above(494.0f, 200.0f, 694.0f) == 494.0f, "keep above: just there, it stays");
     check(retro_ui_keep_above(300.0f, 800.0f, 694.0f) == 0.0f, "keep above: taller than the room, at the top");
 
-    if (g_failures != 0)
-    {
-        return 1;
-    }
-    std::printf("retro ui: all checks passed\n");
-    return 0;
+    return test_result("retro ui");
 }

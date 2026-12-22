@@ -8,8 +8,7 @@
 
 #include "retro_ui.h"
 #include "touch_ui.h"
-
-static int g_failures = 0;
+#include "test_check.h"
 
 static void check_scale(float width, float height, int32_t expected, const char* what)
 {
@@ -18,7 +17,7 @@ static void check_scale(float width, float height, int32_t expected, const char*
     {
         std::printf("FAILED: %s: %.0f x %.0f gave %d, expected %d\n", what, static_cast<double>(width),
                     static_cast<double>(height), scale, expected);
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -29,7 +28,7 @@ static void check_offset(int32_t automatic, int32_t offset, int32_t expected, co
     {
         std::printf("FAILED: %s: %d %+d gave %d, expected %d\n", what, static_cast<int>(automatic),
                     static_cast<int>(offset), static_cast<int>(scale), static_cast<int>(expected));
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -41,7 +40,7 @@ static void check_touch_offset(float width, float height, int32_t offset, int32_
         std::printf("FAILED: touch %s: %.0f x %.0f %+d gave %d, expected %d\n", what, static_cast<double>(width),
                     static_cast<double>(height), static_cast<int>(offset), static_cast<int>(scale),
                     static_cast<int>(expected));
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -56,7 +55,7 @@ static void check_phone_window(bool landscape)
     {
         std::printf("FAILED: phone window %s: %d x %d, touch scale %d (expected 2)\n",
                     landscape ? "landscape" : "upright", width, height, scale);
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -91,10 +90,5 @@ int main()
     check_touch_offset(420.0f, 900.0f, -1, 1, "small phone window -1 at 2 is 1");
     check_touch_offset(300.0f, 200.0f, -1, 1, "never below 1");
     check_touch_offset(300.0f, 200.0f, 2, 1, "never below AUTO either");
-    if (g_failures != 0)
-    {
-        return 1;
-    }
-    std::printf("scale OK\n");
-    return 0;
+    return test_result("scale");
 }

@@ -4,8 +4,7 @@
 #include <cstdio>
 
 #include "side_panel.h"
-
-static int g_failures = 0;
+#include "test_check.h"
 
 static void check(float screen_width, float screen_height, float expected, const char* what, bool phone = false)
 {
@@ -14,7 +13,7 @@ static void check(float screen_width, float screen_height, float expected, const
     {
         std::printf("FAILED: %s (%.0f x %.0f): %.1f, expected %.1f\n", what, static_cast<double>(screen_width),
                     static_cast<double>(screen_height), static_cast<double>(got), static_cast<double>(expected));
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -24,7 +23,7 @@ static void check_lines(float text_width, float letter_width, int32_t expected, 
     if (got != expected)
     {
         std::printf("FAILED: help lines, %s: %d, expected %d\n", what, static_cast<int>(got), static_cast<int>(expected));
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -33,7 +32,7 @@ static void check_move(uint32_t got, uint32_t expected, const char* what)
     if (got != expected)
     {
         std::printf("FAILED: arrows, %s: %u, expected %u\n", what, got, expected);
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -109,10 +108,5 @@ int main()
     check_lines(40.0f, 6.0f, 6, "a sliver: the most");
     check_lines(900.0f, 3.0f, 2, "very wide: the least");
     check_lines(0.0f, 6.0f, 2, "no room");
-    if (g_failures == 0)
-    {
-        std::printf("side panel: all checks passed\n");
-        return 0;
-    }
-    return 1;
+    return test_result("side panel");
 }

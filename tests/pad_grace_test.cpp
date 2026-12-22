@@ -3,20 +3,8 @@
 // leaves its square, and a grace ends on time, when a finger holds the part
 // again, or when its finger lifts. Crossings: a finger taking another part.
 
-#include <cstdio>
-
 #include "pad_grace.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAILED: %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 // Parts by bit: 0 = B, 1 = A, 2 = LEFT, 3 = UP (d-pad), 4 = a stick (not graceable).
 constexpr uint32_t PART_B = 1u << 0;
@@ -173,10 +161,5 @@ int main()
     dpad();
     two_fingers();
     not_graceable();
-    if (g_failures != 0)
-    {
-        return 1;
-    }
-    std::printf("pad grace: all checks passed\n");
-    return 0;
+    return test_result("pad grace");
 }

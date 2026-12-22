@@ -10,15 +10,14 @@
 #include <string>
 
 #include "touch_ui.h"
-
-static int g_failures = 0;
+#include "test_check.h"
 
 static void check(float got, float expected, const char* what)
 {
     if (std::fabs(got - expected) > 0.001f)
     {
         std::printf("FAILED: %s: %.1f, expected %.1f\n", what, static_cast<double>(got), static_cast<double>(expected));
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -27,7 +26,7 @@ static void check_true(bool condition, const char* what)
     if (!condition)
     {
         std::printf("FAILED: %s\n", what);
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -139,10 +138,5 @@ int main()
     check(touch_card_width(400.0f, touch_card_text_width_max(400.0f)), 368.0f, "the widest line in the widest card");
     check(touch_card_height(1, 11.0f, false), 45.0f, "one line, no button");
     check(touch_card_height(2, 11.0f, true), 82.0f, "two lines and a button");
-    if (g_failures != 0)
-    {
-        return 1;
-    }
-    std::printf("touch card: all checks passed\n");
-    return 0;
+    return test_result("touch card");
 }

@@ -9,17 +9,7 @@
 #include "imgui_internal.h"   // the choice page's own window
 #include "retro_ui.h"
 #include "retro_ui_controls.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAIL %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 static void no_callback(const ImDrawList* list, const ImDrawCmd* command)
 {
@@ -208,9 +198,5 @@ int main()
     check(g_pressed == -1, "a greyed one does nothing");
 
     ImGui::DestroyContext();
-    if (g_failures == 0)
-    {
-        std::printf("page modal: all checks passed\n");
-    }
-    return g_failures;
+    return test_result("page modal");
 }

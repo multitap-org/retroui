@@ -3,20 +3,9 @@
 // clock with its catch-up limit, the season and the sleigh.
 
 #include <cstdint>
-#include <cstdio>
 
 #include "snow_view.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAILED: %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 // Big enough for the stack of a test? It's 80 KB: keep it out of main's frame.
 static SnowView g_snow;
@@ -213,10 +202,5 @@ int main()
     test_params();
     test_season();
     test_sleigh();
-    if (g_failures != 0)
-    {
-        return 1;
-    }
-    std::printf("snow OK\n");
-    return 0;
+    return test_result("snow");
 }

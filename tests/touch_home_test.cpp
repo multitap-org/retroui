@@ -15,24 +15,14 @@
 #include "touch_header.h"
 #include "touch_list.h"
 #include "touch_sidebar.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAILED: %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 static void check_near(float got, float expected, const char* what)
 {
     if (std::fabs(got - expected) > 0.001f)
     {
         std::printf("FAILED: %s: %.2f, expected %.2f\n", what, static_cast<double>(got), static_cast<double>(expected));
-        g_failures++;
+        g_test_failures++;
     }
 }
 
@@ -461,10 +451,5 @@ int main()
     test_rows();
     test_sidebar();
     ImGui::DestroyContext();
-    if (g_failures != 0)
-    {
-        return 1;
-    }
-    std::printf("touch home: all checks passed\n");
-    return 0;
+    return test_result("touch home");
 }

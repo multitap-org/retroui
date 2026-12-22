@@ -9,23 +9,11 @@
 #error "ImGui's headers reach a target linking only retroui_core: keep imgui out of it (retroui/CMakeLists.txt)"
 #endif
 
-#include <cstdio>
-
 #include "retro_ui.h"
 #include "retro_ui_theme.h"
 #include "retropad.h"
 #include "touch_fingers.h"
-
-static int g_failures = 0;
-
-static void check(bool ok, const char* what)
-{
-    if (!ok)
-    {
-        std::printf("FAIL %s\n", what);
-        g_failures++;
-    }
-}
+#include "test_check.h"
 
 int main()
 {
@@ -42,11 +30,5 @@ int main()
     retropad_press(&pad, button);
     check(pad.buttons == 0x0100, "pressing A sets bit 8");
 
-    if (g_failures != 0)
-    {
-        std::printf("%d check(s) failed\n", g_failures);
-        return 1;
-    }
-    std::printf("no imgui: all checks passed\n");
-    return 0;
+    return test_result("no imgui");
 }
