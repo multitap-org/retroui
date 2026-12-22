@@ -17,9 +17,10 @@ add_library(retroui_font STATIC
     hd_glyph_shape.cpp
 )
 target_include_directories(retroui_font PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_link_libraries(retroui_font PUBLIC host_common)   # host_utf8
 multitap_set_project_flags(retroui_font)
 
-multitap_require(retroui imgui SDL3::SDL3 frontend_settings frontend_common)
+multitap_require(retroui host_common imgui SDL3::SDL3 frontend_settings frontend_common)
 
 # The pieces with no ImGui: the RetroPad, the
 # themes' names and palettes as data, the touch fingers, the pads' slide

@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "host_utf8.h"
 #include "pixel_font.h"
 #include "pixel_font_imgui.h"   // the hold ring
 #include "retro_ui.h"
@@ -34,17 +35,7 @@ constexpr uint32_t RED_INK = 0xFFE05050u;
 static void copy_text(char* out, size_t size, const char* text)
 {
     const char* source = text != nullptr ? text : "";
-    size_t length = std::strlen(source);
-    if (length >= size)
-    {
-        // Cut to fit, never inside a UTF-8 character (half of one would draw
-        // as an extra box): back to the start of the one that didn't fit.
-        length = size - 1;
-        while (length > 0 && (static_cast<unsigned char>(source[length]) & 0xC0u) == 0x80u)
-        {
-            length--;
-        }
-    }
+    size_t length = host_utf8_cut(source, std::strlen(source), size - 1);   // (half a character would draw as an extra box)
     std::snprintf(out, size, "%.*s", static_cast<int>(length), source);
 }
 

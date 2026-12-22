@@ -8,6 +8,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"   // the focus without starting to type
 
+#include "host_utf8.h"
 #include "pixel_font_imgui.h"
 #include "retro_ui.h"
 #include "retro_ui_internal.h"   // the HD font and the sampler text needs
@@ -188,30 +189,10 @@ float touch_ui_text(const TouchUi* ui, float x, float y, const char* text, uint3
 
 void touch_ui_text_fit(const TouchUi* ui, float x, float y, float width, const char* text, uint32_t argb, TouchText size)
 {
-    if (touch_ui_text_width(ui, text, size) <= width)
-    {
-        touch_ui_text(ui, x, y, text, argb, size);
-        return;
-    }
-    const char* ellipsis = "\xE2\x80\xA6";
-    char cut[512] = {};
-    std::snprintf(cut, sizeof(cut) - 4, "%s", text);
-    size_t length = std::strlen(cut);
-    do
-    {
-        // One character less (a UTF-8 one whole), no space before the "…".
-        while (length > 0 && (static_cast<unsigned char>(cut[length - 1]) & 0xC0u) == 0x80u)
-        {
-            length--;
-        }
-        length = length > 0 ? length - 1 : 0;
-        while (length > 0 && cut[length - 1] == ' ')
-        {
-            length--;
-        }
-        std::snprintf(cut + length, 4, "%s", ellipsis);
-    } while (length > 0 && touch_ui_text_width(ui, cut, size) > width);
-    touch_ui_text(ui, x, y, cut, argb, size);
+    char shown[512] = {};
+    retro_ui_internal_fit_font(retro_ui_internal_font(ui->font), font_size(ui, size), text,
+                               width * static_cast<float>(ui->scale), shown, sizeof(shown));
+    touch_ui_text(ui, x, y, shown, argb, size);
 }
 
 void touch_ui_focus_next()
@@ -658,14 +639,7 @@ static void card_end_cut(TouchCardMeasure measure, const void* user, TouchText s
     {
         return;
     }
-    if (length > line_size - 4)
-    {
-        length = line_size - 4;   // room for the dots (at a UTF-8 sequence's start)
-        while (length > 0 && (static_cast<unsigned char>(line[length]) & 0xC0u) == 0x80u)
-        {
-            length--;
-        }
-    }
+    length = host_utf8_cut(line, length, line_size - 4);   // room for the dots
     while (true)
     {
         std::snprintf(shown, sizeof(shown), "%.*s...", static_cast<int>(length), line);
@@ -684,11 +658,7 @@ static void card_end_cut(TouchCardMeasure measure, const void* user, TouchText s
         }
         else
         {
-            length--;   // one word: a character off (a whole UTF-8 sequence)
-            while (length > 0 && (static_cast<unsigned char>(line[length]) & 0xC0u) == 0x80u)
-            {
-                length--;
-            }
+            length = host_utf8_cut(line, length, length - 1);   // one word: a character off
         }
         while (length > 0 && line[length - 1] == ' ')
         {

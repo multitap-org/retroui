@@ -238,35 +238,15 @@ static float draw_wrapped(ImDrawList* draw_list, float font_size, float x, float
     return wrapped_height(font_size, width, text);
 }
 
-// `text` on one line, cut with "..." where it doesn't fit `width` (a game's
+// `text` on one line, cut with "…" where it doesn't fit `width` (a game's
 // name is long, a tile is narrow). Returns the line's height.
 constexpr size_t CLIP_TEXT_MAX = 400;
 static float draw_clipped(ImDrawList* draw_list, float font_size, float x, float y, float width, const char* text,
                           uint32_t argb)
 {
-    char line[CLIP_TEXT_MAX] = {};
-    char shown[CLIP_TEXT_MAX + 8] = {};   // the cut text and "..."
-    std::snprintf(line, sizeof(line), "%s", text);
-    std::snprintf(shown, sizeof(shown), "%s", line);
+    char shown[CLIP_TEXT_MAX] = {};
     ImFont* font = ImGui::GetFont();
-    if (font->CalcTextSizeA(font_size, FLT_MAX, 0.0f, line).x > width)
-    {
-        size_t length = std::strlen(line);
-        while (length > 0)
-        {
-            length--;
-            while (length > 0 && (static_cast<uint8_t>(line[length]) & 0xC0u) == 0x80u)
-            {
-                length--;   // back to the start of a UTF-8 character
-            }
-            line[length] = '\0';
-            std::snprintf(shown, sizeof(shown), "%.*s...", static_cast<int>(length), line);
-            if (font->CalcTextSizeA(font_size, FLT_MAX, 0.0f, shown).x <= width)
-            {
-                break;
-            }
-        }
-    }
+    retro_ui_internal_fit_font(font, font_size, text, width, shown, sizeof(shown));
     draw_list->AddText(font, font_size, ImVec2(x, y), retro_ui_color_imgui(argb), shown);
     return std::ceil(font_size);
 }

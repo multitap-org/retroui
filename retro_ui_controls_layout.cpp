@@ -4,6 +4,7 @@
 
 #include "retro_ui_controls.h"
 
+#include <cfloat>
 #include <cmath>
 #include <cstdarg>
 #include <string>
@@ -14,6 +15,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"   // what the keys took
 
+#include "host_utf8.h"
 #include "pixel_font_imgui.h"
 #include "port_indicators.h"
 #include "retro_ui.h"
@@ -197,40 +199,49 @@ void retro_ui_label_colored(uint32_t argb, const char* text)
     retro_ui_text_colored(argb, text);
 }
 
+bool retro_ui_internal_fit_font(ImFont* font, float size, const char* text, float width, char* out, size_t out_size)
+{
+    static const char ELLIPSIS[] = "\xE2\x80\xA6";
+    if (out_size < sizeof(ELLIPSIS))
+    {
+        return false;
+    }
+    size_t length = std::strlen(text);
+    if (font->CalcTextSizeA(size, FLT_MAX, 0.0f, text).x <= width)
+    {
+        length = host_utf8_cut(text, length, out_size - 1);
+        std::memcpy(out, text, length);
+        out[length] = '\0';
+        return false;
+    }
+    length = host_utf8_cut(text, length, out_size - sizeof(ELLIPSIS));
+    std::memcpy(out, text, length);
+    do
+    {
+        length = length > 0 ? host_utf8_cut(text, length, length - 1) : 0;   // one character less
+        while (length > 0 && text[length - 1] == ' ')
+        {
+            length--;
+        }
+        std::memcpy(out + length, ELLIPSIS, sizeof(ELLIPSIS));
+    } while (length > 0 && font->CalcTextSizeA(size, FLT_MAX, 0.0f, out).x > width);
+    return true;
+}
+
 bool retro_ui_internal_fit(const char* text, float width, char* out, size_t out_size)
 {
-    if (out_size == 0)
-    {
-        return false;
-    }
-    if (ImGui::CalcTextSize(text).x <= width)
-    {
-        std::snprintf(out, out_size, "%s", text);
-        return false;
-    }
-    const char* ellipsis = "\xE2\x80\xA6";
-    std::string cut = text;
-    while (!cut.empty() && ImGui::CalcTextSize((cut + ellipsis).c_str()).x > width)
-    {
-        cut.pop_back();
-        while (!cut.empty() && (static_cast<unsigned char>(cut.back()) & 0xC0u) == 0x80u)
-        {
-            cut.pop_back();   // the rest of a UTF-8 character
-        }
-    }
-    std::snprintf(out, out_size, "%s%s", cut.c_str(), ellipsis);
-    return true;
+    return retro_ui_internal_fit_font(ImGui::GetFont(), ImGui::GetFontSize(), text, width, out, out_size);
 }
 
 void retro_ui_text_fit(const char* text, float width)
 {
-    std::string shown(std::strlen(text) + 4, '\0');
-    if (!retro_ui_internal_fit(text, width, shown.data(), shown.size()))
+    char shown[512] = {};
+    if (!retro_ui_internal_fit(text, width, shown, sizeof(shown)))
     {
         ImGui::TextUnformatted(text);
         return;
     }
-    ImGui::TextUnformatted(shown.c_str());
+    ImGui::TextUnformatted(shown);
     retro_ui_item_tooltip(text);
 }
 

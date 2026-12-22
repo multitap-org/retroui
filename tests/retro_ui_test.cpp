@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstdio>
 
+#include "host_utf8.h"
 #include "imgui.h"
 #include "imgui_internal.h"   // ImTextCharFromUtf8
 #include "pixel_font.h"
@@ -25,7 +26,7 @@ static void check(bool ok, const char* what)
 static uint32_t decode_first(const char* text, const char** after)
 {
     const char* cursor = text;
-    uint32_t codepoint = pixel_font_next_codepoint(&cursor);
+    uint32_t codepoint = host_utf8_next(&cursor);
     *after = cursor;
     return codepoint;
 }

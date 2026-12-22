@@ -5,6 +5,8 @@
 #include <cstdio>
 #include <cstring>
 
+#include "host_utf8.h"
+
 // ---------------------------------------------------------------------------
 // The glyphs
 // ---------------------------------------------------------------------------
@@ -481,42 +483,6 @@ uint32_t pixel_font_glyph_codepoint(uint32_t index)
     return index < g_glyph_count ? g_glyphs[index].codepoint : 0;
 }
 
-uint32_t pixel_font_next_codepoint(const char** text)
-{
-    const unsigned char* bytes = static_cast<const unsigned char*>(static_cast<const void*>(*text));
-    uint32_t first = bytes[0];
-    if (first == 0)
-    {
-        return 0;
-    }
-    // Length from the first byte; continuation bytes are 10xxxxxx.
-    uint32_t length = first < 0x80 ? 1u : (first >> 5) == 0x6u ? 2u : (first >> 4) == 0xEu ? 3u : (first >> 3) == 0x1Eu ? 4u : 0u;
-    if (length == 0)
-    {
-        *text += 1;
-        return 0xFFFD;
-    }
-    uint32_t codepoint = length == 1 ? first : first & (0xFFu >> (length + 1));
-    for (uint32_t i = 1; i < length; i++)
-    {
-        if ((bytes[i] & 0xC0u) != 0x80u)
-        {
-            *text += i;   // cut short: resume at the byte that broke it
-            return 0xFFFD;
-        }
-        codepoint = (codepoint << 6) | (bytes[i] & 0x3Fu);
-    }
-    *text += length;
-    // An overlong form (0xC0 0x80 would be a 0 that ends the text early),
-    // a UTF-16 surrogate or past U+10FFFF: not a character.
-    static const uint32_t SHORTEST[5] = {0, 0, 0x80u, 0x800u, 0x10000u};
-    if (codepoint < SHORTEST[length] || (codepoint >= 0xD800u && codepoint <= 0xDFFFu) || codepoint > 0x10FFFFu)
-    {
-        return 0xFFFD;
-    }
-    return codepoint;
-}
-
 // ---------------------------------------------------------------------------
 // Drawing
 // ---------------------------------------------------------------------------
@@ -546,14 +512,14 @@ void pixel_font_draw_text(uint32_t* pixels, int32_t width, int32_t height, int32
     int32_t pen_x = x;
     int32_t pen_y = y;
     const char* cursor = text;
-    uint32_t codepoint = pixel_font_next_codepoint(&cursor);
+    uint32_t codepoint = host_utf8_next(&cursor);
     while (codepoint != 0)
     {
         if (codepoint == '\n')
         {
             pen_x = x;
             pen_y += PIXEL_FONT_LINE_HEIGHT * scale;
-            codepoint = pixel_font_next_codepoint(&cursor);
+            codepoint = host_utf8_next(&cursor);
             continue;
         }
 
@@ -574,7 +540,7 @@ void pixel_font_draw_text(uint32_t* pixels, int32_t width, int32_t height, int32
             }
         }
         pen_x += pixel_font_advance(codepoint) * scale;
-        codepoint = pixel_font_next_codepoint(&cursor);
+        codepoint = host_utf8_next(&cursor);
     }
 }
 
@@ -584,7 +550,7 @@ void pixel_font_measure(const char* text, int32_t scale, int32_t* width, int32_t
     int32_t current = 0;
     int32_t lines = 1;
     const char* cursor = text;
-    uint32_t codepoint = pixel_font_next_codepoint(&cursor);
+    uint32_t codepoint = host_utf8_next(&cursor);
     while (codepoint != 0)
     {
         if (codepoint == '\n')
@@ -597,7 +563,7 @@ void pixel_font_measure(const char* text, int32_t scale, int32_t* width, int32_t
             current += pixel_font_advance(codepoint);
             longest = current > longest ? current : longest;
         }
-        codepoint = pixel_font_next_codepoint(&cursor);
+        codepoint = host_utf8_next(&cursor);
     }
     // The last character needs no gap after it.
     *width = longest > 0 ? (longest - 1) * scale : 0;

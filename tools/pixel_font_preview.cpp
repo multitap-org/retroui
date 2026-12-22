@@ -16,6 +16,7 @@
 
 #include "hd_glyph_shape.h"
 #include "hd_glyphs.h"
+#include "host_utf8.h"
 #include "pixel_font.h"
 
 // Retro-ish colors (0xAARRGGBB).
@@ -215,7 +216,7 @@ static bool check_lookups()
     uint32_t expected[] = {0x00F1, 0x20AC, 0xFFFD, '!', PIXEL_FONT_LINK, 0};
     for (size_t i = 0; i < sizeof(expected) / sizeof(expected[0]); i++)
     {
-        uint32_t got = pixel_font_next_codepoint(&text);
+        uint32_t got = host_utf8_next(&text);
         if (got != expected[i])
         {
             std::printf("FAIL UTF-8 decode %zu: expected U+%04X, got U+%04X\n", i, expected[i], got);
@@ -252,7 +253,7 @@ static void draw_hd_line(uint32_t* pixels, int32_t width, int32_t height, int32_
     const char* cursor = text;
     while (*cursor != '\0')
     {
-        uint32_t codepoint = pixel_font_next_codepoint(&cursor);
+        uint32_t codepoint = host_utf8_next(&cursor);
         int32_t glyph_width = pixel_font_glyph_width(codepoint) * scale;   // (the ring: a letter's width)
         hd_glyph_shape_draw(codepoint, static_cast<float>(scale), glyph_width, glyph_height, coverage);
         for (int32_t gy = 0; gy < glyph_height; gy++)
