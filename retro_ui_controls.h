@@ -14,8 +14,8 @@
 //
 //   M LABEL           [ control                         ] [END]
 //
-//   M      the override boxes, C F G: one per layer, its letter while that
-//          layer holds a value (or one glyph, `marker`), with tooltips. Its
+//   M      the override boxes: a square per layer (core, folder, game), filled
+//          while it holds a value (or one glyph, `marker`), with tooltips. Its
 //          space is kept when there's none, so rows line up.
 //   LABEL  in a column `label_width` wide, so the controls line up.
 //   END    a button at the right edge (e.g. RESET). The controls leave room
@@ -31,7 +31,7 @@
 //   [ control, the card's whole width                       ] [END]
 //   ■ □ □                                             ↺ RESET
 //
-// The bottom row only on a row with the C F G boxes: a square per layer,
+// The bottom row only on a row with the override boxes: a square per layer,
 // filled with its color while the layer holds a value (a tap clears it, as a
 // click on a box), and the row's end button, its RESET. A row without boxes
 // keeps its end button at the end of the control's line. On a phone the
@@ -58,12 +58,13 @@ struct RetroUiRow
     const char* marker        = nullptr;   // nullptr: none
     uint32_t    marker_color  = 0;         // 0xAARRGGBB
     const char* marker_help   = nullptr;
-    // Or the override boxes (Andres, 2026-12-17): three small boxes, one per layer
-    // (core, folder, game), each with its letter while that layer holds a value.
+    // Or the override boxes (Andrés, 2026-12-17; squares everywhere 2026-12-22):
+    // three small squares, one per layer (core, folder, game), each filled with
+    // its color while that layer holds a value, else only outlined in it.
     // The marker column is always their width; a row without boxes (one no
     // scope overrides) has none, at the left (Andres, 2026-12-17).
     bool        marker_boxes          = false;
-    const char* box_letter[3]         = {};   // nullptr: the box empty
+    bool        box_set[3]            = {};   // that layer holds a value: its square filled
     uint32_t    box_color[3]          = {};
     const char* box_help[3]           = {};
     const char* label         = nullptr;   // nullptr: none (a checkbox carries its own)
@@ -89,7 +90,7 @@ void retro_ui_row_begin(const RetroUiRow* row);
 // after them): a row without it adds this to its label_width, so that its
 // controls start where those of the rows with boxes do.
 float retro_ui_marker_column_width();
-// The C F G box (0..2) a click on the row just begun asked to clear, once; -1: none.
+// The override box (0 core, 1 folder, 2 game) a click on the row just begun asked to clear, once; -1: none.
 int retro_ui_row_box_clicked();
 // After its end: the keys' focus was on something in it.
 bool retro_ui_row_focused();

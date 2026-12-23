@@ -139,7 +139,10 @@ bool retro_ui_row_end_held()
     return g_end_held;
 }
 
-// The marker column: three boxes, C F G (core, folder, game), a letter in each
+constexpr float CARD_SQUARE = 6.0f;   // a layer's square, its edge included (retro pixels)
+constexpr float CARD_SQUARE_EDGE = 1.0f;
+
+// The marker column: three boxes (core, folder, game), a square in each filled
 // whose layer holds a value; rows without boxes keep their room (and a single
 // `marker` goes in the first). Each box's tooltip says what its layer is.
 static int g_box_clicked = -1;   // the box a click cleared on the last row begun (-1: none)
@@ -171,6 +174,18 @@ float retro_ui_marker_column_width()
     return marker_boxes_width() + ImGui::GetStyle().ItemSpacing.x;   // (SameLine after the boxes)
 }
 
+// A layer's square: filled with its color while the layer holds a value, else its outline.
+static void draw_layer_square(ImDrawList* draw, ImVec2 at, float side, float block, bool set, uint32_t color)
+{
+    ImVec2 end(at.x + side, at.y + side);
+    if (set)
+    {
+        draw->AddRectFilled(at, end, retro_ui_color_imgui(color));
+        return;
+    }
+    draw->AddRect(at, end, retro_ui_color_imgui(color), 0.0f, 0, CARD_SQUARE_EDGE * block);
+}
+
 static void draw_marker_boxes(const RetroUiRow* row)
 {
     g_box_clicked = -1;
@@ -183,42 +198,35 @@ static void draw_marker_boxes(const RetroUiRow* row)
     ImVec2 corner = ImGui::GetCursorScreenPos();
     float top = corner.y + std::floor((ImGui::GetFrameHeight() - box_height) * 0.5f);
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    const char* letters[3] = {row->box_letter[0], row->box_letter[1], row->box_letter[2]};
-    uint32_t colors[3] = {row->box_color[0], row->box_color[1], row->box_color[2]};
-    const char* helps[3] = {row->box_help[0], row->box_help[1], row->box_help[2]};
     if (!row->marker_boxes && row->marker != nullptr)
     {
-        letters[0] = row->marker;
-        colors[0] = row->marker_color;
-        helps[0] = row->marker_help;
+        ImVec2 size = ImGui::CalcTextSize(row->marker);
+        ImVec2 at(corner.x + std::floor((box_width - size.x) * 0.5f), top + std::floor((box_height - size.y) * 0.5f));
+        draw->AddText(at, retro_ui_color_imgui(row->marker_color), row->marker);
+        if (row->marker_help != nullptr && ImGui::IsMouseHoveringRect(at, ImVec2(at.x + size.x, at.y + size.y)) &&
+            ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
+        {
+            retro_ui_tooltip(row->marker_help);
+        }
     }
+    float square = CARD_SQUARE * pixel;   // the cards' squares, each in its box's place
     for (int i = 0; i < 3 && row->marker_boxes; i++)
     {
         ImVec2 min(corner.x + static_cast<float>(i) * (box_width + gap), top);
-        ImVec2 max(min.x + box_width, top + box_height);
-        draw->AddRectFilled(min, max, retro_ui_color_imgui(retro_ui_palette()->field_face));
-        // An edge of a retro pixel, so the box shows on a field's own color too
-        // (the core options' list, Andres 2026-12-17).
-        draw->AddRect(min, max, retro_ui_color_imgui(retro_ui_palette()->text_disabled), 0.0f, 0, pixel);
-    }
-    for (int i = 0; i < 3; i++)
-    {
-        if (letters[i] == nullptr)
+        ImVec2 max(min.x + box_width, min.y + box_height);
+        ImVec2 at(min.x + std::floor((box_width - square) * 0.5f), min.y + std::floor((box_height - square) * 0.5f));
+        draw_layer_square(draw, at, square, pixel, row->box_set[i], row->box_color[i]);
+        if (!row->box_set[i] || !ImGui::IsMouseHoveringRect(min, max) ||
+            !ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
         {
             continue;
         }
-        ImVec2 min(corner.x + static_cast<float>(i) * (box_width + gap), top);
-        ImVec2 size = ImGui::CalcTextSize(letters[i]);
-        ImVec2 at(min.x + std::floor((box_width - size.x) * 0.5f), min.y + std::floor((box_height - size.y) * 0.5f));
-        draw->AddText(at, retro_ui_color_imgui(colors[i]), letters[i]);
-        bool over = ImGui::IsMouseHoveringRect(min, ImVec2(min.x + box_width, min.y + box_height)) &&
-                    ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem);
-        if (over && helps[i] != nullptr)
+        if (row->box_help[i] != nullptr)
         {
-            retro_ui_tooltip(helps[i]);
+            retro_ui_tooltip(row->box_help[i]);
         }
-        // A click on a lit box clears that layer's value (Andrés, 2026-12-17).
-        if (over && row->marker_boxes && ImGui::IsMouseClicked(ImGuiMouseButton_Left) && ImGui::GetActiveID() == 0)
+        // A click on a filled one clears that layer's value (Andrés, 2026-12-17).
+        if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && ImGui::GetActiveID() == 0)
         {
             g_box_clicked = i;
         }
@@ -231,7 +239,7 @@ static void draw_marker_boxes(const RetroUiRow* row)
 // On a page (a phone, a console, a TV) each row is a card, one shape for every
 // setting (Andrés, 2026-12-20, one panel version 2): the button's idle face,
 // its title on the first line, the control under it across the card's whole
-// width, and, on a row with layers (the C F G boxes), a bottom row: three
+// width, and, on a row with layers (the override boxes), a bottom row: three
 // small squares at the left, one per layer (core, folder, game), each filled
 // with its layer's color while that layer holds a value (an outline in that
 // color otherwise), and the row's end button (its RESET) at the right as
@@ -247,8 +255,6 @@ static void draw_marker_boxes(const RetroUiRow* row)
 
 constexpr float CARD_PAD = 4.0f;      // retro pixels around the card's contents
 constexpr float CARD_PICKED = 2.0f;   // the picked card's outline
-constexpr float CARD_SQUARE = 6.0f;   // a layer's square, its edge included
-constexpr float CARD_SQUARE_EDGE = 1.0f;
 constexpr float CARD_SQUARE_GAP = 3.0f;
 
 static ImDrawListSplitter g_card_splitter;   // the card goes under the row, drawn once its height is known
@@ -355,7 +361,7 @@ static bool card_bottom_row(const RetroUiRow* row)
         // Its tap area takes the row's height and the gap after it: a square alone is too small for a finger.
         ImGui::PushID(i);
         ImGui::SetCursorScreenPos(ImVec2(corner.x + static_cast<float>(i) * (square + gap), corner.y));
-        bool lit = row->box_letter[i] != nullptr;
+        bool lit = row->box_set[i];
         bool tapped = ImGui::InvisibleButton("##square", ImVec2(square + gap, height)) && lit && usable;
         ImGui::PopID();
         if (tapped)
@@ -368,16 +374,7 @@ static bool card_bottom_row(const RetroUiRow* row)
             retro_ui_item_tooltip(row->box_help[i]);
         }
         ImVec2 min(corner.x + static_cast<float>(i) * (square + gap), corner.y + std::floor((height - square) * 0.5f));
-        ImVec2 max(min.x + square, min.y + square);
-        uint32_t color = usable ? row->box_color[i] : palette->text_disabled;
-        if (lit)
-        {
-            draw->AddRectFilled(min, max, retro_ui_color_imgui(color));
-        }
-        else
-        {
-            draw->AddRect(min, max, retro_ui_color_imgui(color), 0.0f, 0, CARD_SQUARE_EDGE * block);
-        }
+        draw_layer_square(draw, min, square, block, lit, usable ? row->box_color[i] : palette->text_disabled);
     }
     bool pressed = false;
     if (row->end_button != nullptr)
