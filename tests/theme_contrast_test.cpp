@@ -33,6 +33,42 @@ static float luminance(uint32_t argb)
     return 0.2126f * channels[0] + 0.7152f * channels[1] + 0.0722f * channels[2];
 }
 
+// CIE Lab: how different two colors look, the hue too (a contrast is only their light).
+static void lab(uint32_t argb, float out[3])
+{
+    float c[3] = {};
+    for (int i = 0; i < 3; i++)
+    {
+        float v = static_cast<float>((argb >> (16 - 8 * i)) & 0xFFu) / 255.0f;
+        c[i] = v <= 0.04045f ? v / 12.92f : std::pow((v + 0.055f) / 1.055f, 2.4f);
+    }
+    float xyz[3] = {(0.4124f * c[0] + 0.3576f * c[1] + 0.1805f * c[2]) / 0.95047f, 0.2126f * c[0] + 0.7152f * c[1] + 0.0722f * c[2],
+                    (0.0193f * c[0] + 0.1192f * c[1] + 0.9505f * c[2]) / 1.08883f};
+    for (int i = 0; i < 3; i++)
+    {
+        xyz[i] = xyz[i] > 0.008856f ? std::cbrt(xyz[i]) : 7.787f * xyz[i] + 16.0f / 116.0f;
+    }
+    out[0] = 116.0f * xyz[1] - 16.0f;
+    out[1] = 500.0f * (xyz[0] - xyz[1]);
+    out[2] = 200.0f * (xyz[1] - xyz[2]);
+}
+
+static void check_differs(const char* theme, uint32_t one, uint32_t other, const char* what)
+{
+    constexpr float LEAST = 20.0f;
+    float a[3] = {};
+    float b[3] = {};
+    lab(one, a);
+    lab(other, b);
+    float distance = std::sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]) + (a[2] - b[2]) * (a[2] - b[2]));
+    if (distance < LEAST)
+    {
+        std::printf("FAILED: %s: %s: %06X and %06X are too alike (%.1f)\n", theme, what, one & 0x00FFFFFFu, other & 0x00FFFFFFu,
+                    static_cast<double>(distance));
+        g_test_failures++;
+    }
+}
+
 static void check_reads(const char* theme, uint32_t text, uint32_t surface, float least, const char* what)
 {
     float a = luminance(text);
@@ -70,8 +106,8 @@ int main()
         check_apart(name, p->lit_done, p->button_face, "a mapped part and a pad's body");
         check_apart(name, p->control, p->field_face, "a control (a check mark, a slider) and its field");
         // A check box is a button at rest (retro_ui_checkbox): its mark must show on it (16-BIT GRAY A's didn't).
-        check_apart(name, p->control, p->button_idle != p->button_face ? p->button_idle : p->button_face,
-                    "a check mark and its box");
+        check_reads(name, retro_ui_check_on_palette(p, p->button_idle), p->button_idle, 1.5f, "a check mark on its box");
+        check_reads(name, retro_ui_check_on_palette(p, p->field_face), p->field_face, 1.5f, "a check mark on a touch row's box");
         check_reads(name, p->text, p->panel_face, 4.5f, "text on a window");
         check_reads(name, p->text, p->field_face, 4.5f, "text on a field");
         check_reads(name, p->field_text, p->field_face, 4.5f, "a field's text");
@@ -82,6 +118,17 @@ int main()
         check_reads(name, p->button_idle_text, p->button_idle, 3.0f, "a button's label at rest");
         check_reads(name, p->text_highlight, p->highlight, 3.0f, "text on the highlight");
         check_reads(name, p->edge, p->bar_face, 3.0f, "the focus edge on a widget");
+        // The override colors: told apart, and seen on a window, a field, a card and a widget.
+        const uint32_t overrides[3] = {p->override_core, p->override_folder, p->override_game};
+        const uint32_t surfaces[4] = {p->panel_face, p->field_face, p->button_idle, p->bar_face};
+        for (int o = 0; o < 3; o++)
+        {
+            check_differs(name, overrides[o], overrides[(o + 1) % 3], "two override colors");
+            for (int f = 0; f < 4; f++)
+            {
+                check_differs(name, overrides[o], surfaces[f], "an override color and what it sits on");
+            }
+        }
         // Bright text (titles, names) on any surface picks what reads (retro_ui_text_on).
         check_reads(name, retro_ui_text_on_palette(p, p->background), p->background, 4.5f, "a title on the screen");
         check_reads(name, retro_ui_text_on_palette(p, p->panel_face), p->panel_face, 4.5f, "a name on a card");

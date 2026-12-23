@@ -314,7 +314,8 @@ bool retro_ui_checkbox(const char* label, bool* value)
         // Whole pixels, so the mark stays sharp.
         ImVec2 position(box.x + static_cast<float>(static_cast<int32_t>((side - mark.x) * 0.5f)),
                         box.y + static_cast<float>(static_cast<int32_t>((side - mark.y) * 0.5f)));
-        ImGui::GetWindowDrawList()->AddText(position, retro_ui_color_imgui(retro_ui_palette()->control), PIXEL_FONT_UTF8_CHECK);   // (r2a077)
+        ImGui::GetWindowDrawList()->AddText(position, retro_ui_color_imgui(retro_ui_check_on(retro_ui_palette()->button_idle)),
+                                            PIXEL_FONT_UTF8_CHECK);
     }
     return changed;
 }

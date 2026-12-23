@@ -85,6 +85,9 @@ static const char* const COLOR_KEYS[] = {
     "ui_color_face_x",
     "ui_color_face_y",
     "ui_color_control",
+    "ui_color_override_core",
+    "ui_color_override_folder",
+    "ui_color_override_game",
 };
 constexpr uint32_t COLOR_COUNT = static_cast<uint32_t>(sizeof(COLOR_KEYS) / sizeof(COLOR_KEYS[0]));
 
@@ -272,6 +275,12 @@ uint32_t* retro_ui_palette_color(RetroUiPalette* palette, uint32_t index)
         return &palette->face_y;
     case 66:
         return &palette->control;
+    case 67:
+        return &palette->override_core;
+    case 68:
+        return &palette->override_folder;
+    case 69:
+        return &palette->override_game;
     default:
         return &palette->text;
     }

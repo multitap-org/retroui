@@ -84,6 +84,12 @@ struct RetroUiPalette
     // Non-button controls (scroll bars' grips, check marks, sliders; r2a077):
     // a lighter color of the same palette (16-BIT GRAY A: the faint purple).
     uint32_t control;
+    // A setting changed for the CORE, the FOLDER or the GAME, however that is
+    // shown (Andrés, 2026-12-23). A theme with colored buttons uses theirs;
+    // the others, three tones of their one color.
+    uint32_t override_core;
+    uint32_t override_folder;
+    uint32_t override_game;
     // The touch gamepad (pad_layout), every part kind with its own colors:
     // face, face while held (*_held) and label (*_text). pad_background is the
     // empty space around the picture while the pad shows; pad_border outlines
@@ -209,6 +215,10 @@ uint32_t retro_ui_color_on(uint32_t face);
 // the one that reads best. Dark themes keep their white; white themes go dark.
 uint32_t retro_ui_text_on(uint32_t surface);
 uint32_t retro_ui_text_on_palette(const RetroUiPalette* palette, uint32_t surface);
+// A check mark on its box: the palette's control, or what reads there (as
+// retro_ui_text_on) when that is too close to the box (INDIGO's lilac on light grey).
+uint32_t retro_ui_check_on(uint32_t box);
+uint32_t retro_ui_check_on_palette(const RetroUiPalette* palette, uint32_t box);
 // Whether `text` reads on `surface` (WCAG 4.5, as retro_ui_text_on).
 bool retro_ui_color_reads_on(uint32_t text, uint32_t surface);
 // Every widget's own backdrop over the game (Andrés, r2a073): the theme's

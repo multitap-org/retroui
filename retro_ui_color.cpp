@@ -122,3 +122,14 @@ uint32_t retro_ui_text_on(uint32_t surface)
 {
     return retro_ui_text_on_palette(retro_ui_palette(), surface);
 }
+
+uint32_t retro_ui_check_on_palette(const RetroUiPalette* palette, uint32_t box)
+{
+    constexpr float CHECK_CONTRAST_LEAST = 1.5f;
+    return contrast(palette->control, box) >= CHECK_CONTRAST_LEAST ? palette->control : retro_ui_text_on_palette(palette, box);
+}
+
+uint32_t retro_ui_check_on(uint32_t box)
+{
+    return retro_ui_check_on_palette(retro_ui_palette(), box);
+}

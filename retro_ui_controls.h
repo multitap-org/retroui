@@ -60,12 +60,11 @@ struct RetroUiRow
     const char* marker_help   = nullptr;
     // Or the override boxes (Andrés, 2026-12-17; squares everywhere 2026-12-22):
     // three small squares, one per layer (core, folder, game), each filled with
-    // its color while that layer holds a value, else only outlined in it.
+    // its color (the palette's override_*) while that layer holds a value, else only outlined in it.
     // The marker column is always their width; a row without boxes (one no
     // scope overrides) has none, at the left (Andres, 2026-12-17).
     bool        marker_boxes          = false;
     bool        box_set[3]            = {};   // that layer holds a value: its square filled
-    uint32_t    box_color[3]          = {};
     const char* box_help[3]           = {};
     const char* label         = nullptr;   // nullptr: none (a checkbox carries its own)
     const char* help          = nullptr;   // the label's tooltip; nullptr: none

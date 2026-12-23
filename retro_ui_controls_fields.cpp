@@ -174,6 +174,13 @@ float retro_ui_marker_column_width()
     return marker_boxes_width() + ImGui::GetStyle().ItemSpacing.x;   // (SameLine after the boxes)
 }
 
+// The theme's color of a layer's overrides: 0 core, 1 folder, 2 game.
+static uint32_t layer_color(int layer)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    return layer == 0 ? palette->override_core : layer == 1 ? palette->override_folder : palette->override_game;
+}
+
 // A layer's square: filled with its color while the layer holds a value, else its outline.
 static void draw_layer_square(ImDrawList* draw, ImVec2 at, float side, float block, bool set, uint32_t color)
 {
@@ -215,7 +222,7 @@ static void draw_marker_boxes(const RetroUiRow* row)
         ImVec2 min(corner.x + static_cast<float>(i) * (box_width + gap), top);
         ImVec2 max(min.x + box_width, min.y + box_height);
         ImVec2 at(min.x + std::floor((box_width - square) * 0.5f), min.y + std::floor((box_height - square) * 0.5f));
-        draw_layer_square(draw, at, square, pixel, row->box_set[i], row->box_color[i]);
+        draw_layer_square(draw, at, square, pixel, row->box_set[i], layer_color(i));
         if (!row->box_set[i] || !ImGui::IsMouseHoveringRect(min, max) ||
             !ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
         {
@@ -374,7 +381,7 @@ static bool card_bottom_row(const RetroUiRow* row)
             retro_ui_item_tooltip(row->box_help[i]);
         }
         ImVec2 min(corner.x + static_cast<float>(i) * (square + gap), corner.y + std::floor((height - square) * 0.5f));
-        draw_layer_square(draw, min, square, block, lit, usable ? row->box_color[i] : palette->text_disabled);
+        draw_layer_square(draw, min, square, block, lit, usable ? layer_color(i) : palette->text_disabled);
     }
     bool pressed = false;
     if (row->end_button != nullptr)
