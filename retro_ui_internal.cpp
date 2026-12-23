@@ -16,10 +16,10 @@
 
 // --- The pixel font and the sampler -----------------------------------------
 
-// The pixel font at exactly 8 x block pixels per line. ImGui multiplies every
+// A font at exactly 8 x block pixels per line. ImGui multiplies every
 // font size by style.FontScaleMain x style.FontScaleDpi; the display's scale
 // isn't wanted on top of the block (retro_ui_scale_for_window), so it's divided out.
-void retro_ui_internal_push_pixel_font(ImFont* pixel_font, float block)
+static void push_font(ImFont* font, float block)
 {
     const ImGuiStyle& style = ImGui::GetStyle();
     float imgui_scale = style.FontScaleMain * style.FontScaleDpi;
@@ -27,7 +27,22 @@ void retro_ui_internal_push_pixel_font(ImFont* pixel_font, float block)
     {
         imgui_scale = 1.0f;
     }
-    ImGui::PushFont(retro_ui_internal_font(pixel_font), PIXEL_FONT_IMGUI_UNIT * block / imgui_scale);
+    ImGui::PushFont(font, PIXEL_FONT_IMGUI_UNIT * block / imgui_scale);
+}
+
+void retro_ui_internal_push_pixel_font(ImFont* pixel_font, float block)
+{
+    push_font(retro_ui_internal_font(pixel_font), block);
+}
+
+void retro_ui_internal_push_true_pixel_font(ImFont* pixel_font, float block)
+{
+    push_font(pixel_font, block);
+}
+
+void retro_ui_internal_true_pixel_sampler()
+{
+    ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest, nullptr);
 }
 
 // Text from the pixel font must be sampled with nearest filtering to stay sharp;

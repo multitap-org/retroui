@@ -102,7 +102,7 @@ static int32_t text_scale(const VhsOsd* osd, RetroUiFont* pixel_font, float inne
     scale = scale < 1 ? 1 : scale;
     while (scale > 1)
     {
-        retro_ui_internal_push_pixel_font(pixel_font, static_cast<float>(scale));
+        retro_ui_internal_push_true_pixel_font(pixel_font, static_cast<float>(scale));
         float bar = osd->bar_width > 0.0f ? BAR_LEAST * osd->width + GAP * static_cast<float>(scale) : 0.0f;
         float bottom = retro_ui_layer_text_width(osd->bottom_left) + bar;
         float right = retro_ui_layer_text_width(osd->top_right[0]);
@@ -152,8 +152,8 @@ void vhs_osd_draw(const VhsOsd* osd, RetroUiFont* pixel_font)
     float bottom = osd->y + (1.0f - MARGIN_Y) * osd->height;
     int32_t scale = text_scale(osd, pixel_font, right - left);
     float block = static_cast<float>(scale);
-    retro_ui_internal_push_pixel_font(pixel_font, block);
-    retro_ui_internal_use_nearest_sampler();
+    retro_ui_internal_push_true_pixel_font(pixel_font, block);
+    retro_ui_internal_true_pixel_sampler();
     retro_ui_layer_clip(osd->x, osd->y, osd->width, osd->height);
 
     shadowed_text(left, top, osd->top_left, block, osd->alpha);

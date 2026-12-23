@@ -4,7 +4,8 @@
 // docs/mockups/vhs-tracking): what a video recorder writes on the picture while
 // the signal comes and goes or the tape runs. Always sharp, over the picture
 // and its shaders: the picture's own part is frontends-common's
-// vhs_effect.h. White with a black shadow, in the pixel font.
+// vhs_effect.h. White with a black shadow, in the
+// pixel font under every theme: they are the recorder's, not the UI's.
 //
 //   ▶ PLAY                        SIGNAL [WEAK]
 //                                 PING 1733 MS
