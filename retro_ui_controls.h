@@ -123,8 +123,6 @@ bool retro_ui_check(const char* id, const char* label, bool* value);
 // A setting that is on or off, for a finger or a pad: `label` at the left and a
 // switch at the right end of the line; a press anywhere on the line flips it.
 bool retro_ui_switch(const char* id, const char* label, bool* value);
-// The width of a check box with `label` (its box and the label).
-float retro_ui_check_width(const char* label);
 bool retro_ui_number_field(const char* id, int32_t* value, int32_t step);
 // The same, `fast_step` at a time while Ctrl is held on its - / + buttons
 // (retro_ui_number_field's is 8).
@@ -556,11 +554,6 @@ void retro_ui_end_scroll_area();
 // was pressed lets go. The d-pad crosses its edges as a scroll area's.
 bool retro_ui_begin_finger_area(const char* id, float width, float height);
 void retro_ui_end_finger_area();
-// A row that a finger scrolls sideways (one row of tiles wider than the
-// screen): dragging left or right scrolls it, and what was pressed lets go; the
-// keys' focus scrolls it as any area. `height` 0: what's left.
-bool retro_ui_begin_finger_row(const char* id, float width, float height);
-void retro_ui_end_finger_row();
 // The next finger area takes the keys' focus, on its first item.
 void retro_ui_focus_finger_area_first();
 // The focus a window asks for when it opens (or loses it) skips what was
@@ -615,6 +608,9 @@ struct RetroUiModalButton
 
 // The button pressed (its index), or -1. Last in the modal; only in page mode.
 int32_t retro_ui_modal_buttons(const RetroUiModalButton* buttons, uint32_t count);
+// A modal's answers, everywhere: retro_ui_modal_buttons in page mode, else
+// plain buttons, two in a line. The button pressed (its index), or -1.
+int32_t retro_ui_answer_buttons(const RetroUiModalButton* buttons, uint32_t count);
 // The room they take at the modal's bottom (window pixels), for what goes over them.
 float retro_ui_modal_buttons_height(uint32_t count);
 
@@ -727,9 +723,6 @@ void retro_ui_disabled_item_tooltip(const char* text);
 // a gamepad or keys (a click focuses too, but that focus doesn't count once
 // the mouse has left it): what a picture beside a list follows.
 bool retro_ui_item_pointed();
-// The last item was clicked, or activated from the keys or a gamepad (a
-// read-only field copies what it shows then).
-bool retro_ui_item_clicked();
 // The last item's help with its name: the help bar's, else its tooltip.
 void retro_ui_item_help(const char* name, const char* help);
 // The keys' focus is on the last item.
@@ -822,5 +815,5 @@ void retro_ui_window_rect(float x, float y, float width, float height, uint32_t 
 void retro_ui_ping_bars(bool known, uint32_t ping_ms, float block);
 
 // The ring that closes while a button is held to bind it (`progress` 0 .. 1),
-// as text in `argb` after the last item on its line; nothing at 0.
-void retro_ui_hold_ring(float progress, uint32_t argb);
+// as text in the palette's `lit` after the last item on its line; nothing at 0.
+void retro_ui_hold_ring(float progress);

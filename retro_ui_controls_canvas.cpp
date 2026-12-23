@@ -91,13 +91,13 @@ void retro_ui_ping_bars(bool known, uint32_t ping_ms, float block)
     ImGui::Dummy(ImVec2(port_indicators_ping_width(block), ImGui::GetFrameHeight()));
 }
 
-void retro_ui_hold_ring(float progress, uint32_t argb)
+void retro_ui_hold_ring(float progress)
 {
     char ring[4] = {};
     pixel_font_imgui_spinner(progress, ring);   // a glyph of the pixel font
     if (ring[0] != '\0')
     {
         ImGui::SameLine();
-        ImGui::TextColored(retro_ui_color_vec4(argb), "%s", ring);
+        ImGui::TextColored(retro_ui_color_vec4(retro_ui_palette()->lit), "%s", ring);
     }
 }

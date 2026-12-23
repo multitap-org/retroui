@@ -395,11 +395,6 @@ bool retro_ui_item_pointed()
     return ImGui::IsItemHovered() || (ImGui::IsItemFocused() && ImGui::GetIO().NavVisible);
 }
 
-bool retro_ui_item_clicked()
-{
-    return ImGui::IsItemClicked(ImGuiMouseButton_Left) || ImGui::IsItemActivated();
-}
-
 void retro_ui_push_id(const char* id)
 {
     ImGui::PushID(id);

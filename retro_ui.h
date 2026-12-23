@@ -22,13 +22,8 @@ struct ImVec4;
 // --- retro_ui_palette.cpp: the palette and its themes -----------------------
 
 // The colors of the whole UI (0xAARRGGBB; alpha is always FF). Themes are
-// palettes (decided by Andrés, 2026-11-14, renamed 2026-11-19): BLUE (navy, the
-// default), INDIGO (the indigo GameCube controller), ZSNES (a blue
-// gradient bar with grey boxes behind the menu titles) and BLACK (flat, the
-// dropdowns the same color as the bar), and the console themes 8-BIT GRAY,
-// 8-BIT RED, 16-BIT GRAY A and 16-BIT GRAY B (the hardware's plastic and
-// buttons, flat); every color can also be set on its own in
-// SETTINGS > INTERFACE.
+// palettes (decided by Andrés, 2026-11-14): RetroUiTheme lists them. Every
+// color can also be set on its own in SETTINGS > INTERFACE.
 struct RetroUiPalette
 {
     uint32_t background;       // behind the game and the menu
@@ -436,19 +431,6 @@ int retro_ui_seconds_left(uint64_t now_ms, uint64_t started_ms, uint64_t total_m
 // id stays the same while the number changes, so a click on it isn't lost
 // when the second ticks.
 bool retro_ui_countdown_button(const char* format, int seconds, const char* id);
-
-// An arrow drawn by hand (not a font glyph): 9 x 9 retro pixels, a shaft and
-// a head, on a raised button of `width` x `height`. The arrow is the button
-// text's color, the disabled text's inside BeginDisabled. For copying
-// things from one side to the other (SHARE); up / down for a portrait layout.
-enum class RetroUiArrow
-{
-    right,
-    left,
-    up,
-    down,
-};
-bool retro_ui_arrow_button(const char* id, RetroUiArrow direction, float width, float height);
 
 // A choice among a few values as a row of buttons (not a combo): the chosen
 // one stays pressed in (sunken, the highlight color, its label down a pixel),

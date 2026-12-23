@@ -698,11 +698,6 @@ bool retro_ui_switch(const char* id, const char* label, bool* value)
     return pressed;
 }
 
-float retro_ui_check_width(const char* label)
-{
-    return ImGui::GetFrameHeight() + ImGui::GetStyle().ItemInnerSpacing.x + ImGui::CalcTextSize(label).x;
-}
-
 // A number on a page: ◀ value ▶. The arrows move it a step (held, they go on);
 // a press on the value types one.
 static bool page_number(const char* id, int32_t* value, int32_t step, const char* format)

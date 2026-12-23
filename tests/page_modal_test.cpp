@@ -1,6 +1,7 @@
 // A page's modals by keys, with ImGui and no window or GPU: a choice's list
 // opens as a page in its window's place, one press picks and closes, Escape closes; the
-// answers' buttons are low on the screen and a greyed one does nothing.
+// answers' buttons are low on the screen and a greyed one does nothing. On the
+// desktop the answers are in a line.
 
 #include <cstdint>
 #include <cstdio>
@@ -51,7 +52,7 @@ static void frame()
             buttons[0].enabled = false;
             buttons[1].id = "b";
             buttons[1].label = "B";
-            int32_t pressed = retro_ui_modal_buttons(buttons, 2);
+            int32_t pressed = retro_ui_answer_buttons(buttons, 2);
             g_button_min = ImGui::GetItemRectMin();
             g_button_max = ImGui::GetItemRectMax();
             g_pressed = pressed >= 0 ? pressed : g_pressed;
@@ -196,6 +197,18 @@ int main()
     g_pressed = -1;
     click(90.0f, g_button_min.y - 12.0f);
     check(g_pressed == -1, "a greyed one does nothing");
+
+    // On the desktop the same answers are plain buttons in a line.
+    retro_ui_set_page_mode(false);
+    io.DisplaySize = ImVec2(640.0f, 360.0f);
+    settle();
+    check(g_button_max.x - g_button_min.x < 60.0f, "desktop: as wide as its label");
+    g_pressed = -1;
+    click((g_button_min.x + g_button_max.x) * 0.5f, (g_button_min.y + g_button_max.y) * 0.5f);
+    check(g_pressed == 1, "desktop: the second answers");
+    g_pressed = -1;
+    click(g_button_min.x - 10.0f, (g_button_min.y + g_button_max.y) * 0.5f);
+    check(g_pressed == -1, "desktop: the greyed one, at its left, does nothing");
 
     ImGui::DestroyContext();
     return test_result("page modal");

@@ -964,10 +964,8 @@ bool retro_ui_begin_scroll_field(const char* id, float width, float height)
 // --- A finger's drag (retro_ui_begin_finger_area) ---
 
 constexpr float FINGER_START = 3.0f;   // retro pixels it goes before it's a drag
-static TouchDrag g_finger_drag;
-static bool      g_finger_sideways = false;   // it went sideways first: it's a slider's
-static bool      g_finger_up_down = false;    // ... up or down: it scrolls
-static bool      g_finger_row = false;        // the area is a row (retro_ui_begin_finger_row): sideways scrolls it
+static bool g_finger_sideways = false;   // it went sideways first: it's a slider's
+static bool g_finger_up_down = false;    // ... up or down: it scrolls
 
 static void follow_finger()
 {
@@ -998,7 +996,7 @@ bool retro_ui_internal_finger_waits()
     {
         return false;
     }
-    return (g_finger_depth > 0 && !g_finger_sideways) || (g_finger_row && !g_finger_up_down);
+    return g_finger_depth > 0 && !g_finger_sideways;
 }
 
 static bool g_finger_takes_focus = false;
@@ -1077,51 +1075,6 @@ static void drag_scroll_area()
     storage->SetBool(armed_key, drag.armed);
     storage->SetBool(dragging_key, drag.dragging);
     storage->SetFloat(moved_key, drag.moved);
-}
-
-// A row: the same drag, sideways (follow_finger's "sideways" is its scroll here).
-bool retro_ui_begin_finger_row(const char* id, float width, float height)
-{
-    follow_finger();
-    g_finger_row = true;
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, retro_ui_color_vec4(0x00000000u));
-    bool visible = ImGui::BeginChild(id, ImVec2(width, height), ImGuiChildFlags_NavFlattened,
-                                     ImGuiWindowFlags_HorizontalScrollbar | ImGuiWindowFlags_NoScrollbar);
-    if (visible)
-    {
-        retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
-    }
-    return visible;
-}
-
-void retro_ui_end_finger_row()
-{
-    const ImGuiIO& io = ImGui::GetIO();
-    if (io.MouseSource == ImGuiMouseSource_TouchScreen || retro_ui_page_mode())
-    {
-        ImVec2 at = ImGui::GetWindowPos();
-        ImVec2 size = ImGui::GetWindowSize();
-        TouchDragInput input;
-        input.pressed = ImGui::IsMouseClicked(0);
-        input.down = io.MouseDown[0] && !g_finger_up_down;
-        input.inside = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) &&
-                       ImGui::IsMouseHoveringRect(at, ImVec2(at.x + size.x, at.y + size.y), false);
-        input.delta_y = g_finger_sideways ? io.MouseDelta.x : 0.0f;
-        float scroll = ImGui::GetScrollX();
-        float before = scroll;
-        if (touch_drag_step(&g_finger_drag, &input, size.x, size.x + ImGui::GetScrollMaxX(), &scroll))
-        {
-            ImGui::ClearActiveID();   // what was pressed lets go
-        }
-        if (scroll != before)
-        {
-            ImGui::SetScrollX(scroll);
-        }
-    }
-    g_finger_row = false;
-    ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear, nullptr);
-    ImGui::EndChild();
-    ImGui::PopStyleColor();
 }
 
 void retro_ui_end_scroll_area()
@@ -1387,6 +1340,35 @@ int32_t retro_ui_modal_buttons(const RetroUiModalButton* buttons, uint32_t count
     return pressed;
 }
 
+int32_t retro_ui_answer_buttons(const RetroUiModalButton* buttons, uint32_t count)
+{
+    if (retro_ui_page_mode())
+    {
+        return retro_ui_modal_buttons(buttons, count);
+    }
+    int32_t pressed = -1;
+    for (uint32_t i = 0; i < count; i++)
+    {
+        if (i % 2 == 1)
+        {
+            ImGui::SameLine();
+        }
+        char label[300] = {};
+        retro_ui_internal_label_with_id(label, sizeof(label), buttons[i].label, buttons[i].id);
+        retro_ui_begin_disabled(!buttons[i].enabled);
+        if (retro_ui_button(label))
+        {
+            pressed = static_cast<int32_t>(i);
+        }
+        if (buttons[i].help != nullptr)
+        {
+            retro_ui_disabled_item_tooltip(buttons[i].help);
+        }
+        retro_ui_end_disabled();
+    }
+    return pressed;
+}
+
 void retro_ui_close_modal()
 {
     ImGui::CloseCurrentPopup();
@@ -1428,28 +1410,13 @@ RetroUiAnswer retro_ui_question(const RetroUiQuestion* question, bool asking)
         {
             answer = RetroUiAnswer::no;
         }
-        if (retro_ui_page_mode())
-        {
-            RetroUiModalButton buttons[2] = {};
-            buttons[0].id = "yes";
-            buttons[0].label = question->yes;
-            buttons[1].id = "no";
-            buttons[1].label = question->no;
-            int32_t pressed = retro_ui_modal_buttons(buttons, 2);
-            answer = pressed == 0 ? RetroUiAnswer::yes : pressed == 1 ? RetroUiAnswer::no : answer;
-        }
-        else if (retro_ui_button(question->yes))
-        {
-            answer = RetroUiAnswer::yes;
-        }
-        if (!retro_ui_page_mode())
-        {
-            ImGui::SameLine();
-        }
-        if (!retro_ui_page_mode() && retro_ui_button(question->no))
-        {
-            answer = RetroUiAnswer::no;
-        }
+        RetroUiModalButton buttons[2] = {};
+        buttons[0].id = "yes";
+        buttons[0].label = question->yes;
+        buttons[1].id = "no";
+        buttons[1].label = question->no;
+        int32_t pressed = retro_ui_answer_buttons(buttons, 2);
+        answer = pressed == 0 ? RetroUiAnswer::yes : pressed == 1 ? RetroUiAnswer::no : answer;
         if (question->no_first && ImGui::IsWindowAppearing())
         {
             ImGui::SetItemDefaultFocus();

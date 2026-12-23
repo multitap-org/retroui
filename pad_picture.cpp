@@ -245,14 +245,6 @@ void pad_picture_draw_view(const InputLayout* layout, PadView view, InputMapCont
     ImGui::Dummy(ImVec2(width, 46.0f * unit));
 }
 
-void pad_picture_draw_view_left(const InputLayout* layout, PadView view, InputMapControl lit, bool minus, float unit)
-{
-    ImVec2 origin = ImGui::GetCursorScreenPos();
-    PadPictureLit set = one(lit, minus);
-    draw_pad(ImGui::GetWindowDrawList(), origin, layout, view, &set, unit, 1.0f);
-    ImGui::Dummy(ImVec2(100.0f * unit, 46.0f * unit));
-}
-
 void pad_picture_draw_on_dark(const InputLayout* layout, PadView view, InputMapControl lit, bool minus, float unit, float width)
 {
     ImVec2 origin = ImGui::GetCursorScreenPos();
