@@ -19,6 +19,7 @@
 #include "pixel_font_imgui.h"
 #include "port_indicators.h"
 #include "retro_ui.h"
+#include "retro_ui_context.h"
 #include "retro_ui_internal.h"
 
 // --- Metrics and the clock --------------------------------------------------
@@ -140,18 +141,16 @@ void retro_ui_text_colored(uint32_t argb, const char* text)
     ImGui::TextColored(retro_ui_color_vec4(argb), "%s", text);
 }
 
-static const char* g_label = nullptr;   // the label last drawn, until a list takes it
-
 const char* retro_ui_internal_take_label()
 {
-    const char* label = g_label;
-    g_label = nullptr;
+    const char* label = g_retro_ui.last_label;
+    g_retro_ui.last_label = nullptr;
     return label;
 }
 
 void retro_ui_internal_set_label(const char* label)
 {
-    g_label = label;
+    g_retro_ui.last_label = label;
 }
 
 void retro_ui_text_wrapped_before_ring(uint32_t argb, const char* text)
@@ -187,7 +186,7 @@ void retro_ui_activity_led(bool lit)
 
 void retro_ui_label(const char* text)
 {
-    g_label = text;
+    g_retro_ui.last_label = text;
     ImGui::AlignTextToFramePadding();
     ImGui::TextUnformatted(text);
 }
@@ -346,19 +345,14 @@ void retro_ui_scroll_here()
 
 // --- Greying out ------------------------------------------------------------
 
-// begin_disabled(false) must not reach ImGui (its swatches then draw with a
-// saved opacity that may be 0): a stack of what each begin did.
-constexpr int32_t DISABLED_DEPTH_MAX = 16;
-static bool g_disabled[DISABLED_DEPTH_MAX] = {};
-static int32_t g_disabled_depth = 0;
-
 void retro_ui_begin_disabled(bool disabled)
 {
-    if (g_disabled_depth < DISABLED_DEPTH_MAX)
+    RetroUiDisabledState* stack = &g_retro_ui.disabled;
+    if (stack->depth < RETRO_UI_DISABLED_DEPTH_MAX)
     {
-        g_disabled[g_disabled_depth] = disabled;
+        stack->disabled[stack->depth] = disabled;
     }
-    g_disabled_depth++;
+    stack->depth++;
     if (disabled)
     {
         ImGui::BeginDisabled();
@@ -367,8 +361,9 @@ void retro_ui_begin_disabled(bool disabled)
 
 void retro_ui_end_disabled()
 {
-    g_disabled_depth--;
-    if (g_disabled_depth >= 0 && g_disabled_depth < DISABLED_DEPTH_MAX && g_disabled[g_disabled_depth])
+    RetroUiDisabledState* stack = &g_retro_ui.disabled;
+    stack->depth--;
+    if (stack->depth >= 0 && stack->depth < RETRO_UI_DISABLED_DEPTH_MAX && stack->disabled[stack->depth])
     {
         ImGui::EndDisabled();
     }
@@ -433,13 +428,9 @@ bool retro_ui_item_focused()
     return ImGui::IsItemFocused();
 }
 
-// One hold at a time.
-static ImGuiID g_hold_item = 0;
-static double  g_hold_since = 0.0;
-static bool    g_hold_done = false;   // done: nothing more until it's let go
-
 float retro_ui_item_hold(float seconds, bool* done)
 {
+    RetroUiHoldState* hold = &g_retro_ui.hold;
     *done = false;
     const ImGuiIO& io = ImGui::GetIO();
     ImGuiID item = ImGui::GetItemID();
@@ -449,30 +440,30 @@ float retro_ui_item_hold(float seconds, bool* done)
                        ImGui::IsKeyPressed(ImGuiKey_KeypadEnter, false);
     bool focused = ImGui::IsItemFocused();
     bool held = pointer || (focused && key_down);
-    if (g_hold_item != item)
+    if (hold->item != item)
     {
         // It starts with a press on it, not with a key held since before.
         if (!(pointer && ImGui::IsItemActivated()) && !(focused && key_pressed))
         {
             return 0.0f;
         }
-        g_hold_item = item;
-        g_hold_since = ImGui::GetTime();
-        g_hold_done = false;
+        hold->item = item;
+        hold->since = ImGui::GetTime();
+        hold->done = false;
     }
     if (!held)
     {
-        g_hold_item = 0;
+        hold->item = 0;
         return 0.0f;
     }
-    if (g_hold_done)
+    if (hold->done)
     {
         return 0.0f;
     }
-    float progress = static_cast<float>(ImGui::GetTime() - g_hold_since) / seconds;
+    float progress = static_cast<float>(ImGui::GetTime() - hold->since) / seconds;
     if (progress >= 1.0f)
     {
-        g_hold_done = true;
+        hold->done = true;
         *done = true;
         return 0.0f;
     }

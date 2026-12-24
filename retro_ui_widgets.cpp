@@ -12,6 +12,7 @@
 
 #include "pixel_font_imgui.h"
 #include "retro_ui_controls.h"   // retro_ui_end_scroll_area (a list on a page)
+#include "retro_ui_context.h"
 #include "retro_ui_internal.h"
 #include "side_panel.h"   // the items' measures
 
@@ -48,21 +49,15 @@ static void draw_raised(ImVec2 min, ImVec2 max, float block)
     draw_list->AddRectFilled(ImVec2(max.x - block, min.y), max, dark);
 }
 
-// A button's face: a vertical gradient (button_face -> button_bottom),
-// upside down while pressed.
-static bool g_primary_face = false;   // the button being drawn is in the highlight color
-
-static bool g_dim_label = false;   // the button being drawn is greyed
-
-static bool g_label_left = false;   // the button being drawn is an item: its label at the left
-
 // The button being drawn is greyed: by retro_ui_grey_button_sized, or drawn
 // between retro_ui_begin_disabled and its end.
 static bool greyed()
 {
-    return g_dim_label || (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
+    return g_retro_ui.button.dim_label || (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
 }
 
+// A button's face: a vertical gradient (button_face -> button_bottom),
+// upside down while pressed.
 static void draw_button_face(ImVec2 min, ImVec2 max, bool pressed)
 {
     if (greyed())   // the field's color, as the side panel's greyed items: the grey text reads on it
@@ -70,7 +65,7 @@ static void draw_button_face(ImVec2 min, ImVec2 max, bool pressed)
         fill_face(min, max, retro_ui_palette()->field_face);
         return;
     }
-    if (g_primary_face)
+    if (g_retro_ui.button.primary_face)
     {
         fill_face(min, max, retro_ui_palette()->highlight);
         return;
@@ -97,17 +92,17 @@ static void draw_button_face(ImVec2 min, ImVec2 max, bool pressed)
 
 bool retro_ui_grey_button_sized(const char* label, float width, float height)
 {
-    g_dim_label = true;
+    g_retro_ui.button.dim_label = true;
     bool pressed = retro_ui_button_sized(label, width, height);
-    g_dim_label = false;
+    g_retro_ui.button.dim_label = false;
     return pressed;
 }
 
 bool retro_ui_primary_button_sized(const char* label, float width, float height)
 {
-    g_primary_face = true;
+    g_retro_ui.button.primary_face = true;
     bool pressed = retro_ui_button_sized(label, width, height);
-    g_primary_face = false;
+    g_retro_ui.button.primary_face = false;
     return pressed;
 }
 
@@ -130,7 +125,7 @@ bool retro_ui_button_sized(const char* label, float width, float height)
     ImVec2 text = ImGui::CalcTextSize(label, end);
     // (Centered on its ink: the measured width counts the last letter's 1-pixel gap.)
     float x = static_cast<float>(static_cast<int32_t>(min.x + (max.x - min.x - (text.x - block)) * 0.5f));
-    if (g_label_left)
+    if (g_retro_ui.button.label_left)
     {
         x = std::floor(min.x + SIDE_PANEL_TEXT_INSET * block);
     }
@@ -138,12 +133,13 @@ bool retro_ui_button_sized(const char* label, float width, float height)
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     bool disabled = greyed();
     const RetroUiPalette* palette = retro_ui_palette();
-    draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(disabled         ? retro_ui_internal_window_text_disabled()
-                                                              : g_primary_face ? palette->text_highlight
-                                                                               : retro_ui_rest_text(palette, held)), label, end);
+    bool primary = g_retro_ui.button.primary_face;
+    draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(disabled  ? retro_ui_internal_window_text_disabled()
+                                                          : primary ? palette->text_highlight
+                                                                    : retro_ui_rest_text(palette, held)), label, end);
     if (!disabled)
     {
-        uint32_t face = g_primary_face ? palette->highlight : held ? palette->button_face : palette->button_idle;
+        uint32_t face = primary ? palette->highlight : held ? palette->button_face : palette->button_idle;
         retro_ui_internal_ring_over(draw_list, ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(x, y), label, face);
     }
     return pressed;
@@ -180,11 +176,11 @@ float retro_ui_item_step()
 bool retro_ui_item_button(const char* label, float width, bool primary)
 {
     float shown_width = width > 0.0f ? width : ImGui::GetContentRegionAvail().x;
-    g_label_left = true;
-    g_primary_face = primary;
+    g_retro_ui.button.label_left = true;
+    g_retro_ui.button.primary_face = primary;
     bool pressed = retro_ui_button_sized(label, shown_width, retro_ui_item_height());
-    g_primary_face = false;
-    g_label_left = false;
+    g_retro_ui.button.primary_face = false;
+    g_retro_ui.button.label_left = false;
     return pressed;
 }
 

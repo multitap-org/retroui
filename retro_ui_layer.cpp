@@ -8,6 +8,7 @@
 #include "imgui.h"
 #include "imgui_internal.h"   // ImGuiWindow, the window list
 #include "pixel_font_imgui.h"
+#include "retro_ui_context.h"
 #include "retro_ui_internal.h"
 
 void retro_ui_begin_layer(const char* id, ImFont* pixel_font, int32_t scale, bool front)
@@ -124,34 +125,30 @@ void retro_ui_layer_unclip()
     ImGui::GetWindowDrawList()->PopClipRect();
 }
 
-// The layers marked as popups this frame (a few: the ports' board).
-constexpr int32_t POPUP_LAYERS_MAX = 8;
-static ImGuiWindow* g_popup_layers[POPUP_LAYERS_MAX] = {};
-static int32_t      g_popup_layer_count = 0;
-static int32_t      g_popup_layer_frame = -1;   // (a frame that never raised them forgets them)
-
 void retro_ui_layer_is_popup()
 {
-    if (g_popup_layer_frame != ImGui::GetFrameCount())
+    RetroUiPopupLayerState* popups = &g_retro_ui.popup_layer;
+    if (popups->frame != ImGui::GetFrameCount())
     {
-        g_popup_layer_frame = ImGui::GetFrameCount();
-        g_popup_layer_count = 0;
+        popups->frame = ImGui::GetFrameCount();
+        popups->count = 0;
     }
-    if (g_popup_layer_count < POPUP_LAYERS_MAX)
+    if (popups->count < RETRO_UI_POPUP_LAYERS_MAX)
     {
-        g_popup_layers[g_popup_layer_count] = ImGui::GetCurrentWindow();
-        g_popup_layer_count++;
+        popups->layers[popups->count] = ImGui::GetCurrentWindow();
+        popups->count++;
     }
 }
 
 void retro_ui_raise_popups()
 {
-    int32_t count = g_popup_layer_frame == ImGui::GetFrameCount() ? g_popup_layer_count : 0;
+    RetroUiPopupLayerState* popups = &g_retro_ui.popup_layer;
+    int32_t count = popups->frame == ImGui::GetFrameCount() ? popups->count : 0;
     for (int32_t i = 0; i < count; i++)
     {
-        ImGui::BringWindowToDisplayFront(g_popup_layers[i]);
+        ImGui::BringWindowToDisplayFront(popups->layers[i]);
     }
-    g_popup_layer_count = 0;
+    popups->count = 0;
     // Then the popups, in the order they opened (the newest on top).
     const ImGuiContext* context = ImGui::GetCurrentContext();
     for (int32_t i = 0; i < context->OpenPopupStack.Size; i++)

@@ -15,6 +15,7 @@
 #include "imgui_internal.h"   // the window's inner rectangles, the focus
 
 #include "pixel_font_imgui.h"
+#include "retro_ui_context.h"
 #include "retro_ui_controls.h"   // RetroUiHost
 #include "retro_ui_help_lines.h"
 #include "retro_ui_internal.h"
@@ -22,82 +23,47 @@
 
 constexpr float HELP_PAD = 4.0f;   // inside the bar, retro pixels (as the side panel's)
 constexpr float HELP_EDGE = 1.0f;  // the line over it
-constexpr size_t HELP_TEXT_MAX = 512;
-constexpr size_t HELP_NAME_MAX = 128;
-
-// What a window's bar shows, kept between frames (by the window's id).
-struct HelpWindow
-{
-    ImGuiID id = 0;
-    bool    has_help = false;   // some item had help: it has a bar from its next frame on
-    bool    why = false;        // a greyed item: why it's greyed
-    char    name[HELP_NAME_MAX] = {};
-    char    text[HELP_TEXT_MAX] = {};
-};
-
-// Being drawn (windows nest when one is drawn inside another's begin / end).
-struct HelpScope
-{
-    HelpWindow* window = nullptr;
-    ImGuiWindow* imgui = nullptr;
-    float       height = 0.0f;   // its bar's, 0: none this frame
-    float       block = 1.0f;
-    bool        found = false;   // the focused item gave its help
-    bool        no_bar = false;  // a window that asked for none
-    bool        alive_before = false;   // a row: the focus was already drawn when it began
-    bool        hosted = false;         // inside a side panel: no bar, its help handed out
-};
-
-constexpr size_t HELP_WINDOWS_MAX = 48;
-constexpr int32_t HELP_SCOPES_MAX = 8;
-static bool       g_on = false;
-static HelpWindow g_windows[HELP_WINDOWS_MAX];
-static size_t     g_window_count = 0;
-static HelpScope  g_scopes[HELP_SCOPES_MAX];
-static int32_t    g_scope_count = 0;
-static const char* g_drawn = "";   // the last bar drawn's text
 
 void retro_ui_set_help_bar(bool on)
 {
-    g_on = on;
+    g_retro_ui.help_bar.on = on;
 }
 
 bool retro_ui_help_bar_on()
 {
-    return g_on;
+    return g_retro_ui.help_bar.on;
 }
 
-static HelpWindow* window_of(ImGuiID id)
+static RetroUiHelpWindow* window_of(ImGuiID id)
 {
-    for (size_t i = 0; i < g_window_count; i++)
+    RetroUiHelpBarState* state = &g_retro_ui.help_bar;
+    for (size_t i = 0; i < state->window_count; i++)
     {
-        if (g_windows[i].id == id)
+        if (state->windows[i].id == id)
         {
-            return &g_windows[i];
+            return &state->windows[i];
         }
     }
-    if (g_window_count == HELP_WINDOWS_MAX)
+    if (state->window_count == RETRO_UI_HELP_WINDOWS_MAX)
     {
         return nullptr;   // no bar for it: its tooltips stay
     }
-    HelpWindow* window = &g_windows[g_window_count];
-    g_window_count++;
+    RetroUiHelpWindow* window = &state->windows[state->window_count];
+    state->window_count++;
     window->id = id;
     return window;
 }
 
-static int32_t g_help_offset = -1;
-
 void retro_ui_set_help_size_offset(int32_t offset)
 {
-    g_help_offset = offset;
+    g_retro_ui.help_bar.size_offset = offset;
 }
 
 // UI HELP SIZE: whole steps from the UI's scale, never under 1x (Andrés,
 // 2026-12-21: "la misma metrica que ui size (2x, 3x etc)").
 static float small_block(float block)
 {
-    float scale = block + static_cast<float>(g_help_offset);
+    float scale = block + static_cast<float>(g_retro_ui.help_bar.size_offset);
     return scale > 1.0f ? scale : 1.0f;
 }
 
@@ -132,13 +98,14 @@ static float bar_height(float block)
 
 // The scope of the window being drawn (its scroll areas included), or
 // nullptr: a list or popup over it, or nothing that can have a bar.
-static HelpScope* current_scope()
+static RetroUiHelpScope* current_scope()
 {
-    if (!g_on || g_scope_count <= 0 || g_scope_count > HELP_SCOPES_MAX)
+    RetroUiHelpBarState* state = &g_retro_ui.help_bar;
+    if (!state->on || state->scope_count <= 0 || state->scope_count > RETRO_UI_HELP_SCOPES_MAX)
     {
         return nullptr;
     }
-    HelpScope* scope = &g_scopes[g_scope_count - 1];
+    RetroUiHelpScope* scope = &state->scopes[state->scope_count - 1];
     if (scope->window == nullptr || ImGui::GetCurrentWindow()->RootWindow != scope->imgui)
     {
         return nullptr;
@@ -149,33 +116,36 @@ static HelpScope* current_scope()
 // Being drawn in a window that asked for no bar, with the keys: no help at all.
 static bool without_bar()
 {
-    return g_on && g_scope_count > 0 && g_scope_count <= HELP_SCOPES_MAX && g_scopes[g_scope_count - 1].no_bar;
+    const RetroUiHelpBarState* state = &g_retro_ui.help_bar;
+    return state->on && state->scope_count > 0 && state->scope_count <= RETRO_UI_HELP_SCOPES_MAX &&
+           state->scopes[state->scope_count - 1].no_bar;
 }
 
 // --- The window's own begin and end -------------------------------------------
 
 float retro_ui_internal_help_height(const char* imgui_title, float block)
 {
-    if (!g_on)
+    if (!g_retro_ui.help_bar.on)
     {
         return 0.0f;
     }
-    const HelpWindow* window = window_of(ImHashStr(imgui_title));
+    const RetroUiHelpWindow* window = window_of(ImHashStr(imgui_title));
     return window != nullptr && window->has_help ? bar_height(block) : 0.0f;
 }
 
 void retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible, bool no_bar, bool hosted)
 {
-    g_scope_count++;
-    if (g_scope_count > HELP_SCOPES_MAX)
+    RetroUiHelpBarState* state = &g_retro_ui.help_bar;
+    state->scope_count++;
+    if (state->scope_count > RETRO_UI_HELP_SCOPES_MAX)
     {
         return;
     }
-    HelpScope* scope = &g_scopes[g_scope_count - 1];
-    *scope = HelpScope{};
+    RetroUiHelpScope* scope = &state->scopes[state->scope_count - 1];
+    *scope = RetroUiHelpScope{};
     scope->no_bar = no_bar;
     scope->hosted = hosted;
-    if (!visible || !g_on || no_bar)
+    if (!visible || !state->on || no_bar)
     {
         return;
     }
@@ -211,8 +181,8 @@ void retro_ui_internal_help_bar_draw(ImDrawList* draw_list, ImFont* font, const 
     {
         return;
     }
-    char full[HELP_NAME_MAX + HELP_TEXT_MAX + 4] = {};
-    char head[HELP_NAME_MAX + 2] = {};
+    char full[RETRO_UI_HELP_NAME_MAX + RETRO_UI_HELP_TEXT_MAX + 4] = {};
+    char head[RETRO_UI_HELP_NAME_MAX + 2] = {};
     if (bar->name[0] != '\0')
     {
         std::snprintf(head, sizeof(head), "%s:", bar->name);
@@ -240,12 +210,12 @@ void retro_ui_internal_help_bar_draw(ImDrawList* draw_list, ImFont* font, const 
     draw_list->AddText(font, size, at, name, head);
 }
 
-static void draw_bar(const HelpScope* scope)
+static void draw_bar(const RetroUiHelpScope* scope)
 {
     ImGuiWindow* window = scope->imgui;
     ImDrawList* draw_list = window->DrawList;
     float block = scope->block;
-    const HelpWindow* help = scope->window;
+    const RetroUiHelpWindow* help = scope->window;
     RetroUiInternalHelpBar bar;
     bar.max = ImVec2(window->Pos.x + window->Size.x, window->Pos.y + window->Size.y);
     bar.min = ImVec2(window->Pos.x, bar.max.y - scope->height);
@@ -254,7 +224,7 @@ static void draw_bar(const HelpScope* scope)
     bar.text = help->text[0] != '\0' ? help->text : nullptr;
     bar.why = help->why;
     bar.corner = window->WindowRounding;
-    g_drawn = help->text;
+    g_retro_ui.help_bar.drawn = help->text;
     draw_list->PushClipRect(window->Pos, bar.max, false);
     retro_ui_internal_help_bar_draw(draw_list, ImGui::GetFont(), &bar);
     if (!retro_ui_page_mode())
@@ -279,7 +249,7 @@ static void draw_bar(const HelpScope* scope)
 // The focused row above the bar: ImGui scrolls it into the window's whole
 // height, and the bar covers the bottom of that. What is in a scroll area of
 // its own counts as far as that area is seen.
-static void keep_focus_above(const HelpScope* scope)
+static void keep_focus_above(const RetroUiHelpScope* scope)
 {
     const ImGuiContext* context = ImGui::GetCurrentContext();
     ImGuiWindow* window = scope->imgui;
@@ -308,18 +278,19 @@ static void keep_focus_above(const HelpScope* scope)
 // With the window's contents done, before its End.
 void retro_ui_internal_help_end(RetroUiHost* host)
 {
+    RetroUiHelpBarState* state = &g_retro_ui.help_bar;
     if (host != nullptr)
     {
         host->help_name[0] = '\0';
         host->help_text[0] = '\0';
         host->help_why = false;
     }
-    g_scope_count--;
-    if (g_scope_count < 0 || g_scope_count >= HELP_SCOPES_MAX)
+    state->scope_count--;
+    if (state->scope_count < 0 || state->scope_count >= RETRO_UI_HELP_SCOPES_MAX)
     {
         return;
     }
-    HelpScope* scope = &g_scopes[g_scope_count];
+    RetroUiHelpScope* scope = &state->scopes[state->scope_count];
     if (scope->window == nullptr)
     {
         return;
@@ -356,21 +327,22 @@ void retro_ui_internal_help_end(RetroUiHost* host)
 
 const char* retro_ui_internal_help_drawn()
 {
-    return g_drawn;
+    return g_retro_ui.help_bar.drawn;
 }
 
 float retro_ui_internal_help_current_height()
 {
-    if (g_scope_count <= 0 || g_scope_count > HELP_SCOPES_MAX)
+    const RetroUiHelpBarState* state = &g_retro_ui.help_bar;
+    if (state->scope_count <= 0 || state->scope_count > RETRO_UI_HELP_SCOPES_MAX)
     {
         return 0.0f;
     }
-    return g_scopes[g_scope_count - 1].height;
+    return state->scopes[state->scope_count - 1].height;
 }
 
 // --- What the items say ---------------------------------------------------------
 
-static void set_help(HelpScope* scope, const char* name, const char* text, bool why)
+static void set_help(RetroUiHelpScope* scope, const char* name, const char* text, bool why)
 {
     scope->found = true;
     scope->window->why = why;
@@ -380,7 +352,7 @@ static void set_help(HelpScope* scope, const char* name, const char* text, bool 
                   name != nullptr ? name : "");
 }
 
-static bool focused(const HelpScope* scope, ImGuiID id)
+static bool focused(const RetroUiHelpScope* scope, ImGuiID id)
 {
     const ImGuiContext* context = ImGui::GetCurrentContext();
     return id != 0 && context->NavId == id && context->NavWindow != nullptr &&
@@ -389,7 +361,7 @@ static bool focused(const HelpScope* scope, ImGuiID id)
 
 // ImGui never gives the focus to a greyed item; this spot over it takes it, so
 // the bar can say why it's greyed. It does nothing when pressed.
-static void add_greyed_spot(HelpScope* scope, const ImRect* rect, ImGuiID id, const char* name, const char* why)
+static void add_greyed_spot(RetroUiHelpScope* scope, const ImRect* rect, ImGuiID id, const char* name, const char* why)
 {
     ImGuiContext* context = ImGui::GetCurrentContext();
     ImGuiLastItemData last = context->LastItemData;
@@ -411,7 +383,7 @@ bool retro_ui_internal_help_item(const char* name, const char* text)
     {
         return true;
     }
-    HelpScope* scope = current_scope();
+    RetroUiHelpScope* scope = current_scope();
     if (scope == nullptr || text == nullptr)
     {
         return false;
@@ -431,7 +403,7 @@ bool retro_ui_internal_help_item(const char* name, const char* text)
 
 void retro_ui_internal_help_row_begin()
 {
-    HelpScope* scope = current_scope();
+    RetroUiHelpScope* scope = current_scope();
     if (scope != nullptr)
     {
         scope->alive_before = ImGui::GetCurrentContext()->NavIdIsAlive;
@@ -442,7 +414,7 @@ void retro_ui_internal_help_row_begin()
 // alive since its begin.
 void retro_ui_internal_help_row_end(const char* name, const char* help)
 {
-    HelpScope* scope = current_scope();
+    RetroUiHelpScope* scope = current_scope();
     if (scope == nullptr || help == nullptr)
     {
         return;
@@ -457,7 +429,7 @@ void retro_ui_internal_help_row_end(const char* name, const char* help)
 
 bool retro_ui_internal_help_greyed_row(ImVec2 corner, const char* name, const char* why)
 {
-    HelpScope* scope = current_scope();
+    RetroUiHelpScope* scope = current_scope();
     if (scope == nullptr || why == nullptr)
     {
         return false;
@@ -472,7 +444,7 @@ bool retro_ui_internal_help_greyed_row(ImVec2 corner, const char* name, const ch
 
 void retro_ui_internal_help_picked(const char* name, const char* help, bool why)
 {
-    HelpScope* scope = current_scope();
+    RetroUiHelpScope* scope = current_scope();
     if (scope == nullptr || help == nullptr)
     {
         return;

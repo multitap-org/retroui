@@ -8,6 +8,7 @@
 
 #include "imgui.h"
 #include "retro_ui.h"
+#include "retro_ui_context.h"
 #include "retro_ui_internal.h"
 
 // --- Shown text -------------------------------------------------------------
@@ -190,22 +191,19 @@ RetroUiClick retro_ui_list_item_click(uint32_t index, const char* label, bool se
 
 // --- Clipped lists ----------------------------------------------------------
 
-// The clipped list being drawn (one at a time).
-static ImGuiListClipper g_clipper;
-
 void retro_ui_begin_clipped(uint32_t count)
 {
-    g_clipper.Begin(static_cast<int>(count));
+    g_retro_ui.clipper.Begin(static_cast<int>(count));
 }
 
 bool retro_ui_clipped_step(uint32_t* first, uint32_t* end)
 {
-    if (!g_clipper.Step())
+    if (!g_retro_ui.clipper.Step())
     {
         return false;   // Step ended the clipper
     }
-    *first = static_cast<uint32_t>(g_clipper.DisplayStart);
-    *end = static_cast<uint32_t>(g_clipper.DisplayEnd);
+    *first = static_cast<uint32_t>(g_retro_ui.clipper.DisplayStart);
+    *end = static_cast<uint32_t>(g_retro_ui.clipper.DisplayEnd);
     return true;
 }
 

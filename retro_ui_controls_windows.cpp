@@ -13,6 +13,7 @@
 #include "pixel_font_imgui.h"
 
 #include "retro_ui.h"
+#include "retro_ui_context.h"
 #include "retro_ui_internal.h"
 #include "side_panel.h"   // a panel's level: the side panel's header height
 #include "touch_list.h"   // TouchDrag
@@ -29,9 +30,6 @@
 // area is a window of its own: while nothing took it, the request is made again
 // inside each scroll area, and after it.
 
-static ImGuiID g_focus_lost_window = 0;   // the window (its id) that asks on its next frame
-static bool    g_focus_asked = false;     // this frame, and not taken yet (focus_waiting)
-
 static bool focus_wanted()
 {
     return ImGui::GetCurrentContext()->ActiveId == 0;
@@ -40,42 +38,35 @@ static bool focus_wanted()
 static void ask_focus()
 {
     retro_ui_internal_focus_next();
-    g_focus_asked = true;
+    g_retro_ui.focus.asked = true;
 }
 
 // Asked this frame, and no entry took it yet.
 static bool focus_waiting()
 {
     const ImGuiContext* context = ImGui::GetCurrentContext();
-    if (g_focus_asked && (!context->NavMoveScoringItems || context->NavMoveResultLocal.ID != 0))
+    if (g_retro_ui.focus.asked && (!context->NavMoveScoringItems || context->NavMoveResultLocal.ID != 0))
     {
-        g_focus_asked = false;
+        g_retro_ui.focus.asked = false;
     }
-    return g_focus_asked;
+    return g_retro_ui.focus.asked;
 }
-
-constexpr int32_t WINDOW_DEPTH_MAX = 8;   // windows drawn inside each other
-static int32_t g_window_depth = 0;
-
-// The popups open when the window began, one entry per window being drawn.
-static int32_t g_popups_before[WINDOW_DEPTH_MAX] = {};
-// The windows being drawn that come back this frame (retro_ui_window_returns).
-static bool    g_window_returned[WINDOW_DEPTH_MAX] = {};
 
 static void window_focus_begin()
 {
-    if (g_window_depth < WINDOW_DEPTH_MAX)
+    RetroUiWindowState* windows = &g_retro_ui.window;
+    if (windows->depth < RETRO_UI_WINDOW_DEPTH_MAX)
     {
-        g_popups_before[g_window_depth] = static_cast<int32_t>(ImGui::GetCurrentContext()->OpenPopupStack.Size);
+        windows->popups_before[windows->depth] = static_cast<int32_t>(ImGui::GetCurrentContext()->OpenPopupStack.Size);
     }
     ImGuiWindow* window = ImGui::GetCurrentWindow();
-    g_focus_asked = false;
-    bool lost = g_focus_lost_window == window->ID;
+    g_retro_ui.focus.asked = false;
+    bool lost = g_retro_ui.focus.lost_window == window->ID;
     if (lost)
     {
-        g_focus_lost_window = 0;
+        g_retro_ui.focus.lost_window = 0;
     }
-    bool opens = ImGui::IsWindowAppearing() && !(g_window_depth < WINDOW_DEPTH_MAX && g_window_returned[g_window_depth]);
+    bool opens = ImGui::IsWindowAppearing() && !(windows->depth < RETRO_UI_WINDOW_DEPTH_MAX && windows->returned[windows->depth]);
     if ((opens || lost) && focus_wanted())
     {
         ask_focus();
@@ -85,33 +76,35 @@ static void window_focus_begin()
 // Nothing in the focused window has the focus: ask on its next frame.
 static void window_focus_end()
 {
+    const RetroUiWindowState* windows = &g_retro_ui.window;
     const ImGuiContext* context = ImGui::GetCurrentContext();
     const ImGuiWindow* window = ImGui::GetCurrentWindow();
     bool pending = context->NavInitRequest || context->NavMoveSubmitted;
     // A list that closed meanwhile gave the focus back to its row, drawn before
     // that: it isn't lost.
-    if (g_window_depth >= 0 && g_window_depth < WINDOW_DEPTH_MAX)
+    if (windows->depth >= 0 && windows->depth < RETRO_UI_WINDOW_DEPTH_MAX)
     {
-        pending = pending || static_cast<int32_t>(context->OpenPopupStack.Size) < g_popups_before[g_window_depth];
+        pending = pending || static_cast<int32_t>(context->OpenPopupStack.Size) < windows->popups_before[windows->depth];
     }
     if (context->NavCursorVisible && focus_wanted() && !pending && context->NavWindow != nullptr && context->NavWindow->RootWindow == window &&
         !context->NavIdIsAlive)
     {
-        g_focus_lost_window = window->ID;
+        g_retro_ui.focus.lost_window = window->ID;
     }
-    g_focus_asked = false;
+    g_retro_ui.focus.asked = false;
 }
 
 // A tab's contents, shown: the first entry when they weren't on the last frame.
 static void tab_focus(const char* imgui_label)
 {
+    const RetroUiWindowState* windows = &g_retro_ui.window;
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     ImGuiID key = ImHashStr("shown", 0, window->GetID(imgui_label));
     int frame = ImGui::GetFrameCount();
     int shown = window->StateStorage.GetInt(key, -1);
     window->StateStorage.SetInt(key, frame);
-    // (g_window_depth counts this window already: its own flag is the one before.)
-    bool back = g_window_depth > 0 && g_window_depth <= WINDOW_DEPTH_MAX && g_window_returned[g_window_depth - 1];
+    // (The depth counts this window already: its own flag is the one before.)
+    bool back = windows->depth > 0 && windows->depth <= RETRO_UI_WINDOW_DEPTH_MAX && windows->returned[windows->depth - 1];
     if (shown != frame - 1 && !back && focus_wanted())
     {
         ask_focus();
@@ -128,13 +121,11 @@ static void tab_focus(const char* imgui_label)
 // frame (the scroll areas in it, its children, are clipped by it). Everything
 // is still laid out: the choice is begun from the row that holds it.
 
-static ImGuiID g_choice_owner = 0;   // the root window the choice's page was up over
-static int     g_choice_frame = -1;  // ... the frame it was last up
-
 static bool choice_page_over(const ImGuiWindow* window)
 {
-    return g_choice_owner != 0 && window->RootWindow != nullptr && window->RootWindow->ID == g_choice_owner &&
-           g_choice_frame >= ImGui::GetFrameCount() - 1;
+    const RetroUiChoicePageState* choice = &g_retro_ui.choice_page;
+    return choice->owner != 0 && window->RootWindow != nullptr && window->RootWindow->ID == choice->owner &&
+           choice->frame >= ImGui::GetFrameCount() - 1;
 }
 
 // Before the contents: true when they are hidden (end with hideable_end then).
@@ -162,28 +153,24 @@ static void hideable_end()
 // keeps its drag in its own storage; when areas are inside each other the
 // innermost one that can scroll takes the drag.
 
-static int  g_drag_taken_frame = -1;   // a list already scrolled with the finger this frame
-static int  g_finger_depth = 0;   // the drag areas being drawn (sliders wait for a sideways finger in them)
-
 constexpr float FINGER_START = 3.0f;   // retro pixels it goes before it's a drag
-static bool g_finger_sideways = false;   // it went sideways first: it's a slider's
-static bool g_finger_up_down = false;    // ... up or down: it scrolls
 
 static void follow_finger()
 {
+    RetroUiFingerState* finger = &g_retro_ui.finger;
     const ImGuiIO& io = ImGui::GetIO();
     if (ImGui::IsMouseClicked(0) || !io.MouseDown[0])
     {
-        g_finger_sideways = false;
-        g_finger_up_down = false;
+        finger->sideways = false;
+        finger->up_down = false;
         return;
     }
     float start = FINGER_START * retro_ui_internal_block();
     ImVec2 moved = ImGui::GetMouseDragDelta(0, 0.0f);
-    if (!g_finger_sideways && !g_finger_up_down && (std::fabs(moved.x) >= start || std::fabs(moved.y) >= start))
+    if (!finger->sideways && !finger->up_down && (std::fabs(moved.x) >= start || std::fabs(moved.y) >= start))
     {
-        g_finger_sideways = std::fabs(moved.x) > std::fabs(moved.y);
-        g_finger_up_down = !g_finger_sideways;
+        finger->sideways = std::fabs(moved.x) > std::fabs(moved.y);
+        finger->up_down = !finger->sideways;
     }
 }
 
@@ -192,6 +179,7 @@ static void follow_finger()
 // inner list that scrolled with the finger this frame keeps it from the outer one.
 static void drag_scroll_area()
 {
+    RetroUiFingerState* finger = &g_retro_ui.finger;
     const ImGuiIO& io = ImGui::GetIO();
     if (io.MouseSource != ImGuiMouseSource_TouchScreen && !retro_ui_page_mode())
     {
@@ -208,13 +196,13 @@ static void drag_scroll_area()
     drag.moved = storage->GetFloat(moved_key, 0.0f);
     // The list's own part: a page window's, under its header and above its help bar.
     ImRect inner = window->InnerRect;
-    bool taken = g_drag_taken_frame == ImGui::GetFrameCount();
+    bool taken = finger->drag_taken_frame == ImGui::GetFrameCount();
     TouchDragInput input;
     input.pressed = ImGui::IsMouseClicked(0);
-    input.down = io.MouseDown[0] && !g_finger_sideways && !taken;
+    input.down = io.MouseDown[0] && !finger->sideways && !taken;
     input.inside = ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows | ImGuiHoveredFlags_AllowWhenBlockedByActiveItem) &&
                    ImGui::IsMouseHoveringRect(inner.Min, inner.Max, false);
-    input.delta_y = g_finger_up_down ? io.MouseDelta.y : 0.0f;
+    input.delta_y = finger->up_down ? io.MouseDelta.y : 0.0f;
     float scroll = ImGui::GetScrollY();
     float before = scroll;
     float most = ImGui::GetScrollMaxY();
@@ -224,7 +212,7 @@ static void drag_scroll_area()
     }
     if (drag.dragging && most > 0.0f)
     {
-        g_drag_taken_frame = ImGui::GetFrameCount();
+        finger->drag_taken_frame = ImGui::GetFrameCount();
     }
     if (scroll != before)
     {
@@ -295,20 +283,18 @@ static bool thin_bar(ImGuiWindow* window, ThinBar* bar)
     return true;
 }
 
-// The window whose bar the mouse or a finger holds (0: none).
-static ImGuiID g_thin_bar_held = 0;
-
 // Held on its column: the list follows the finger (the thumb's middle under
 // it). Before drag_scroll_area: the press is the bar's, not a drag of the rows.
 static void thin_bar_input()
 {
+    RetroUiFingerState* finger = &g_retro_ui.finger;
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     ThinBar bar;
     if (!thin_bar(window, &bar))
     {
-        if (g_thin_bar_held == window->ID)
+        if (finger->thin_bar_held == window->ID)
         {
-            g_thin_bar_held = 0;
+            finger->thin_bar_held = 0;
         }
         return;
     }
@@ -316,21 +302,21 @@ static void thin_bar_input()
     if (ImGui::IsMouseClicked(0) && ImGui::IsWindowHovered(ImGuiHoveredFlags_ChildWindows) &&
         ImGui::IsMouseHoveringRect(bar.column.Min, bar.column.Max, false))
     {
-        g_thin_bar_held = window->ID;
+        finger->thin_bar_held = window->ID;
     }
-    if (g_thin_bar_held != window->ID)
+    if (finger->thin_bar_held != window->ID)
     {
         return;
     }
     if (!io.MouseDown[0])
     {
-        g_thin_bar_held = 0;
+        finger->thin_bar_held = 0;
         return;
     }
     float room = bar.track.GetHeight() - bar.thumb_height;
     float ratio = room > 0.0f ? ImSaturate((io.MousePos.y - bar.track.Min.y - bar.thumb_height * 0.5f) / room) : 0.0f;
     ImGui::SetScrollY(window, std::floor(ratio * window->ScrollMax.y));
-    g_drag_taken_frame = ImGui::GetFrameCount();   // the rows don't drag too
+    finger->drag_taken_frame = ImGui::GetFrameCount();   // the rows don't drag too
 }
 
 // The track (a faint line) and the thumb (the theme's accent).
@@ -353,9 +339,6 @@ static void draw_more_arrows()
 
 // --- Windows ----------------------------------------------------------------
 
-// retro_ui_window_end needs to know whether retro_ui_begin_window ran.
-static bool g_window_visible[WINDOW_DEPTH_MAX] = {};
-
 // Page mode's header height in retro pixels (piccoletto's title bar: a 24
 // pixel icon square).
 constexpr float PAGE_HEADER = 24.0f;
@@ -374,25 +357,17 @@ static void push_dark_title(uint32_t argb)
     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
 }
 
-static bool g_closed_all = false;
-static bool g_closed_all_next = false;   // a choice's page's ×: the panel closes on the page's next frame
-
 bool retro_ui_window_closed_all()
 {
-    return g_closed_all;
+    return g_retro_ui.choice_page.closed_all;
 }
 
 bool retro_ui_window_take_closed_all()
 {
-    bool closed = g_closed_all;
-    g_closed_all = false;
+    bool closed = g_retro_ui.choice_page.closed_all;
+    g_retro_ui.choice_page.closed_all = false;
     return closed;
 }
-
-// What a page window being drawn does besides ImGui's (one per depth).
-static bool g_window_hidden[WINDOW_DEPTH_MAX] = {};   // its contents are under a choice's page
-static bool g_window_drags[WINDOW_DEPTH_MAX] = {};      // a finger drags its own list
-static RetroUiHost* g_window_host[WINDOW_DEPTH_MAX] = {};   // drawn inside a side panel: what it hands out at its end
 
 // A window drawn inside a side panel, its contents done: what it hands the
 // panel. LEFT found nothing when ImGui's move to the left, in this window,
@@ -439,11 +414,9 @@ static void keep_place(const RetroUiWindow* window, bool page, bool hosted)
 // a window that wasn't drawn for one that opens: its place would be the middle
 // again, and its focus the first entry.
 
-static bool    g_window_returns = false;                 // the next window begun comes back (retro_ui_window_returns)
-
 void retro_ui_window_returns(bool returns)
 {
-    g_window_returns = returns;
+    g_retro_ui.window.next_returns = returns;
 }
 
 // Every frame before End: the entry with the focus, kept in the window (in one
@@ -473,8 +446,9 @@ static void focus_restore()
 
 bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* closed)
 {
-    bool returns = g_window_returns;
-    g_window_returns = false;
+    RetroUiWindowState* windows = &g_retro_ui.window;
+    bool returns = windows->next_returns;
+    windows->next_returns = false;
     if (closed != nullptr)
     {
         *closed = false;
@@ -601,8 +575,8 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         ImGui::SetNextWindowFocus();
     }
     bool backdrop = strip || (page && !modal && window->page_backdrop);
-    g_closed_all = hosted && g_closed_all_next;
-    g_closed_all_next = false;
+    g_retro_ui.choice_page.closed_all = hosted && g_retro_ui.choice_page.closed_all_next;
+    g_retro_ui.choice_page.closed_all_next = false;
     if (backdrop)
     {
         // Every widget's backdrop over the game (PORT MANAGER's): the game shows through.
@@ -647,9 +621,9 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         {
             ImGui::SetWindowFocus();
         }
-        if (g_window_depth < WINDOW_DEPTH_MAX)
+        if (windows->depth < RETRO_UI_WINDOW_DEPTH_MAX)
         {
-            g_window_returned[g_window_depth] = returns && ImGui::IsWindowAppearing();
+            windows->returned[windows->depth] = returns && ImGui::IsWindowAppearing();
         }
         if (ImGui::IsWindowAppearing() && !returns)
         {
@@ -667,45 +641,46 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
     // Inside a panel: its help is collected for the panel's bar, none drawn here.
     retro_ui_internal_help_begin(title, block, visible, window->no_help_bar, hosted);
     bool drags = visible && (page || hosted) && !modal && window->scrolls;
-    if (g_window_depth < WINDOW_DEPTH_MAX)
+    if (windows->depth < RETRO_UI_WINDOW_DEPTH_MAX)
     {
-        g_window_visible[g_window_depth] = visible;
-        g_window_hidden[g_window_depth] = visible && (page || hosted) && !modal && hideable_begin();
-        g_window_drags[g_window_depth] = drags;
-        g_window_host[g_window_depth] = hosted ? window->host : nullptr;
+        windows->visible[windows->depth] = visible;
+        windows->hidden[windows->depth] = visible && (page || hosted) && !modal && hideable_begin();
+        windows->drags[windows->depth] = drags;
+        windows->host[windows->depth] = hosted ? window->host : nullptr;
     }
     if (drags)
     {
         follow_finger();
-        g_finger_depth++;
+        g_retro_ui.finger.area_depth++;
         reserve_more_column();
     }
-    g_window_depth++;
+    windows->depth++;
     return visible;
 }
 
 void retro_ui_window_end()
 {
-    g_window_depth--;
-    bool tracked = g_window_depth >= 0 && g_window_depth < WINDOW_DEPTH_MAX;
-    if (tracked && g_window_hidden[g_window_depth])
+    RetroUiWindowState* windows = &g_retro_ui.window;
+    windows->depth--;
+    bool tracked = windows->depth >= 0 && windows->depth < RETRO_UI_WINDOW_DEPTH_MAX;
+    if (tracked && windows->hidden[windows->depth])
     {
         hideable_end();
     }
-    if (tracked && g_window_drags[g_window_depth])
+    if (tracked && windows->drags[windows->depth])
     {
         thin_bar_input();
         drag_scroll_area();
-        g_finger_depth--;
+        g_retro_ui.finger.area_depth--;
         draw_more_arrows();
     }
-    retro_ui_internal_help_end(tracked ? g_window_host[g_window_depth] : nullptr);
-    if (tracked && g_window_host[g_window_depth] != nullptr)
+    retro_ui_internal_help_end(tracked ? windows->host[windows->depth] : nullptr);
+    if (tracked && windows->host[windows->depth] != nullptr)
     {
-        hosted_end(g_window_host[g_window_depth], g_window_visible[g_window_depth]);
-        g_window_host[g_window_depth] = nullptr;
+        hosted_end(windows->host[windows->depth], windows->visible[windows->depth]);
+        windows->host[windows->depth] = nullptr;
     }
-    if (tracked && g_window_visible[g_window_depth])
+    if (tracked && windows->visible[windows->depth])
     {
         window_focus_end();
         focus_keep();
@@ -820,32 +795,21 @@ bool retro_ui_section_header_open(const char* id, const char* label, bool open)
 
 // --- Tabs -------------------------------------------------------------------
 
-// Tabs split the bar's full width equally (Andrés, testing round 1). ImGui
-// lays a bar out on its first tab, before the others are submitted, so the
-// count is the one the bar had on its last frame: the tabs submitted then
-// (ImGui drops the others on that layout). A bar's first frame has no count
-// and its tabs take their labels' width for that one frame. Bars nest (a
-// tab with tabs of its own): one entry per open bar.
-constexpr int32_t TAB_BAR_DEPTH_MAX = 8;
-struct TabBarLayout
-{
-    float    width = 0.0f;   // the bar's width, at its begin
-    uint32_t count = 0;      // its tabs last frame (0: unknown)
-    uint32_t next = 0;       // the next tab's index this frame
-};
-static TabBarLayout g_tab_bars[TAB_BAR_DEPTH_MAX] = {};
-static int32_t g_tab_bar_depth = 0;
+// Tabs split the bar's full width equally; how the width is known on the first
+// tab is with RetroUiTabBarLayout (retro_ui_context.h). Bars nest (a tab with
+// tabs of its own): one entry per open bar.
 
 bool retro_ui_begin_tabs(const char* id)
 {
+    RetroUiTabBarState* tab_bars = &g_retro_ui.tab_bar;
     float width = ImGui::GetContentRegionAvail().x;
     if (!ImGui::BeginTabBar(id))
     {
         return false;
     }
-    if (g_tab_bar_depth < TAB_BAR_DEPTH_MAX)
+    if (tab_bars->depth < RETRO_UI_TAB_BAR_DEPTH_MAX)
     {
-        TabBarLayout* layout = &g_tab_bars[g_tab_bar_depth];
+        RetroUiTabBarLayout* layout = &tab_bars->bars[tab_bars->depth];
         ImGuiTabBar* bar = ImGui::GetCurrentTabBar();
         layout->width = width;
         layout->count = 0;
@@ -858,23 +822,24 @@ bool retro_ui_begin_tabs(const char* id)
             }
         }
     }
-    g_tab_bar_depth++;
+    tab_bars->depth++;
     return true;
 }
 
 void retro_ui_end_tabs()
 {
     ImGui::EndTabBar();
-    g_tab_bar_depth--;
+    g_retro_ui.tab_bar.depth--;
 }
 
 bool retro_ui_begin_tab(const char* id, const char* label, bool select)
 {
+    RetroUiTabBarState* tab_bars = &g_retro_ui.tab_bar;
     char imgui_label[300] = {};
     retro_ui_internal_label_with_id(imgui_label, sizeof(imgui_label), label, id);
-    if (g_tab_bar_depth > 0 && g_tab_bar_depth <= TAB_BAR_DEPTH_MAX)
+    if (tab_bars->depth > 0 && tab_bars->depth <= RETRO_UI_TAB_BAR_DEPTH_MAX)
     {
-        TabBarLayout* layout = &g_tab_bars[g_tab_bar_depth - 1];
+        RetroUiTabBarLayout* layout = &tab_bars->bars[tab_bars->depth - 1];
         uint32_t index = layout->next;
         layout->next++;
         if (layout->count > 0 && index < layout->count)
@@ -901,22 +866,17 @@ void retro_ui_end_tab()
 
 // --- Scroll areas -----------------------------------------------------------
 
-// retro_ui_end_scroll_area needs to know whether its begin showed the contents.
-constexpr int32_t SCROLL_AREA_DEPTH_MAX = 8;
-static bool g_scroll_area_visible[SCROLL_AREA_DEPTH_MAX] = {};
-static bool g_scroll_area_drags[SCROLL_AREA_DEPTH_MAX] = {};   // a finger (or on a page, the mouse) drags it
-static int32_t g_scroll_area_depth = 0;
-
 // Both push the child's background color (ARGB; 0: none); retro_ui_end_scroll_area pops it.
 // On a page (a phone, a console, a TV) no scroll area has a bar: as on any
 // phone, a finger or the mouse drags it (Andrés, 2026-12-20).
 static bool begin_scroll_area(const char* id, float width, float height, uint32_t background, bool finger, int child_flags)
 {
+    RetroUiScrollAreaState* areas = &g_retro_ui.scroll_area;
     bool drags = finger || retro_ui_page_mode();
     if (drags)
     {
         follow_finger();
-        g_finger_depth++;
+        g_retro_ui.finger.area_depth++;
     }
     ImGui::PushStyleColor(ImGuiCol_ChildBg, retro_ui_color_vec4(background));
     bool waiting = focus_waiting();
@@ -941,12 +901,12 @@ static bool begin_scroll_area(const char* id, float width, float height, uint32_
             reserve_more_column();   // its thin bar (draw_more_arrows at its end)
         }
     }
-    if (g_scroll_area_depth < SCROLL_AREA_DEPTH_MAX)
+    if (areas->depth < RETRO_UI_SCROLL_AREA_DEPTH_MAX)
     {
-        g_scroll_area_visible[g_scroll_area_depth] = visible;
-        g_scroll_area_drags[g_scroll_area_depth] = drags;
+        areas->visible[areas->depth] = visible;
+        areas->drags[areas->depth] = drags;
     }
-    g_scroll_area_depth++;
+    areas->depth++;
     return visible;
 }
 
@@ -980,27 +940,25 @@ bool retro_ui_internal_finger_waits()
     {
         return false;
     }
-    return g_finger_depth > 0 && !g_finger_sideways;
+    return g_retro_ui.finger.area_depth > 0 && !g_retro_ui.finger.sideways;
 }
-
-static bool g_finger_takes_focus = false;
 
 void retro_ui_focus_finger_area_first()
 {
-    g_finger_takes_focus = true;
+    g_retro_ui.finger.focus_next_area = true;
 }
 
 // The focus on the first item of the area being drawn (a field that gets it isn't typed in).
 static void take_area_focus()
 {
-    g_finger_takes_focus = false;
+    g_retro_ui.finger.focus_next_area = false;
     retro_ui_internal_focus_next();
 }
 
 bool retro_ui_begin_finger_area(const char* id, float width, float height)
 {
     bool visible = begin_scroll_area(id, width, height, 0x00000000u, true, 0);
-    if (visible && g_finger_takes_focus)
+    if (visible && g_retro_ui.finger.focus_next_area)
     {
         take_area_focus();
     }
@@ -1014,22 +972,23 @@ void retro_ui_end_finger_area()
 
 void retro_ui_end_scroll_area()
 {
-    g_scroll_area_depth--;
-    bool tracked = g_scroll_area_depth >= 0 && g_scroll_area_depth < SCROLL_AREA_DEPTH_MAX;
-    if (tracked && g_scroll_area_drags[g_scroll_area_depth])
+    RetroUiScrollAreaState* areas = &g_retro_ui.scroll_area;
+    areas->depth--;
+    bool tracked = areas->depth >= 0 && areas->depth < RETRO_UI_SCROLL_AREA_DEPTH_MAX;
+    if (tracked && areas->drags[areas->depth])
     {
         if (retro_ui_page_mode())
         {
             thin_bar_input();
         }
         drag_scroll_area();
-        g_finger_depth--;
+        g_retro_ui.finger.area_depth--;
         if (retro_ui_page_mode())
         {
             draw_more_arrows();
         }
     }
-    if (tracked && g_scroll_area_visible[g_scroll_area_depth])
+    if (tracked && areas->visible[areas->depth])
     {
         ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear, nullptr);
     }
@@ -1045,14 +1004,14 @@ void retro_ui_end_scroll_area()
 void retro_ui_focus_next()
 {
     ask_focus();
-    g_focus_asked = false;   // not a window's first focus: retro_ui_focus_past_here leaves it
+    g_retro_ui.focus.asked = false;   // not a window's first focus: retro_ui_focus_past_here leaves it
 }
 
 void retro_ui_focus_past_here()
 {
     // Asked this frame and taken by something above: asked again, for the
     // next entry (the ask starts over from here).
-    if (g_focus_asked && ImGui::GetCurrentContext()->NavMoveResultLocal.ID != 0)
+    if (g_retro_ui.focus.asked && ImGui::GetCurrentContext()->NavMoveResultLocal.ID != 0)
     {
         ask_focus();
     }
@@ -1176,8 +1135,8 @@ bool retro_ui_internal_begin_choice_page(const char* title, const char* name, bo
     }
     if (page)
     {
-        g_choice_owner = owner->ID;
-        g_choice_frame = ImGui::GetFrameCount();
+        g_retro_ui.choice_page.owner = owner->ID;
+        g_retro_ui.choice_page.frame = ImGui::GetFrameCount();
     }
     retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
     bool close_all = false;
@@ -1185,7 +1144,7 @@ bool retro_ui_internal_begin_choice_page(const char* title, const char* name, bo
     if (close_all)
     {
         *back = true;
-        g_closed_all_next = true;
+        g_retro_ui.choice_page.closed_all_next = true;
     }
     ImGui::Indent(strip);
     ImGui::GetCurrentWindow()->StateStorage.SetFloat(ImHashStr("retro_ui_choice_strip"), strip);   // (its end unindents)

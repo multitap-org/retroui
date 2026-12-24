@@ -11,39 +11,34 @@
 #include "pixel_font_imgui.h"
 #include "port_indicators.h"
 #include "retro_ui.h"
+#include "retro_ui_context.h"
 #include "retro_ui_internal.h"
-
-// The last canvas' top left corner, in screen pixels.
-static float g_canvas_x = 0.0f;
-static float g_canvas_y = 0.0f;
 
 void retro_ui_canvas(float width, float height)
 {
     ImVec2 origin = ImGui::GetCursorScreenPos();
-    g_canvas_x = std::floor(origin.x);
-    g_canvas_y = std::floor(origin.y);
+    g_retro_ui.canvas_corner = ImVec2(std::floor(origin.x), std::floor(origin.y));
     ImGui::Dummy(ImVec2(width, height));
 }
 
 void retro_ui_canvas_on_item()
 {
     ImVec2 min = ImGui::GetItemRectMin();
-    g_canvas_x = std::floor(min.x);
-    g_canvas_y = std::floor(min.y);
+    g_retro_ui.canvas_corner = ImVec2(std::floor(min.x), std::floor(min.y));
 }
 
 void retro_ui_canvas_rect(float x, float y, float width, float height, uint32_t argb)
 {
-    float left = g_canvas_x + x;
-    float top = g_canvas_y + y;
+    float left = g_retro_ui.canvas_corner.x + x;
+    float top = g_retro_ui.canvas_corner.y + y;
     ImGui::GetWindowDrawList()->AddRectFilled(ImVec2(left, top), ImVec2(left + width, top + height),
                                               retro_ui_color_imgui(argb));
 }
 
 void retro_ui_canvas_outline(float x, float y, float width, float height, uint32_t argb, float thickness)
 {
-    float left = g_canvas_x + x;
-    float top = g_canvas_y + y;
+    float left = g_retro_ui.canvas_corner.x + x;
+    float top = g_retro_ui.canvas_corner.y + y;
     ImGui::GetWindowDrawList()->AddRect(ImVec2(left, top), ImVec2(left + width, top + height),
                                         retro_ui_color_imgui(argb), 0.0f, 0, thickness);
 }
@@ -51,8 +46,8 @@ void retro_ui_canvas_outline(float x, float y, float width, float height, uint32
 void retro_ui_canvas_image(uint64_t texture, float x, float y, float width, float height, float u_max, float v_max,
                            uint32_t argb)
 {
-    float left = g_canvas_x + x;
-    float top = g_canvas_y + y;
+    float left = g_retro_ui.canvas_corner.x + x;
+    float top = g_retro_ui.canvas_corner.y + y;
     ImGui::GetWindowDrawList()->AddImage(static_cast<ImTextureID>(texture), ImVec2(left, top),
                                          ImVec2(left + width, top + height), ImVec2(0.0f, 0.0f), ImVec2(u_max, v_max),
                                          retro_ui_color_imgui(argb));
@@ -72,7 +67,8 @@ void retro_ui_canvas_image_smooth(uint64_t texture, float x, float y, float widt
 
 void retro_ui_canvas_text(float x, float y, const char* text, uint32_t argb)
 {
-    ImGui::GetWindowDrawList()->AddText(ImVec2(g_canvas_x + x, g_canvas_y + y), retro_ui_color_imgui(argb), text);
+    ImVec2 at(g_retro_ui.canvas_corner.x + x, g_retro_ui.canvas_corner.y + y);
+    ImGui::GetWindowDrawList()->AddText(at, retro_ui_color_imgui(argb), text);
 }
 
 void retro_ui_window_rect(float x, float y, float width, float height, uint32_t argb)

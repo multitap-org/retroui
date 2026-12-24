@@ -80,6 +80,7 @@ comment says what its files draw and for whom.
 | layers over the game | `retro_ui_layer.cpp` |
 | ARGB helpers, the ease-out curve | `retro_ui_color.cpp` |
 | what several of these share (bevel, shadow, columns, "label###id") | `retro_ui_internal.cpp` |
+| what the UI remembers between two calls (one struct per part) | `retro_ui_context.h` |
 | a row and its fields (check, number, slider, color, text, choice) | `retro_ui_controls_fields.cpp` |
 | list rows, tables | `retro_ui_controls_lists.cpp` |
 | id / equal-width / end buttons, tiles | `retro_ui_controls_buttons.cpp` |

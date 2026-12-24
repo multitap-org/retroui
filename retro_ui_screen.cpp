@@ -9,10 +9,9 @@
 #include "imgui.h"
 #include "imgui_internal.h"   // ImGuiWindow, the window list
 
-// --- Scale and page mode ----------------------------------------------------
+#include "retro_ui_context.h"
 
-// Page mode (retro_ui_set_page_mode): windows fill the screen, rows stack.
-static bool g_page_mode = false;
+// --- Scale and page mode ----------------------------------------------------
 
 int32_t retro_ui_scale_for_window(float window_width, float window_height)
 {
@@ -44,43 +43,37 @@ int32_t retro_ui_scale_with_offset(int32_t automatic, int32_t offset)
 
 void retro_ui_set_page_mode(bool on)
 {
-    g_page_mode = on;
+    g_retro_ui.screen.page_mode = on;
 }
-
-static bool g_console = false;
 
 void retro_ui_set_console(bool on)
 {
-    g_console = on;
+    g_retro_ui.screen.console = on;
 }
 
 bool retro_ui_console()
 {
-    return g_console;
+    return g_retro_ui.screen.console;
 }
-
-static float g_guide_height = 0.0f;
 
 void retro_ui_set_guide_height(float retro_pixels)
 {
-    g_guide_height = retro_pixels;
+    g_retro_ui.screen.guide_height = retro_pixels;
 }
 
 float retro_ui_guide_height()
 {
-    return g_guide_height;
+    return g_retro_ui.screen.guide_height;
 }
-
-static float g_bottom_reserved = 0.0f;
 
 void retro_ui_set_bottom_reserved(float pixels)
 {
-    g_bottom_reserved = pixels;
+    g_retro_ui.screen.bottom_reserved = pixels;
 }
 
 float retro_ui_bottom_reserved()
 {
-    return g_bottom_reserved;
+    return g_retro_ui.screen.bottom_reserved;
 }
 
 float retro_ui_help_floor_for(float screen_height, float bottom_reserved, float guide_height, float block)
@@ -93,7 +86,7 @@ float retro_ui_help_floor_for(float screen_height, float bottom_reserved, float 
 
 float retro_ui_help_floor(float block)
 {
-    return retro_ui_help_floor_for(ImGui::GetIO().DisplaySize.y, g_bottom_reserved, g_guide_height, block);
+    return retro_ui_help_floor_for(ImGui::GetIO().DisplaySize.y, g_retro_ui.screen.bottom_reserved, g_retro_ui.screen.guide_height, block);
 }
 
 float retro_ui_keep_above(float top, float height, float floor)
@@ -108,13 +101,13 @@ float retro_ui_keep_above(float top, float height, float floor)
 
 bool retro_ui_page_mode()
 {
-    return g_page_mode;
+    return g_retro_ui.screen.page_mode;
 }
 
 bool retro_ui_page_upright()
 {
     const ImGuiIO& io = ImGui::GetIO();
-    return g_page_mode && io.DisplaySize.y > io.DisplaySize.x;
+    return g_retro_ui.screen.page_mode && io.DisplaySize.y > io.DisplaySize.x;
 }
 
 void retro_ui_center_windows(void)
@@ -141,20 +134,18 @@ void retro_ui_center_windows(void)
 
 // --- Tabs by PAGE LEFT / PAGE RIGHT -----------------------------------------
 
-static int g_page_request = 0;
-
 void retro_ui_set_page_request(int delta)
 {
-    g_page_request = delta;
+    g_retro_ui.screen.page_request = delta;
 }
 
 int retro_ui_tab_switch(int current, int count)
 {
-    if (g_page_request == 0 || count <= 0 || !ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
+    if (g_retro_ui.screen.page_request == 0 || count <= 0 || !ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
     {
         return -1;
     }
-    int target = (current + g_page_request + count) % count;   // wraps around
-    g_page_request = 0;
+    int target = (current + g_retro_ui.screen.page_request + count) % count;   // wraps around
+    g_retro_ui.screen.page_request = 0;
     return target;
 }

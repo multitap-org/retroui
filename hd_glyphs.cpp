@@ -316,6 +316,8 @@ struct HdBuilt
     uint16_t rows[HD_GLYPH_ROWS];   // bit 9 = leftmost
 };
 
+// The pictures above as bits: a table hd_glyphs_init builds and everything else
+// only reads, here and not in the UI's context as pixel_font.cpp's.
 static HdBuilt g_built[HD_PICTURE_COUNT] = {};
 static uint32_t g_count = 0;
 static bool g_ready = false;

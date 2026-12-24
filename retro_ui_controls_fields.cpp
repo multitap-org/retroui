@@ -15,54 +15,32 @@
 #include "pixel_font_imgui.h"
 #include "port_indicators.h"
 #include "retro_ui.h"
+#include "retro_ui_context.h"
 #include "retro_ui_internal.h"
 
 // --- The row ----------------------------------------------------------------
 
-// File state, as ImGui's own (an immediate-mode GUI keeps one current
-// window, line and ID stack): it is only touched between a begin and its end
-// in one frame, on the UI thread.
-//
-// Room kept on the right of the controls: the row's end button (for every
-// control in the row) and a reserved button (for the next control only).
-static float g_row_reserved = 0.0f;
-static float g_next_reserved = 0.0f;
-// The end button held now (RetroUiRow::end_button_hold) and how far, for its
-// ring; the one whose hold went off (letting go of it isn't a press); the
-// row just ended was held.
-static ImGuiID g_end_hold_id = 0;
-static float   g_end_hold_progress = 0.0f;
-static ImGuiID g_end_hold_spent = 0;
-static bool    g_end_held = false;
-// The next control's width set by retro_ui_next_width (0: none).
-static float g_next_width = 0.0f;
-
 float retro_ui_internal_take_control_width()
 {
-    float width = ImGui::GetContentRegionAvail().x - g_row_reserved - g_next_reserved;
-    if (g_next_width > 0.0f)
+    RetroUiRowState* state = &g_retro_ui.row;
+    float width = ImGui::GetContentRegionAvail().x - state->reserved - state->next_reserved;
+    if (state->next_width > 0.0f)
     {
-        width = g_next_width;
+        width = state->next_width;
     }
-    g_next_reserved = 0.0f;
-    g_next_width = 0.0f;
+    state->next_reserved = 0.0f;
+    state->next_width = 0.0f;
     return width;
 }
 
 void retro_ui_next_width(float width)
 {
-    g_next_width = width;
+    g_retro_ui.row.next_width = width;
 }
-
-static ImVec2 g_row_corner;   // where the row being drawn starts
-
-static bool g_rows_stacked = false;
-static bool g_row_focused = false;
-static bool g_focus_before_row = false;   // the focus was already drawn when the row began
 
 void retro_ui_set_rows_stacked(bool on)
 {
-    g_rows_stacked = on;
+    g_retro_ui.row.stacked = on;
 }
 
 void retro_ui_push_close_rows()
@@ -78,7 +56,7 @@ void retro_ui_pop_close_rows()
 
 bool retro_ui_row_focused()
 {
-    return g_row_focused;
+    return g_retro_ui.row.focused;
 }
 
 // The end button's width; one with a hold has room for its ring too.
@@ -94,12 +72,13 @@ static float end_button_width(const RetroUiRow* row)
 }
 
 // The end button with a hold: its ring, filling while it's held. True when pressed
-// (not the let-go after a hold); g_end_held when the hold went off.
+// (not the let-go after a hold); the row is held (end_held) when the hold went off.
 static bool end_button_with_hold(const RetroUiRow* row, bool usable, float width)
 {
+    RetroUiRowState* state = &g_retro_ui.row;
     ImGuiID id = ImGui::GetID("###hold");   // the button's own id (the label's "###hold")
     char shown[160] = {};
-    retro_ui_hold_label(row->end_button, g_end_hold_id == id ? g_end_hold_progress : 0.0f, shown, sizeof(shown));
+    retro_ui_hold_label(row->end_button, state->end_hold_id == id ? state->end_hold_progress : 0.0f, shown, sizeof(shown));
     char label[200] = {};
     std::snprintf(label, sizeof(label), "%s###hold", shown);   // (the id stays while the ring turns)
     bool pressed = retro_ui_button_sized(label, width, 0.0f) && usable;
@@ -111,22 +90,22 @@ static bool end_button_with_hold(const RetroUiRow* row, bool usable, float width
     float progress = retro_ui_item_hold(row->end_button_hold, &done);
     if (progress > 0.0f)
     {
-        g_end_hold_id = id;
-        g_end_hold_progress = progress;
+        state->end_hold_id = id;
+        state->end_hold_progress = progress;
     }
-    else if (g_end_hold_id == id)
+    else if (state->end_hold_id == id)
     {
-        g_end_hold_id = 0;
-        g_end_hold_progress = 0.0f;
+        state->end_hold_id = 0;
+        state->end_hold_progress = 0.0f;
     }
     if (done)
     {
-        g_end_held = true;
-        g_end_hold_spent = id;
+        state->end_held = true;
+        state->end_hold_spent = id;
     }
-    if (g_end_hold_spent == id && (pressed || !ImGui::IsItemActive()))
+    if (state->end_hold_spent == id && (pressed || !ImGui::IsItemActive()))
     {
-        g_end_hold_spent = done ? id : 0;
+        state->end_hold_spent = done ? id : 0;
         pressed = false;   // the let-go after the hold
     }
     return pressed;
@@ -134,21 +113,16 @@ static bool end_button_with_hold(const RetroUiRow* row, bool usable, float width
 
 bool retro_ui_row_end_held()
 {
-    return g_end_held;
+    return g_retro_ui.row.end_held;
 }
 
 constexpr float CARD_SQUARE = 6.0f;   // a layer's square, its edge included (retro pixels)
 constexpr float CARD_SQUARE_EDGE = 1.0f;
 
-// The marker column: three boxes (core, folder, game), a square in each filled
-// whose layer holds a value; rows without boxes keep their room (and a single
-// `marker` goes in the first). Each box's tooltip says what its layer is.
-static int g_box_clicked = -1;   // the box a click cleared on the last row begun (-1: none)
-
 int retro_ui_row_box_clicked()
 {
-    int box = g_box_clicked;
-    g_box_clicked = -1;
+    int box = g_retro_ui.row.box_clicked;
+    g_retro_ui.row.box_clicked = -1;
     return box;
 }
 
@@ -191,9 +165,12 @@ static void draw_layer_square(ImDrawList* draw, ImVec2 at, float side, float blo
     draw->AddRect(at, end, retro_ui_color_imgui(color), 0.0f, 0, CARD_SQUARE_EDGE * block);
 }
 
+// The marker column: three boxes (core, folder, game), a square in each filled
+// whose layer holds a value; rows without boxes keep their room (and a single
+// `marker` goes in the first). Each box's tooltip says what its layer is.
 static void draw_marker_boxes(const RetroUiRow* row)
 {
-    g_box_clicked = -1;
+    g_retro_ui.row.box_clicked = -1;
     float text = ImGui::GetTextLineHeight();
     float pixel = std::floor(text / 8.0f) > 1.0f ? std::floor(text / 8.0f) : 1.0f;   // a retro pixel
     float box_width = marker_box_width();
@@ -233,7 +210,7 @@ static void draw_marker_boxes(const RetroUiRow* row)
         // A click on a filled one clears that layer's value (Andrés, 2026-12-17).
         if (ImGui::IsMouseClicked(ImGuiMouseButton_Left) && ImGui::GetActiveID() == 0)
         {
-            g_box_clicked = i;
+            g_retro_ui.row.box_clicked = i;
         }
     }
     ImGui::Dummy(ImVec2(total, ImGui::GetFrameHeight()));
@@ -262,14 +239,6 @@ constexpr float CARD_PAD = 4.0f;      // retro pixels around the card's contents
 constexpr float CARD_PICKED = 2.0f;   // the picked card's outline
 constexpr float CARD_SQUARE_GAP = 3.0f;
 
-static ImDrawListSplitter g_card_splitter;   // the card goes under the row, drawn once its height is known
-static bool    g_card = false;               // the row being drawn is a card
-static ImVec2  g_card_corner;                // its face's top left corner
-static ImVec2  g_card_top;                   // its contents' top left corner
-static float   g_card_inset = 0.0f;          // taken off the right of the window's work area
-static ImGuiID g_card_id = 0;                // its cover's id, and its height's key in the window's storage
-static bool    g_card_picked = false;        // the first tap picked it: its contents act
-
 static bool row_is_card()
 {
     return retro_ui_page_mode();
@@ -297,24 +266,25 @@ static bool cards_take_two_taps()
 // It takes no room, and the keys never reach it.
 static void card_cover(ImGuiWindow* window, float right)
 {
-    float height = window->StateStorage.GetFloat(g_card_id, 0.0f);   // last frame's
-    if (g_card_picked || height <= 0.0f || !cards_take_two_taps())
+    RetroUiCardState* card = &g_retro_ui.card;
+    float height = window->StateStorage.GetFloat(card->id, 0.0f);   // last frame's
+    if (card->picked || height <= 0.0f || !cards_take_two_taps())
     {
         return;
     }
-    ImRect box(g_card_corner, ImVec2(right, g_card_corner.y + height));
+    ImRect box(card->corner, ImVec2(right, card->corner.y + height));
     // A greyed card is picked too: its help says why it's greyed.
     ImGuiContext* context = ImGui::GetCurrentContext();
     ImGuiItemFlags flags = context->CurrentItemFlags;
     context->CurrentItemFlags &= ~ImGuiItemFlags_Disabled;
-    if (ImGui::ItemAdd(box, g_card_id, nullptr, ImGuiItemFlags_NoNav))
+    if (ImGui::ItemAdd(box, card->id, nullptr, ImGuiItemFlags_NoNav))
     {
         bool hovered = false;
         bool held = false;
-        if (ImGui::ButtonBehavior(box, g_card_id, &hovered, &held))
+        if (ImGui::ButtonBehavior(box, card->id, &hovered, &held))
         {
-            window->StateStorage.SetInt(picked_key(), static_cast<int>(g_card_id));
-            g_card_picked = true;
+            window->StateStorage.SetInt(picked_key(), static_cast<int>(card->id));
+            card->picked = true;
         }
     }
     context->CurrentItemFlags = flags;
@@ -322,23 +292,23 @@ static void card_cover(ImGuiWindow* window, float right)
 
 static void card_begin()
 {
+    RetroUiCardState* card = &g_retro_ui.card;
     // The contents sit inside the card, pad from each side: drawn outside
     // them, a card in a scrolling child (the strip windows) loses its sides.
     float pad = CARD_PAD * retro_ui_internal_block();
     ImGuiWindow* window = ImGui::GetCurrentWindow();
-    g_card_corner = ImGui::GetCursorScreenPos();
-    g_card_id = window->GetID("##card");
-    g_card_picked = cards_take_two_taps() && window->StateStorage.GetInt(picked_key(), 0) == static_cast<int>(g_card_id);
+    card->corner = ImGui::GetCursorScreenPos();
+    card->id = window->GetID("##card");
+    card->picked = cards_take_two_taps() && window->StateStorage.GetInt(picked_key(), 0) == static_cast<int>(card->id);
     card_cover(window, window->ContentRegionRect.Max.x);
     ImGui::Dummy(ImVec2(0.0f, pad - ImGui::GetStyle().ItemSpacing.y > 0.0f ? pad - ImGui::GetStyle().ItemSpacing.y : 0.0f));
     ImGui::Indent(pad);
     window->WorkRect.Max.x -= pad;
     window->ContentRegionRect.Max.x -= pad;
-    g_card_inset = pad;
-    g_card_top = ImGui::GetCursorScreenPos();
-    g_card_splitter.Split(ImGui::GetWindowDrawList(), 2);
-    g_card_splitter.SetCurrentChannel(ImGui::GetWindowDrawList(), 1);
-    g_card = true;
+    card->inset = pad;
+    card->splitter.Split(ImGui::GetWindowDrawList(), 2);
+    card->splitter.SetCurrentChannel(ImGui::GetWindowDrawList(), 1);
+    card->drawing = true;
     retro_ui_internal_card_text_begin();
 }
 
@@ -366,7 +336,7 @@ static bool card_bottom_row(const RetroUiRow* row)
         if (tapped)
         {
             // The row's caller asks for it after its begin, before this is drawn: the next frame's begin hands it out.
-            ImGui::GetCurrentWindow()->StateStorage.SetInt(g_card_id + 1u, i + 1);
+            ImGui::GetCurrentWindow()->StateStorage.SetInt(g_retro_ui.card.id + 1u, i + 1);
         }
         if (lit && row->box_help[i] != nullptr && !retro_ui_internal_help_item(nullptr, row->box_help[i]))
         {
@@ -411,7 +381,8 @@ static bool card_bottom_row(const RetroUiRow* row)
 // the next frame's cover. True when its bottom row's RESET was pressed.
 static bool card_end(const RetroUiRow* row)
 {
-    if (!g_card)
+    RetroUiCardState* card = &g_retro_ui.card;
+    if (!card->drawing)
     {
         return false;
     }
@@ -421,34 +392,34 @@ static bool card_end(const RetroUiRow* row)
         pressed = card_bottom_row(row);
     }
     retro_ui_internal_card_text_end();
-    g_card = false;
+    card->drawing = false;
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    g_card_splitter.SetCurrentChannel(draw, 0);
+    card->splitter.SetCurrentChannel(draw, 0);
     const RetroUiPalette* palette = retro_ui_palette();
     float block = retro_ui_internal_block();
     float pad = CARD_PAD * block;
     float bottom = ImGui::GetCursorScreenPos().y - ImGui::GetStyle().ItemSpacing.y + pad;
     ImGuiWindow* window = ImGui::GetCurrentWindow();
-    window->WorkRect.Max.x += g_card_inset;
-    window->ContentRegionRect.Max.x += g_card_inset;
-    ImGui::Unindent(g_card_inset);
-    g_card_inset = 0.0f;
+    window->WorkRect.Max.x += card->inset;
+    window->ContentRegionRect.Max.x += card->inset;
+    ImGui::Unindent(card->inset);
+    card->inset = 0.0f;
     float right = window->ContentRegionRect.Max.x;
-    ImVec2 min(g_card_corner.x, g_card_corner.y);
+    ImVec2 min(card->corner.x, card->corner.y);
     draw->AddRectFilled(min, ImVec2(right, bottom), retro_ui_color_imgui(palette->button_idle));
-    if (g_card_picked)
+    if (card->picked)
     {
         draw->AddRect(min, ImVec2(right, bottom), retro_ui_color_imgui(palette->edge), 0.0f, 0, CARD_PICKED * block);
     }
-    g_card_splitter.Merge(draw);
-    window->StateStorage.SetFloat(g_card_id, bottom - min.y);
+    card->splitter.Merge(draw);
+    window->StateStorage.SetFloat(card->id, bottom - min.y);
     ImGui::Dummy(ImVec2(0.0f, pad));
     return pressed;
 }
 
 void retro_ui_row_begin(const RetroUiRow* row)
 {
-    g_focus_before_row = ImGui::GetCurrentContext()->NavIdIsAlive;
+    g_retro_ui.row.focus_before = ImGui::GetCurrentContext()->NavIdIsAlive;
     // A forgotten id: one shared by such rows (ImGui flags the clash in a
     // debug build) rather than a crash in PushID on a null string.
     ImGui::PushID(row->id != nullptr ? row->id : "##row");
@@ -457,20 +428,20 @@ void retro_ui_row_begin(const RetroUiRow* row)
     {
         card_begin();
     }
-    g_row_corner = ImGui::GetCursorScreenPos();
+    g_retro_ui.row.corner = ImGui::GetCursorScreenPos();
     retro_ui_internal_set_label(row->label);
     retro_ui_internal_help_row_begin();
     // On a card with layers the end button is in its bottom row: the control
     // has the line's whole width.
     bool end_on_line = row->end_button != nullptr && !(card && row->marker_boxes);
-    g_row_reserved = end_on_line ? end_button_width(row) + retro_ui_item_spacing() : 0.0f;
-    g_next_reserved = 0.0f;
+    g_retro_ui.row.reserved = end_on_line ? end_button_width(row) + retro_ui_item_spacing() : 0.0f;
+    g_retro_ui.row.next_reserved = 0.0f;
     if (card)
     {
         // The boxes are its bottom row's squares: one tapped last frame.
         ImGuiStorage* storage = &ImGui::GetCurrentWindow()->StateStorage;
-        g_box_clicked = storage->GetInt(g_card_id + 1u, 0) - 1;
-        storage->SetInt(g_card_id + 1u, 0);
+        g_retro_ui.row.box_clicked = storage->GetInt(g_retro_ui.card.id + 1u, 0) - 1;
+        storage->SetInt(g_retro_ui.card.id + 1u, 0);
     }
     else if (row->marker_column || row->marker_boxes || row->marker != nullptr)
     {
@@ -531,7 +502,7 @@ void retro_ui_row_begin(const RetroUiRow* row)
                 retro_ui_item_tooltip(row->help);
             }
         }
-        if (card || retro_ui_page_upright() || g_rows_stacked)
+        if (card || retro_ui_page_upright() || g_retro_ui.row.stacked)
         {
             // A card, or a narrow column: the control goes under its label
             // and takes the width (the next line starts at the window's left).
@@ -550,11 +521,11 @@ void retro_ui_row_begin(const RetroUiRow* row)
 bool retro_ui_row_end(const RetroUiRow* row)
 {
     bool pressed = false;
-    g_end_held = false;
+    g_retro_ui.row.end_held = false;
     if (!row->enabled)
     {
         // A disabled item needs AllowWhenDisabled for its tooltip.
-        if (!retro_ui_internal_help_greyed_row(g_row_corner, row->label, row->disabled_help) && row->disabled_help != nullptr &&
+        if (!retro_ui_internal_help_greyed_row(g_retro_ui.row.corner, row->label, row->disabled_help) && row->disabled_help != nullptr &&
             ImGui::IsItemHovered(ImGuiHoveredFlags_AllowWhenDisabled))
         {
             retro_ui_tooltip(row->disabled_help);
@@ -563,8 +534,8 @@ bool retro_ui_row_end(const RetroUiRow* row)
     // The end button fills the room kept for it: greyed out while hidden or
     // while the row is disabled, so every row ends at the right edge. (A
     // card with layers has it in its bottom row: card_end.)
-    bool card_with_layers = g_card && row->marker_boxes;
-    bool picked = g_card && g_card_picked;
+    bool card_with_layers = g_retro_ui.card.drawing && row->marker_boxes;
+    bool picked = g_retro_ui.card.drawing && g_retro_ui.card.picked;
     if (row->end_button != nullptr && !card_with_layers)
     {
         bool usable = row->enabled && !row->end_button_hidden;
@@ -615,9 +586,9 @@ bool retro_ui_row_end(const RetroUiRow* row)
         // The picked card's help in the help bar (a greyed one says why).
         retro_ui_internal_help_picked(row->label, row->enabled ? row->help : row->disabled_help, !row->enabled);
     }
-    g_row_reserved = 0.0f;
-    g_next_reserved = 0.0f;
-    g_row_focused = !g_focus_before_row && ImGui::GetCurrentContext()->NavIdIsAlive;
+    g_retro_ui.row.reserved = 0.0f;
+    g_retro_ui.row.next_reserved = 0.0f;
+    g_retro_ui.row.focused = !g_retro_ui.row.focus_before && ImGui::GetCurrentContext()->NavIdIsAlive;
     if (!card_with_layers)
     {
         card_end(row);
@@ -628,7 +599,7 @@ bool retro_ui_row_end(const RetroUiRow* row)
 
 void retro_ui_reserve_button(const char* label)
 {
-    g_next_reserved += retro_ui_button_width(label) + retro_ui_item_spacing();
+    g_retro_ui.row.next_reserved += retro_ui_button_width(label) + retro_ui_item_spacing();
 }
 
 bool retro_ui_row_button(const char* id, const char* label)
@@ -941,8 +912,8 @@ bool retro_ui_color_field(const char* id, uint32_t* argb)
     ImGui::PopID();
     // The swatch has its own size: a width or reserved button set for this
     // control is used up here, not left for the next one.
-    g_next_reserved = 0.0f;
-    g_next_width = 0.0f;
+    g_retro_ui.row.next_reserved = 0.0f;
+    g_retro_ui.row.next_width = 0.0f;
     return changed;
 }
 

@@ -13,6 +13,7 @@
 
 #include "pixel_font_imgui.h"
 #include "retro_ui.h"
+#include "retro_ui_context.h"
 #include "retro_ui_internal.h"   // the HD font and the sampler text needs
 #include "retro_ui_controls.h"
 
@@ -266,11 +267,9 @@ static bool panel_button(const char* id, const char* label, float x, float y, fl
     return pressed;
 }
 
-static float g_first_hold = 0.0f;   // the first button held (one card takes presses at a time)
-
 const char* continue_view_first_label(const ContinueViewCard* card, char* out, size_t out_size)
 {
-    float hold = g_first_hold > card->first_hold ? g_first_hold : card->first_hold;
+    float hold = g_retro_ui.continue_first_hold > card->first_hold ? g_retro_ui.continue_first_hold : card->first_hold;
     if (card->first_hold_seconds <= 0.0f)
     {
         return card->first_label;
@@ -286,7 +285,7 @@ bool continue_view_first_pressed(const ContinueViewCard* card, bool tapped)
         return tapped;
     }
     bool done = false;
-    g_first_hold = retro_ui_item_hold(card->first_hold_seconds, &done);
+    g_retro_ui.continue_first_hold = retro_ui_item_hold(card->first_hold_seconds, &done);
     return done;
 }
 

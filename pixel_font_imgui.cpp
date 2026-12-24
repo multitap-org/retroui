@@ -124,7 +124,7 @@ static bool loader_load_glyph(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked
 // The loader and the config both ways of adding the font share.
 static void pixel_font_config(ImFontConfig* config, bool merge)
 {
-    static ImFontLoader loader;
+    static ImFontLoader loader;   // always filled the same: ImGui keeps its address while the font lives
     loader.Name = "piccolo pixel font";
     loader.FontSrcInit = loader_src_init;
     loader.FontSrcGetGlyphIndexFromCodepoint = loader_glyph_index;

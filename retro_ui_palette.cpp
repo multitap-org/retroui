@@ -8,6 +8,7 @@
 
 #include "imgui.h"
 
+#include "retro_ui_context.h"
 #include "retro_ui_internal.h"
 
 // --- The built-in themes ----------------------------------------------------
@@ -927,10 +928,8 @@ static const RetroUiPalette THEMES[] = {
     },
 };
 
-static RetroUiPalette g_palette = THEMES[0];
-
-// retro_ui_push_palette's saved palette (one level: never nested).
-static RetroUiPalette g_palette_before = THEMES[0];
+// All the UI's state (retro_ui_context.h). It is here because it starts with the first theme.
+RetroUiContext g_retro_ui = {.palette = {.current = THEMES[0], .pushed_over = THEMES[0]}};
 
 const RetroUiPalette* retro_ui_theme_palette(RetroUiTheme theme)
 {
@@ -1005,8 +1004,8 @@ void retro_ui_danger_palette(const RetroUiPalette* base, RetroUiPalette* out)
 // it can be told apart from the hovered one (the highlight) next to it.
 static uint32_t selected_color()
 {
-    uint32_t a = g_palette.highlight;
-    uint32_t b = g_palette.panel_face;
+    uint32_t a = g_retro_ui.palette.current.highlight;
+    uint32_t b = g_retro_ui.palette.current.panel_face;
     uint32_t mixed = 0xFF000000u;
     for (int shift = 0; shift <= 16; shift += 8)
     {
@@ -1018,48 +1017,49 @@ static uint32_t selected_color()
 
 void retro_ui_internal_push_theme_colors()
 {
-    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(g_palette.text));
-    ImGui::PushStyleColor(ImGuiCol_TextDisabled, retro_ui_color_vec4(g_palette.text_disabled));
-    ImGui::PushStyleColor(ImGuiCol_WindowBg, retro_ui_color_vec4(g_palette.panel_face));
-    ImGui::PushStyleColor(ImGuiCol_ChildBg, retro_ui_color_vec4(g_palette.field_face));
-    ImGui::PushStyleColor(ImGuiCol_PopupBg, retro_ui_color_vec4(g_palette.panel_face));
-    ImGui::PushStyleColor(ImGuiCol_Border, retro_ui_color_vec4(g_palette.panel_dark));
-    ImGui::PushStyleColor(ImGuiCol_TitleBg, retro_ui_color_vec4(g_palette.bar_face));
-    ImGui::PushStyleColor(ImGuiCol_TitleBgActive, retro_ui_color_vec4(g_palette.bar_face));
-    ImGui::PushStyleColor(ImGuiCol_TitleBgCollapsed, retro_ui_color_vec4(g_palette.bar_face));
-    ImGui::PushStyleColor(ImGuiCol_MenuBarBg, retro_ui_color_vec4(g_palette.bar_face));
-    ImGui::PushStyleColor(ImGuiCol_FrameBg, retro_ui_color_vec4(g_palette.field_face));
-    ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, retro_ui_color_vec4(g_palette.field_hover));
-    ImGui::PushStyleColor(ImGuiCol_FrameBgActive, retro_ui_color_vec4(g_palette.field_hover));
-    ImGui::PushStyleColor(ImGuiCol_Button, retro_ui_color_vec4(g_palette.button_face));
-    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, retro_ui_color_vec4(g_palette.highlight));
-    ImGui::PushStyleColor(ImGuiCol_ButtonActive, retro_ui_color_vec4(g_palette.highlight));
+    const RetroUiPalette* palette = &g_retro_ui.palette.current;
+    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(palette->text));
+    ImGui::PushStyleColor(ImGuiCol_TextDisabled, retro_ui_color_vec4(palette->text_disabled));
+    ImGui::PushStyleColor(ImGuiCol_WindowBg, retro_ui_color_vec4(palette->panel_face));
+    ImGui::PushStyleColor(ImGuiCol_ChildBg, retro_ui_color_vec4(palette->field_face));
+    ImGui::PushStyleColor(ImGuiCol_PopupBg, retro_ui_color_vec4(palette->panel_face));
+    ImGui::PushStyleColor(ImGuiCol_Border, retro_ui_color_vec4(palette->panel_dark));
+    ImGui::PushStyleColor(ImGuiCol_TitleBg, retro_ui_color_vec4(palette->bar_face));
+    ImGui::PushStyleColor(ImGuiCol_TitleBgActive, retro_ui_color_vec4(palette->bar_face));
+    ImGui::PushStyleColor(ImGuiCol_TitleBgCollapsed, retro_ui_color_vec4(palette->bar_face));
+    ImGui::PushStyleColor(ImGuiCol_MenuBarBg, retro_ui_color_vec4(palette->bar_face));
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, retro_ui_color_vec4(palette->field_face));
+    ImGui::PushStyleColor(ImGuiCol_FrameBgHovered, retro_ui_color_vec4(palette->field_hover));
+    ImGui::PushStyleColor(ImGuiCol_FrameBgActive, retro_ui_color_vec4(palette->field_hover));
+    ImGui::PushStyleColor(ImGuiCol_Button, retro_ui_color_vec4(palette->button_face));
+    ImGui::PushStyleColor(ImGuiCol_ButtonHovered, retro_ui_color_vec4(palette->highlight));
+    ImGui::PushStyleColor(ImGuiCol_ButtonActive, retro_ui_color_vec4(palette->highlight));
     ImGui::PushStyleColor(ImGuiCol_Header, retro_ui_color_vec4(selected_color()));
-    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, retro_ui_color_vec4(g_palette.highlight));
-    ImGui::PushStyleColor(ImGuiCol_HeaderActive, retro_ui_color_vec4(g_palette.highlight));
-    ImGui::PushStyleColor(ImGuiCol_CheckMark, retro_ui_color_vec4(g_palette.text_highlight));
+    ImGui::PushStyleColor(ImGuiCol_HeaderHovered, retro_ui_color_vec4(palette->highlight));
+    ImGui::PushStyleColor(ImGuiCol_HeaderActive, retro_ui_color_vec4(palette->highlight));
+    ImGui::PushStyleColor(ImGuiCol_CheckMark, retro_ui_color_vec4(palette->text_highlight));
     // Scroll bars are drawn by retro_ui_scrollbars(); ImGui's are hidden.
     ImGui::PushStyleColor(ImGuiCol_ScrollbarBg, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     ImGui::PushStyleColor(ImGuiCol_ScrollbarGrab, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabHovered, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     ImGui::PushStyleColor(ImGuiCol_ScrollbarGrabActive, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
-    ImGui::PushStyleColor(ImGuiCol_NavCursor, retro_ui_color_vec4(g_palette.edge));
-    ImGui::PushStyleColor(ImGuiCol_SliderGrab, retro_ui_color_vec4(g_palette.control));   // (a control, r2a077)
-    ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, retro_ui_color_vec4(g_palette.highlight));
-    ImGui::PushStyleColor(ImGuiCol_Tab, retro_ui_color_vec4(g_palette.bar_dark));
-    ImGui::PushStyleColor(ImGuiCol_TabHovered, retro_ui_color_vec4(g_palette.highlight));
-    ImGui::PushStyleColor(ImGuiCol_TabSelected, retro_ui_color_vec4(g_palette.bar_face));
-    ImGui::PushStyleColor(ImGuiCol_TabSelectedOverline, retro_ui_color_vec4(g_palette.text_highlight));
-    ImGui::PushStyleColor(ImGuiCol_TabDimmed, retro_ui_color_vec4(g_palette.bar_dark));
-    ImGui::PushStyleColor(ImGuiCol_TabDimmedSelected, retro_ui_color_vec4(g_palette.bar_face));
-    ImGui::PushStyleColor(ImGuiCol_Separator, retro_ui_color_vec4(g_palette.panel_dark));
+    ImGui::PushStyleColor(ImGuiCol_NavCursor, retro_ui_color_vec4(palette->edge));
+    ImGui::PushStyleColor(ImGuiCol_SliderGrab, retro_ui_color_vec4(palette->control));   // (a control, r2a077)
+    ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, retro_ui_color_vec4(palette->highlight));
+    ImGui::PushStyleColor(ImGuiCol_Tab, retro_ui_color_vec4(palette->bar_dark));
+    ImGui::PushStyleColor(ImGuiCol_TabHovered, retro_ui_color_vec4(palette->highlight));
+    ImGui::PushStyleColor(ImGuiCol_TabSelected, retro_ui_color_vec4(palette->bar_face));
+    ImGui::PushStyleColor(ImGuiCol_TabSelectedOverline, retro_ui_color_vec4(palette->text_highlight));
+    ImGui::PushStyleColor(ImGuiCol_TabDimmed, retro_ui_color_vec4(palette->bar_dark));
+    ImGui::PushStyleColor(ImGuiCol_TabDimmedSelected, retro_ui_color_vec4(palette->bar_face));
+    ImGui::PushStyleColor(ImGuiCol_Separator, retro_ui_color_vec4(palette->panel_dark));
 }
 
 // --- The palette in use -----------------------------------------------------
 
 void retro_ui_set_palette(const RetroUiPalette* palette)
 {
-    g_palette = *palette;
+    g_retro_ui.palette.current = *palette;
     // Lines drawn from the font texture would look like text to
     // retro_ui_text_shadows(); without it they are plain shapes (and the
     // UI's lines are one pixel, square, anyway).
@@ -1075,7 +1075,7 @@ void retro_ui_set_palette(const RetroUiPalette* palette)
     // The focus outline everywhere, the touch screens too (they push no
     // theme): the theme's edge, square (Andrés, r2a066 / r2a070: it was
     // ImGui's own light blue, rounded; rounding maybe one day in an HD theme).
-    ImGui::GetStyle().Colors[ImGuiCol_NavCursor] = retro_ui_color_vec4(g_palette.edge);
+    ImGui::GetStyle().Colors[ImGuiCol_NavCursor] = retro_ui_color_vec4(g_retro_ui.palette.current.edge);
     // Rounded corners need the UI scale, which isn't known here: they are
     // pushed with the rest of the theme (retro_ui_push_theme), and the shared
     // drawing helpers (touch_ui_face, ...) read corner_radius themselves.
@@ -1088,12 +1088,8 @@ void retro_ui_set_palette(const RetroUiPalette* palette)
 
 const RetroUiPalette* retro_ui_palette()
 {
-    return &g_palette;
+    return &g_retro_ui.palette.current;
 }
-
-static uint32_t g_window_text = 0;
-static uint32_t g_window_text_disabled = 0;
-static bool g_card_text = false;
 
 // Each channel halfway from `a` to `b`, opaque.
 static uint32_t halfway(uint32_t a, uint32_t b)
@@ -1110,62 +1106,63 @@ static uint32_t halfway(uint32_t a, uint32_t b)
 
 void retro_ui_internal_card_text_begin()
 {
-    if (g_card_text)
+    RetroUiPaletteState* state = &g_retro_ui.palette;
+    if (state->on_card)
     {
         return;
     }
-    g_card_text = true;
-    g_window_text = g_palette.text;
-    g_window_text_disabled = g_palette.text_disabled;
-    g_palette.text = g_palette.button_idle_text;
-    g_palette.text_disabled = halfway(g_palette.button_idle_text, g_palette.button_idle);
-    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(g_palette.text));
-    ImGui::PushStyleColor(ImGuiCol_TextDisabled, retro_ui_color_vec4(g_palette.text_disabled));
+    state->on_card = true;
+    state->window_text = state->current.text;
+    state->window_text_disabled = state->current.text_disabled;
+    state->current.text = state->current.button_idle_text;
+    state->current.text_disabled = halfway(state->current.button_idle_text, state->current.button_idle);
+    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(state->current.text));
+    ImGui::PushStyleColor(ImGuiCol_TextDisabled, retro_ui_color_vec4(state->current.text_disabled));
 }
 
 uint32_t retro_ui_internal_window_text_disabled()
 {
-    return g_card_text ? g_window_text_disabled : g_palette.text_disabled;
+    const RetroUiPaletteState* state = &g_retro_ui.palette;
+    return state->on_card ? state->window_text_disabled : state->current.text_disabled;
 }
 
 void retro_ui_internal_card_text_end()
 {
-    if (!g_card_text)
+    RetroUiPaletteState* state = &g_retro_ui.palette;
+    if (!state->on_card)
     {
         return;
     }
-    g_card_text = false;
-    g_palette.text = g_window_text;
-    g_palette.text_disabled = g_window_text_disabled;
+    state->on_card = false;
+    state->current.text = state->window_text;
+    state->current.text_disabled = state->window_text_disabled;
     ImGui::PopStyleColor(2);
 }
 
-static ImFont* g_hd_font = nullptr;
-
 void retro_ui_set_hd_font(RetroUiFont* font)
 {
-    g_hd_font = font;
+    g_retro_ui.palette.hd_font = font;
 }
 
 bool retro_ui_hd_font_active()
 {
-    return g_palette.hd_font && g_hd_font != nullptr;
+    return g_retro_ui.palette.current.hd_font && g_retro_ui.palette.hd_font != nullptr;
 }
 
 ImFont* retro_ui_internal_font(ImFont* pixel_font)
 {
-    return retro_ui_hd_font_active() ? g_hd_font : pixel_font;
+    return retro_ui_hd_font_active() ? g_retro_ui.palette.hd_font : pixel_font;
 }
 
 void retro_ui_push_palette(const RetroUiPalette* palette)
 {
-    g_palette_before = g_palette;
-    g_palette = *palette;
+    g_retro_ui.palette.pushed_over = g_retro_ui.palette.current;
+    g_retro_ui.palette.current = *palette;
     retro_ui_internal_push_theme_colors();
 }
 
 void retro_ui_pop_palette()
 {
     ImGui::PopStyleColor(RETRO_UI_INTERNAL_THEME_COLOR_COUNT);
-    g_palette = g_palette_before;
+    g_retro_ui.palette.current = g_retro_ui.palette.pushed_over;
 }

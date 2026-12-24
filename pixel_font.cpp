@@ -242,6 +242,9 @@ struct BuiltGlyph
     uint8_t  rows[PIXEL_FONT_CELL_HEIGHT];
 };
 
+// The pictures above as bits: a table pixel_font_init builds and everything else
+// only reads. It isn't in the UI's context (retro_ui_context.h) because this
+// library has no ImGui and is used without the rest.
 static BuiltGlyph g_glyphs[MAX_GLYPHS] = {};
 static uint32_t   g_glyph_count = 0;
 static int32_t    g_direct[DIRECT_LOOKUP] = {};   // index into g_glyphs, -1 = none

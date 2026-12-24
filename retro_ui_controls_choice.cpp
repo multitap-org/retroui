@@ -13,33 +13,31 @@
 #include "pixel_font_imgui.h"
 #include "port_indicators.h"
 #include "retro_ui.h"
+#include "retro_ui_context.h"
 #include "retro_ui_internal.h"
 #include "side_panel.h"   // a page's row is the panel's item
 #include "touch_ui.h"     // TOUCH_UI_BUTTON_LIP
 
 // The arrows of the next page's choice (retro_ui_next_choice_arrows), and what one of them did.
-static bool    g_arrows_next = false;
-static bool    g_arrow_less = false;
-static bool    g_arrow_more = false;
-static int32_t g_choice_step = 0;
-
 void retro_ui_next_choice_arrows(bool less, bool more)
 {
-    g_arrows_next = true;
-    g_arrow_less = less;
-    g_arrow_more = more;
+    RetroUiChoiceState* choice = &g_retro_ui.choice;
+    choice->arrows_next = true;
+    choice->arrow_less = less;
+    choice->arrow_more = more;
 }
 
 int32_t retro_ui_choice_step()
 {
-    int32_t step = g_choice_step;
-    g_choice_step = 0;
+    int32_t step = g_retro_ui.choice.step;
+    g_retro_ui.choice.step = 0;
     return step;
 }
 
-// ◀ preview ▶, one control: true when its list is asked for; g_choice_step when an arrow was used.
+// ◀ preview ▶, one control: true when its list is asked for; the choice's step is set when an arrow was used.
 static bool arrows_field(const char* preview, float width)
 {
+    RetroUiChoiceState* choice = &g_retro_ui.choice;
     float height = ImGui::GetFrameHeight();
     ImVec2 min = ImGui::GetCursorScreenPos();
     ImVec2 max(min.x + width, min.y + height);
@@ -52,7 +50,7 @@ static bool arrows_field(const char* preview, float width)
         direction = x < min.x + height ? -1 : x >= max.x - height ? 1 : 0;
         pressed = direction == 0;
     }
-    g_choice_step = (direction < 0 && g_arrow_less) || (direction > 0 && g_arrow_more) ? direction : 0;
+    choice->step = (direction < 0 && choice->arrow_less) || (direction > 0 && choice->arrow_more) ? direction : 0;
 
     const RetroUiPalette* palette = retro_ui_palette();
     bool disabled = (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
@@ -60,7 +58,7 @@ static bool arrows_field(const char* preview, float width)
     float corner = retro_ui_internal_corner(retro_ui_internal_block());
     draw_list->AddRectFilled(min, max, ImGui::GetColorU32(ImGui::IsItemHovered() ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg), corner);
     const char* glyphs[2] = {PIXEL_FONT_UTF8_ARROW_LEFT, PIXEL_FONT_UTF8_ARROW_RIGHT};
-    bool usable[2] = {g_arrow_less && !disabled, g_arrow_more && !disabled};
+    bool usable[2] = {choice->arrow_less && !disabled, choice->arrow_more && !disabled};
     for (int i = 0; i < 2; i++)
     {
         ImVec2 square(i == 0 ? min.x : max.x - height, min.y);
@@ -81,11 +79,9 @@ static bool arrows_field(const char* preview, float width)
     return pressed;
 }
 
-static bool g_choice_open_next = false;   // retro_ui_next_choice_open
-
 void retro_ui_next_choice_open()
 {
-    g_choice_open_next = true;
+    g_retro_ui.choice.open_next = true;
 }
 
 // A choice on a page: its field (as the combo's), and its list as a page of
@@ -102,10 +98,10 @@ static bool begin_page_choice(const char* preview)
     const char* name = retro_ui_internal_take_label();
     char title[300] = {};
     retro_ui_internal_label_with_id(title, sizeof(title), name != nullptr ? name : "", "page_choice");
-    bool arrows = g_arrows_next;
-    g_arrows_next = false;
-    bool open_now = g_choice_open_next;
-    g_choice_open_next = false;
+    bool arrows = g_retro_ui.choice.arrows_next;
+    g_retro_ui.choice.arrows_next = false;
+    bool open_now = g_retro_ui.choice.open_next;
+    g_retro_ui.choice.open_next = false;
     if ((arrows ? arrows_field(preview, width) : retro_ui_combo_field("##field", preview, width)) || open_now)
     {
         ImGui::OpenPopup(title);
@@ -126,35 +122,35 @@ static bool begin_page_choice(const char* preview)
 
 constexpr float SWATCH_WIDTH = RETRO_UI_SWATCH_WIDTH;   // retro pixels each, as tall as the text
 constexpr float SWATCH_GAP = 5.0f;     // ... between them and the name
-static uint32_t g_swatches[RETRO_UI_SWATCHES] = {};
-static uint32_t g_swatch_count = 0;
-static bool     g_swatch_led = false;   // the one swatch is an activity LED (retro_ui_next_choice_led)
 
 void retro_ui_next_choice_swatches(const uint32_t* colors, uint32_t count)
 {
-    g_swatch_count = count < RETRO_UI_SWATCHES ? count : RETRO_UI_SWATCHES;
-    for (uint32_t i = 0; i < g_swatch_count; i++)
+    RetroUiChoiceState* choice = &g_retro_ui.choice;
+    choice->swatch_count = count < RETRO_UI_SWATCHES ? count : RETRO_UI_SWATCHES;
+    for (uint32_t i = 0; i < choice->swatch_count; i++)
     {
-        g_swatches[i] = colors[i];
+        choice->swatches[i] = colors[i];
     }
 }
 
 void retro_ui_next_choice_led(bool lit)
 {
-    g_swatch_count = 1;
-    g_swatches[0] = lit ? PORT_LED_ON : retro_ui_palette()->panel_dark;
-    g_swatch_led = true;
+    RetroUiChoiceState* choice = &g_retro_ui.choice;
+    choice->swatch_count = 1;
+    choice->swatches[0] = lit ? PORT_LED_ON : retro_ui_palette()->panel_dark;
+    choice->swatch_led = true;
 }
 
 // The room they take before the name (0: none for this item).
 static float swatches_room()
 {
+    const RetroUiChoiceState* choice = &g_retro_ui.choice;
     float block = retro_ui_internal_block();
-    if (g_swatch_count > 0 && g_swatch_led)
+    if (choice->swatch_count > 0 && choice->swatch_led)
     {
         return (PORT_LED_SIZE + SWATCH_GAP) * block;
     }
-    return g_swatch_count == 0 ? 0.0f : (static_cast<float>(g_swatch_count) * SWATCH_WIDTH + SWATCH_GAP) * block;
+    return choice->swatch_count == 0 ? 0.0f : (static_cast<float>(choice->swatch_count) * SWATCH_WIDTH + SWATCH_GAP) * block;
 }
 
 // Side by side from `corner` (the text's top left), with a one-pixel edge
@@ -162,16 +158,18 @@ static float swatches_room()
 // still shows.
 static void draw_swatches(ImDrawList* draw_list, ImVec2 corner)
 {
+    const RetroUiChoiceState* choice = &g_retro_ui.choice;
     float block = retro_ui_internal_block();
-    if (g_swatch_led)
+    if (choice->swatch_led)
     {
         // A port LED: a square as tall as a letter, no edge (port_indicators_draw_leds).
         float size = PORT_LED_SIZE * block;
         float top = corner.y + std::floor((ImGui::GetFontSize() - size) * 0.5f);
-        draw_list->AddRectFilled(ImVec2(corner.x, top), ImVec2(corner.x + size, top + size), retro_ui_color_imgui(g_swatches[0]));
+        draw_list->AddRectFilled(ImVec2(corner.x, top), ImVec2(corner.x + size, top + size), retro_ui_color_imgui(choice->swatches[0]));
         return;
     }
-    retro_ui_internal_swatches(draw_list, corner.x, corner.y, block, std::floor(ImGui::GetFontSize()), g_swatches, g_swatch_count);
+    retro_ui_internal_swatches(draw_list, corner.x, corner.y, block, std::floor(ImGui::GetFontSize()), choice->swatches,
+                               choice->swatch_count);
 }
 
 float retro_ui_internal_swatches(ImDrawList* draw_list, float x, float y, float block, float height, const uint32_t* colors,
@@ -247,7 +245,7 @@ static bool page_choice_item(const char* label, bool selected)
     const char* text_end = ImGui::FindRenderedTextEnd(label);
     float y = std::floor(corner.y + (height - lip - ImGui::GetFontSize()) * 0.5f) + (held ? lip : 0.0f);
     float inset = SIDE_PANEL_TEXT_INSET * block;
-    if (g_swatch_count > 0)
+    if (g_retro_ui.choice.swatch_count > 0)
     {
         draw_swatches(draw_list, ImVec2(corner.x + inset, y));
     }
@@ -268,7 +266,7 @@ bool retro_ui_begin_choice(const char* id, const char* preview)
         }
         return shown;
     }
-    g_arrows_next = false;
+    g_retro_ui.choice.arrows_next = false;
     ImGui::SetNextItemWidth(retro_ui_internal_take_control_width());
     bool open = retro_ui_begin_combo("##choice", preview);
     if (!open)
@@ -281,16 +279,16 @@ bool retro_ui_begin_choice(const char* id, const char* preview)
 // One item of a choice, in a page's list or a combo; its swatches, if any, are used up.
 static bool choice_row(const char* shown, bool selected)
 {
-    bool picked = retro_ui_page_mode()   ? page_choice_item(shown, selected)
-                  : g_swatch_count > 0   ? swatch_selectable(shown, selected)
-                                         : ImGui::Selectable(shown, selected);
+    bool picked = retro_ui_page_mode()                 ? page_choice_item(shown, selected)
+                  : g_retro_ui.choice.swatch_count > 0 ? swatch_selectable(shown, selected)
+                                                       : ImGui::Selectable(shown, selected);
     if (selected && !retro_ui_page_mode())
     {
         // A combo opened with a pad starts on the current value, as a page's list does.
         ImGui::SetItemDefaultFocus();
     }
-    g_swatch_count = 0;
-    g_swatch_led = false;
+    g_retro_ui.choice.swatch_count = 0;
+    g_retro_ui.choice.swatch_led = false;
     return picked;
 }
 

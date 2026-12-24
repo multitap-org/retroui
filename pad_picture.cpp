@@ -2,6 +2,7 @@
 
 #include "imgui.h"
 #include "retro_ui.h"   // the palette's lit and lit_done
+#include "retro_ui_context.h"
 
 // Not PadPart: pad_layout.h already has a different struct of that name (one definition rule).
 struct PadPicturePart
@@ -86,13 +87,9 @@ static void draw_part(ImDrawList* draw_list, ImVec2 origin, float unit, const Pa
                              ImVec2(origin.x + part->x1 * unit, origin.y + part->y1 * unit), color);
 }
 
-// The drawing at `origin` (its top left, 100 x 46 units), the body and its
-// parts at `alpha` (the lit part always solid).
-static bool g_on_dark = false;   // nothing behind the pad: the parts outside its body in the body's color
-
 static ImU32 part_color(const PadPicturePart* drawn, ImU32 part, ImU32 body)
 {
-    return g_on_dark && drawn->y1 <= 10.0f ? body : part;
+    return g_retro_ui.pad_on_dark && drawn->y1 <= 10.0f ? body : part;
 }
 
 // Lit (yellow), done (the highlight) or neither; a stick lights for its click and for pushing it.
@@ -122,6 +119,8 @@ static bool any_of(const PadPictureLit* set, InputMapControl control)
     return in_set(set->lit, control) || in_set(set->done, control);
 }
 
+// The drawing at `origin` (its top left, 100 x 46 units), the body and its
+// parts at `alpha` (the lit part always solid).
 static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* layout, PadView view, const PadPictureLit* set,
                      float unit, float alpha)
 {
@@ -249,10 +248,10 @@ void pad_picture_draw_on_dark(const InputLayout* layout, PadView view, InputMapC
 {
     ImVec2 origin = ImGui::GetCursorScreenPos();
     origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
-    g_on_dark = true;
+    g_retro_ui.pad_on_dark = true;
     PadPictureLit set = one(lit, minus);
     draw_pad(ImGui::GetWindowDrawList(), origin, layout, view, &set, unit, 1.0f);
-    g_on_dark = false;
+    g_retro_ui.pad_on_dark = false;
     ImGui::Dummy(ImVec2(width, 46.0f * unit));
 }
 
@@ -278,9 +277,9 @@ void pad_picture_draw_on_dark_set(const InputLayout* layout, PadView view, const
 {
     ImVec2 origin = ImGui::GetCursorScreenPos();
     origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
-    g_on_dark = true;
+    g_retro_ui.pad_on_dark = true;
     draw_pad(ImGui::GetWindowDrawList(), origin, layout, view, set, unit, 1.0f);
-    g_on_dark = false;
+    g_retro_ui.pad_on_dark = false;
     ImGui::Dummy(ImVec2(width, 46.0f * unit));
 }
 

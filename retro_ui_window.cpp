@@ -11,6 +11,7 @@
 
 #include "pixel_font_imgui.h"
 #include "retro_ui_controls.h"
+#include "retro_ui_context.h"
 #include "retro_ui_internal.h"
 #include "touch_sidebar.h"   // a panel's level: the side panel's header
 
@@ -53,11 +54,9 @@ void retro_ui_pop_theme()
 
 // --- A window's frame -------------------------------------------------------
 
-static bool g_modal_page = false;   // the page being drawn is a modal
-
 void retro_ui_internal_modal_page(bool modal)
 {
-    g_modal_page = modal;
+    g_retro_ui.window_frame.modal_page = modal;
 }
 
 uint32_t retro_ui_internal_modal_dark()
@@ -93,7 +92,7 @@ static void draw_modal_header(ImGuiWindow* window)
 // `background`: the screen's under it (a choice's page has its title bar's).
 static void draw_page_header(ImGuiWindow* window, bool background)
 {
-    if (g_modal_page)
+    if (g_retro_ui.window_frame.modal_page)
     {
         draw_modal_header(window);
         return;
@@ -123,7 +122,7 @@ static void draw_title_bar()
     {
         return;
     }
-    if (retro_ui_page_mode() || g_modal_page)
+    if (retro_ui_page_mode() || g_retro_ui.window_frame.modal_page)
     {
         draw_page_header(window, true);
         return;
@@ -151,7 +150,7 @@ void retro_ui_begin_window(int32_t scale)
 {
     retro_ui_internal_use_nearest_sampler();
     draw_title_bar();
-    if (retro_ui_page_mode() || g_modal_page)
+    if (retro_ui_page_mode() || g_retro_ui.window_frame.modal_page)
     {
         return;   // a page: the screen's edges are its edges, nothing drops a shadow
     }
@@ -201,7 +200,7 @@ static bool header_button(bool at_left, const char* id_name)
 bool retro_ui_close_button()
 {
     // A page's way out is the back arrow at its header's left.
-    return header_button(retro_ui_page_mode() && !g_modal_page, "#retro_close");
+    return header_button(retro_ui_page_mode() && !g_retro_ui.window_frame.modal_page, "#retro_close");
 }
 
 // The header of a choice's page over a page in a side panel: the panel's own,
@@ -255,10 +254,10 @@ void retro_ui_internal_modal_header_plain()
 bool retro_ui_internal_modal_header()
 {
     draw_modal_header(ImGui::GetCurrentWindow());
-    bool before = g_modal_page;
-    g_modal_page = true;
+    bool before = g_retro_ui.window_frame.modal_page;
+    g_retro_ui.window_frame.modal_page = true;
     bool closed = retro_ui_close_button();
-    g_modal_page = before;
+    g_retro_ui.window_frame.modal_page = before;
     return closed;
 }
 

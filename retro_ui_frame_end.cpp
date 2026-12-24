@@ -11,6 +11,7 @@
 
 #include "debug_ui.h"   // debug_ui_set_draw_data_hook
 
+#include "retro_ui_context.h"
 #include "retro_ui_internal.h"
 
 // --- Each window's scale ----------------------------------------------------
@@ -18,7 +19,7 @@
 // The key in a window's StateStorage (ImGui's per-window store of ints).
 static ImGuiID window_scale_key()
 {
-    static ImGuiID key = ImHashStr("retro_ui_window_scale");
+    static const ImGuiID key = ImHashStr("retro_ui_window_scale");
     return key;
 }
 
@@ -274,20 +275,17 @@ void retro_ui_text_shadows(ImDrawData* draw_data, int32_t scale)
     ImFontAtlas* atlas = ImGui::GetIO().Fonts;
     ImVec2 white = atlas->TexUvWhitePixel;
     ImU32 shadow = retro_ui_color_imgui(retro_ui_palette()->text_shadow);
-    // The new index list of each draw list, swapped with its own: kept from
-    // frame to frame (with what it swaps in), so once the buffers are big
-    // enough a frame allocates nothing (STYLE.md: the per-frame loop doesn't).
-    static ImVector<ImDrawIdx> indices;
+    ImVector<ImDrawIdx>* indices = &g_retro_ui.text_shadow.indices;   // kept from frame to frame: nothing allocated
     for (int l = 0; l < draw_data->CmdLists.Size; l++)
     {
         ImDrawList* list = draw_data->CmdLists[l];
         float offset = draw_list_block(list, scale);   // the shadow one retro pixel away, at the window's size
-        indices.resize(0);
-        indices.reserve(list->IdxBuffer.Size * 2);
+        indices->resize(0);
+        indices->reserve(list->IdxBuffer.Size * 2);
         for (int c = 0; c < list->CmdBuffer.Size; c++)
         {
             ImDrawCmd* command = &list->CmdBuffer[c];
-            unsigned int first = static_cast<unsigned int>(indices.Size);
+            unsigned int first = static_cast<unsigned int>(indices->Size);
             const ImDrawIdx* source = list->IdxBuffer.Data + command->IdxOffset;
             unsigned int count = command->ElemCount;
             bool font = command->UserCallback == nullptr && command->TexRef._TexData == atlas->TexData;
@@ -305,19 +303,19 @@ void retro_ui_text_shadows(ImDrawData* draw_data, int32_t scale)
                 {
                     for (unsigned int t = run; t < i; t += 3)
                     {
-                        add_shadow_triangle(list, command, source + t, offset, shadow, &indices);
+                        add_shadow_triangle(list, command, source + t, offset, shadow, indices);
                     }
                 }
                 for (unsigned int t = run; t < i + 3 && t < count; t++)
                 {
-                    indices.push_back(source[t]);
+                    indices->push_back(source[t]);
                 }
                 run = i + 3;
             }
             command->IdxOffset = first;
-            command->ElemCount = static_cast<unsigned int>(indices.Size) - first;
+            command->ElemCount = static_cast<unsigned int>(indices->Size) - first;
         }
-        list->IdxBuffer.swap(indices);
+        list->IdxBuffer.swap(*indices);
     }
     int vertices = 0;
     int total_indices = 0;
@@ -330,15 +328,10 @@ void retro_ui_text_shadows(ImDrawData* draw_data, int32_t scale)
     draw_data->TotalIdxCount = total_indices;
 }
 
-// The scale the shadows follow. debug_ui's hook gets ImGui's draw data from
-// inside its own frame end, so the scale must already be here: one value,
-// set by the app (retro_ui_set_text_shadow_scale), as g_palette is.
-static int32_t g_text_shadow_scale = 1;
-
 static void text_shadows_hook(ImDrawData* draw_data, void* user)
 {
     static_cast<void>(user);
-    retro_ui_text_shadows(draw_data, g_text_shadow_scale);
+    retro_ui_text_shadows(draw_data, g_retro_ui.text_shadow.scale);
 }
 
 void retro_ui_start_text_shadows()
@@ -348,5 +341,5 @@ void retro_ui_start_text_shadows()
 
 void retro_ui_set_text_shadow_scale(int32_t scale)
 {
-    g_text_shadow_scale = scale < 1 ? 1 : scale;
+    g_retro_ui.text_shadow.scale = scale < 1 ? 1 : scale;
 }
