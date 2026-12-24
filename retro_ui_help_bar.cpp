@@ -15,6 +15,7 @@
 #include "imgui_internal.h"   // the window's inner rectangles, the focus
 
 #include "pixel_font_imgui.h"
+#include "retro_ui_controls.h"   // RetroUiHost
 #include "retro_ui_help_lines.h"
 #include "retro_ui_internal.h"
 #include "side_panel.h"   // SIDE_PANEL_WHY
@@ -56,8 +57,6 @@ static size_t     g_window_count = 0;
 static HelpScope  g_scopes[HELP_SCOPES_MAX];
 static int32_t    g_scope_count = 0;
 static const char* g_drawn = "";   // the last bar drawn's text
-static const HelpWindow* g_hosted = nullptr;   // the last hosted window's (retro_ui_internal_help_hosted)
-static int g_hosted_frame = -1;                // ... ended on this frame
 
 void retro_ui_set_help_bar(bool on)
 {
@@ -209,63 +208,76 @@ void retro_ui_internal_help_begin(const char* imgui_title, float block, bool vis
     ImGui::PushClipRect(window->InnerClipRect.Min, window->InnerClipRect.Max, true);
 }
 
+void retro_ui_internal_help_bar_draw(ImDrawList* draw_list, ImFont* font, const RetroUiInternalHelpBar* bar)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    float block = bar->block;
+    ImU32 line = retro_ui_color_imgui(palette->panel_dark);
+    draw_list->AddRectFilled(bar->min, bar->max, retro_ui_color_imgui(palette->field_face));
+    draw_list->AddRectFilled(bar->min, ImVec2(bar->max.x, bar->min.y + HELP_EDGE * block), line);
+    if (bar->line_left)
+    {
+        draw_list->AddRectFilled(bar->min, ImVec2(bar->min.x + HELP_EDGE * block, bar->max.y), line);
+    }
+    if (bar->text == nullptr)
+    {
+        return;
+    }
+    char full[HELP_NAME_MAX + HELP_TEXT_MAX + 4] = {};
+    char head[HELP_NAME_MAX + 2] = {};
+    if (bar->name[0] != '\0')
+    {
+        std::snprintf(head, sizeof(head), "%s:", bar->name);
+        std::snprintf(full, sizeof(full), "%s %s", head, bar->text);
+    }
+    else
+    {
+        std::snprintf(full, sizeof(full), "%s", bar->text);
+    }
+    float size = PIXEL_FONT_IMGUI_UNIT * small_block(block);
+    float letter = font->CalcTextSizeA(size, FLT_MAX, 0.0f, "M").x;
+    float room = bar->max.x - bar->min.x - 2.0f * HELP_PAD * block;
+    float tall = bar->max.y - bar->min.y - (2.0f * HELP_PAD + HELP_EDGE) * block;
+    uint32_t columns = letter > 0.0f && room > 0.0f ? static_cast<uint32_t>(room / letter) : 0;
+    char lines[RETRO_UI_HELP_LINES_MAX][RETRO_UI_HELP_LINE_BYTES];
+    uint32_t count = retro_ui_help_lines(full, columns, tall > 0.0f ? static_cast<uint32_t>(tall / size) : 0, lines);
+    ImU32 body = retro_ui_color_imgui(bar->why ? SIDE_PANEL_WHY : palette->text);
+    ImU32 name = retro_ui_color_imgui(bar->why ? SIDE_PANEL_WHY : palette->highlight);
+    ImVec2 at(bar->min.x + HELP_PAD * block, bar->min.y + (HELP_EDGE + HELP_PAD) * block);
+    for (uint32_t i = 0; i < count; i++)
+    {
+        draw_list->AddText(font, size, ImVec2(at.x, at.y + size * static_cast<float>(i)), body, lines[i]);
+    }
+    // The name again over its own letters, in the accent color (the same glyphs cover exactly).
+    draw_list->AddText(font, size, at, name, head);
+}
+
 static void draw_bar(const HelpScope* scope)
 {
     ImGuiWindow* window = scope->imgui;
     ImDrawList* draw_list = window->DrawList;
-    const RetroUiPalette* palette = retro_ui_palette();
     float block = scope->block;
-    ImVec2 max(window->Pos.x + window->Size.x, window->Pos.y + window->Size.y);
+    const HelpWindow* help = scope->window;
     // A panel's page: right of its rail, in the list's column (retro_ui_rail_begin).
     float rail = scope->panel_width > 0.0f ? window->StateStorage.GetFloat(ImHashStr("retro_ui_rail"), 0.0f) : 0.0f;
-    ImVec2 min(window->Pos.x + rail, max.y - scope->height);
-    draw_list->PushClipRect(window->Pos, max, false);
-    draw_list->AddRectFilled(min, max, retro_ui_color_imgui(palette->field_face));
-    draw_list->AddRectFilled(min, ImVec2(max.x, min.y + HELP_EDGE * block), retro_ui_color_imgui(palette->panel_dark));
-    if (rail > 0.0f)
-    {
-        // The line between it and the rail (one color).
-        draw_list->AddRectFilled(min, ImVec2(min.x + HELP_EDGE * block, max.y), retro_ui_color_imgui(palette->panel_dark));
-    }
+    RetroUiInternalHelpBar bar;
+    bar.max = ImVec2(window->Pos.x + window->Size.x, window->Pos.y + window->Size.y);
+    bar.min = ImVec2(window->Pos.x + rail, bar.max.y - scope->height);
+    bar.block = block;
+    bar.line_left = rail > 0.0f;
+    bar.name = help->name;
+    bar.text = help->text[0] != '\0' ? help->text : nullptr;
+    bar.why = help->why;
+    g_drawn = help->text;
+    draw_list->PushClipRect(window->Pos, bar.max, false);
+    retro_ui_internal_help_bar_draw(draw_list, ImGui::GetFont(), &bar);
     if (!retro_ui_page_mode())
     {
         // The window's own edge, drawn before its contents, again around the bar.
-        ImU32 edge = retro_ui_color_imgui(palette->panel_light);
-        draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), edge);
-        draw_list->AddRectFilled(ImVec2(max.x - block, min.y), max, edge);
-        draw_list->AddRectFilled(ImVec2(min.x, max.y - block), max, edge);
-    }
-    const HelpWindow* help = scope->window;
-    g_drawn = help->text;
-    if (help->text[0] != '\0')
-    {
-        char full[HELP_NAME_MAX + HELP_TEXT_MAX + 4] = {};
-        char head[HELP_NAME_MAX + 2] = {};
-        if (help->name[0] != '\0')
-        {
-            std::snprintf(head, sizeof(head), "%s:", help->name);
-            std::snprintf(full, sizeof(full), "%s %s", head, help->text);
-        }
-        else
-        {
-            std::snprintf(full, sizeof(full), "%s", help->text);
-        }
-        ImFont* font = ImGui::GetFont();
-        float size = PIXEL_FONT_IMGUI_UNIT * small_block(block);
-        float letter = font->CalcTextSizeA(size, FLT_MAX, 0.0f, "M").x;
-        float room = max.x - min.x - 2.0f * HELP_PAD * block;
-        static char lines[RETRO_UI_HELP_LINES_MAX][RETRO_UI_HELP_LINE_BYTES];
-        uint32_t columns = letter > 0.0f && room > 0.0f ? static_cast<uint32_t>(room / letter) : 0;
-        uint32_t count = retro_ui_help_lines(full, columns, bar_lines(block, scope->panel_width), lines);
-        ImU32 body = retro_ui_color_imgui(help->why ? SIDE_PANEL_WHY : palette->text);
-        ImU32 name = retro_ui_color_imgui(help->why ? SIDE_PANEL_WHY : palette->highlight);
-        ImVec2 at(min.x + HELP_PAD * block, min.y + (HELP_EDGE + HELP_PAD) * block);
-        for (uint32_t i = 0; i < count; i++)
-        {
-            draw_list->AddText(font, size, ImVec2(at.x, at.y + size * static_cast<float>(i)), body, lines[i]);
-        }
-        // The name again over its own letters, in the accent color.
-        draw_list->AddText(font, size, at, name, head);
+        ImU32 edge = retro_ui_color_imgui(retro_ui_palette()->panel_light);
+        draw_list->AddRectFilled(bar.min, ImVec2(bar.min.x + block, bar.max.y), edge);
+        draw_list->AddRectFilled(ImVec2(bar.max.x - block, bar.min.y), bar.max, edge);
+        draw_list->AddRectFilled(ImVec2(bar.min.x, bar.max.y - block), bar.max, edge);
     }
     draw_list->PopClipRect();
 }
@@ -300,8 +312,14 @@ static void keep_focus_above(const HelpScope* scope)
 }
 
 // With the window's contents done, before its End.
-void retro_ui_internal_help_end()
+void retro_ui_internal_help_end(RetroUiHost* host)
 {
+    if (host != nullptr)
+    {
+        host->help_name[0] = '\0';
+        host->help_text[0] = '\0';
+        host->help_why = false;
+    }
     g_scope_count--;
     if (g_scope_count < 0 || g_scope_count >= HELP_SCOPES_MAX)
     {
@@ -320,8 +338,13 @@ void retro_ui_internal_help_end()
     }
     if (scope->hosted)
     {
-        g_hosted = scope->window;   // the panel's bar says it
-        g_hosted_frame = ImGui::GetFrameCount();
+        if (host != nullptr)
+        {
+            // The panel's bar says it.
+            std::snprintf(host->help_name, sizeof(host->help_name), "%s", scope->window->name);
+            std::snprintf(host->help_text, sizeof(host->help_text), "%s", scope->window->text);
+            host->help_why = scope->window->why;
+        }
         return;
     }
     if (scope->height <= 0.0f)
@@ -335,14 +358,6 @@ void retro_ui_internal_help_end()
     window->DC.CursorMaxPos.y += scope->height;
     window->DC.IdealMaxPos.y += scope->height;
     draw_bar(scope);
-}
-
-void retro_ui_internal_help_hosted(char* name, size_t name_size, char* text, size_t text_size, bool* why)
-{
-    bool now = g_hosted != nullptr && g_hosted_frame == ImGui::GetFrameCount();
-    std::snprintf(name, name_size, "%s", now ? g_hosted->name : "");
-    std::snprintf(text, text_size, "%s", now ? g_hosted->text : "");
-    *why = now && g_hosted->why;
 }
 
 const char* retro_ui_internal_help_drawn()
@@ -380,15 +395,15 @@ static bool focused(const HelpScope* scope, ImGuiID id)
 
 // ImGui never gives the focus to a greyed item; this spot over it takes it, so
 // the bar can say why it's greyed. It does nothing when pressed.
-static void add_greyed_spot(HelpScope* scope, const ImRect& rect, ImGuiID id, const char* name, const char* why)
+static void add_greyed_spot(HelpScope* scope, const ImRect* rect, ImGuiID id, const char* name, const char* why)
 {
     ImGuiContext* context = ImGui::GetCurrentContext();
     ImGuiLastItemData last = context->LastItemData;
     ImGuiItemFlags flags = context->CurrentItemFlags;
     context->CurrentItemFlags &= ~ImGuiItemFlags_Disabled;
-    ImGui::ItemAdd(rect, id);
+    ImGui::ItemAdd(*rect, id);
     context->CurrentItemFlags = flags;
-    ImGui::RenderNavCursor(rect, id);
+    ImGui::RenderNavCursor(*rect, id);
     context->LastItemData = last;
     if (focused(scope, id))
     {
@@ -411,7 +426,7 @@ bool retro_ui_internal_help_item(const char* name, const char* text)
     const ImGuiLastItemData* last = &ImGui::GetCurrentContext()->LastItemData;
     if (last->ID != 0 && (last->ItemFlags & ImGuiItemFlags_Disabled) != 0)
     {
-        add_greyed_spot(scope, last->Rect, ImHashStr("##greyed", 0, last->ID), name, text);
+        add_greyed_spot(scope, &last->Rect, ImHashStr("##greyed", 0, last->ID), name, text);
     }
     else if (focused(scope, last->ID))
     {
@@ -456,7 +471,8 @@ bool retro_ui_internal_help_greyed_row(ImVec2 corner, const char* name, const ch
     scope->window->has_help = true;
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     float bottom = ImGui::GetCurrentContext()->LastItemData.Rect.Max.y;
-    add_greyed_spot(scope, ImRect(corner, ImVec2(window->WorkRect.Max.x, bottom)), window->GetID("##greyed"), name, why);
+    ImRect row(corner, ImVec2(window->WorkRect.Max.x, bottom));
+    add_greyed_spot(scope, &row, window->GetID("##greyed"), name, why);
     return true;
 }
 

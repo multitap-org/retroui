@@ -1,5 +1,7 @@
 #pragma once
 
+#include <cstddef>
+
 // The pixel font (pixel_font.h) as a Dear ImGui font.
 //
 // Plugged in as a custom ImFontLoader: whenever ImGui needs a glyph at some
@@ -45,3 +47,5 @@ constexpr const char* PIXEL_FONT_UTF8_HOLD_RING = "\xEE\x80\x8C";
 // The ring of an action that acts when held: at rest at 0, else the spinner's
 // frame for `progress` (0 .. 1). Every frame is as wide as the rest one.
 void pixel_font_imgui_hold_ring(float progress, char out[4]);
+// The bytes of the ring `text` starts with (at rest or filling), 0: none.
+size_t pixel_font_imgui_ring_bytes(const char* text);

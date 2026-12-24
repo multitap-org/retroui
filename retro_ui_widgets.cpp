@@ -17,12 +17,11 @@
 
 // --- Raised edges and the pixel ---------------------------------------------
 
-static float retro_pixel();
 
 // The theme's corner radius in window pixels (0: square; the HD themes round).
 static float corner()
 {
-    return retro_ui_rounded() ? static_cast<float>(retro_ui_palette()->corner_radius) * retro_pixel() : 0.0f;
+    return retro_ui_rounded() ? static_cast<float>(retro_ui_palette()->corner_radius) * retro_ui_internal_block() : 0.0f;
 }
 
 // A face filled in one color, rounded when the theme says so.
@@ -88,21 +87,6 @@ static void draw_button_face(ImVec2 min, ImVec2 max, bool pressed)
     ImGui::GetWindowDrawList()->AddRectFilledMultiColor(min, max, top, top, bottom, bottom);
 }
 
-// A button's label: on the idle face its own color, else the button's.
-static uint32_t button_label(bool pressed)
-{
-    const RetroUiPalette* palette = retro_ui_palette();
-    return !pressed && palette->button_idle != palette->button_face ? palette->button_idle_text : palette->button_text;
-}
-
-// One retro pixel, from the font size (the pixel font is 8 units per line... of
-// PIXEL_FONT_IMGUI_UNIT x scale): the theme's scale without passing it around.
-static float retro_pixel()
-{
-    float pixel = ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT;
-    return pixel >= 1.0f ? static_cast<float>(static_cast<int32_t>(pixel)) : 1.0f;
-}
-
 // --- Buttons ----------------------------------------------------------------
 
 bool retro_ui_grey_button_sized(const char* label, float width, float height)
@@ -123,7 +107,7 @@ bool retro_ui_primary_button_sized(const char* label, float width, float height)
 
 bool retro_ui_button_sized(const char* label, float width, float height)
 {
-    float block = retro_pixel();
+    float block = retro_ui_internal_block();
     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     bool pressed = ImGui::Button(label, ImVec2(width, height));
     ImGui::PopStyleColor();
@@ -147,9 +131,15 @@ bool retro_ui_button_sized(const char* label, float width, float height)
     float y = static_cast<float>(static_cast<int32_t>(min.y + (max.y - min.y - text.y) * 0.5f)) + (held ? block : 0.0f);
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     bool disabled = g_dim_label || (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
-    draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(disabled         ? retro_ui_palette()->text_disabled
-                                                              : g_primary_face ? retro_ui_palette()->text_highlight
-                                                                               : button_label(held)), label, end);
+    const RetroUiPalette* palette = retro_ui_palette();
+    draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(disabled         ? palette->text_disabled
+                                                              : g_primary_face ? palette->text_highlight
+                                                                               : retro_ui_rest_text(palette, held)), label, end);
+    if (!disabled)
+    {
+        uint32_t face = g_primary_face ? palette->highlight : held ? palette->button_face : palette->button_idle;
+        retro_ui_internal_ring_over(draw_list, ImGui::GetFont(), ImGui::GetFontSize(), ImVec2(x, y), label, face);
+    }
     return pressed;
 }
 
@@ -162,7 +152,7 @@ bool retro_ui_button(const char* label)
 
 void retro_ui_begin_items()
 {
-    float gap = SIDE_PANEL_GAP * retro_pixel();
+    float gap = SIDE_PANEL_GAP * retro_ui_internal_block();
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(gap, gap));
 }
 
@@ -173,7 +163,7 @@ void retro_ui_end_items()
 
 float retro_ui_item_height()
 {
-    return SIDE_PANEL_ROW * retro_pixel();
+    return SIDE_PANEL_ROW * retro_ui_internal_block();
 }
 
 float retro_ui_item_step()
@@ -195,7 +185,7 @@ bool retro_ui_item_button(const char* label, float width, bool primary)
 void retro_ui_item_separator()
 {
     // One retro pixel of the panel's light, across the line (side_panel's line before the widgets).
-    float block = retro_pixel();
+    float block = retro_ui_internal_block();
     ImVec2 at = ImGui::GetCursorScreenPos();
     float width = ImGui::GetContentRegionAvail().x;
     ImGui::GetWindowDrawList()->AddRectFilled(at, ImVec2(at.x + width, at.y + block),
@@ -227,7 +217,7 @@ bool retro_ui_countdown_button(const char* format, int seconds, const char* id)
 // apart as any two items (they line up with rows of equal buttons).
 static bool choice_buttons(const char* id, const char* const* labels, uint32_t count, uint32_t* current, float width)
 {
-    float block = retro_pixel();
+    float block = retro_ui_internal_block();
     bool changed = false;
     float gap = width > 0.0f ? ImGui::GetStyle().ItemSpacing.x : block;
     ImGui::PushID(id);
@@ -307,7 +297,7 @@ bool retro_ui_checkbox(const char* label, bool* value)
     float side = ImGui::GetFrameHeight();
     ImVec2 box = ImGui::GetItemRectMin();
     draw_button_face(box, ImVec2(box.x + side, box.y + side), false);
-    draw_raised(box, ImVec2(box.x + side, box.y + side), retro_pixel());
+    draw_raised(box, ImVec2(box.x + side, box.y + side), retro_ui_internal_block());
     if (*value)
     {
         ImVec2 mark = ImGui::CalcTextSize(PIXEL_FONT_UTF8_CHECK);
@@ -355,7 +345,7 @@ void retro_ui_end_list()
     // Sunken, as the scroll bar's track: dark top and left, light bottom and right.
     ImVec2 min = ImGui::GetItemRectMin();
     ImVec2 max = ImGui::GetItemRectMax();
-    float block = retro_pixel();
+    float block = retro_ui_internal_block();
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     ImU32 dark = retro_ui_color_imgui(retro_ui_palette()->panel_dark);
     ImU32 light = retro_ui_color_imgui(retro_ui_palette()->panel_light);
@@ -371,7 +361,7 @@ void retro_ui_raised_item_edge()
     {
         return;   // a flat theme
     }
-    draw_raised(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), retro_pixel());
+    draw_raised(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), retro_ui_internal_block());
 }
 
 // --- Collapsing header ------------------------------------------------------

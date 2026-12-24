@@ -82,6 +82,20 @@ static float contrast(uint32_t a, uint32_t b)
     return la > lb ? (la + 0.05f) / (lb + 0.05f) : (lb + 0.05f) / (la + 0.05f);
 }
 
+uint32_t retro_ui_face_color(RetroUiFace face)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    switch (face)
+    {
+    case RetroUiFace::none: return palette->button_face;
+    case RetroUiFace::a:    return palette->face_a;
+    case RetroUiFace::b:    return palette->face_b;
+    case RetroUiFace::x:    return palette->face_x;
+    case RetroUiFace::y:    return palette->face_y;
+    }
+    return palette->button_face;
+}
+
 uint32_t retro_ui_color_on(uint32_t face)
 {
     const RetroUiPalette* palette = retro_ui_palette();
@@ -123,10 +137,31 @@ uint32_t retro_ui_text_on(uint32_t surface)
     return retro_ui_text_on_palette(retro_ui_palette(), surface);
 }
 
+// `mark` when it shows on `surface`, else what reads there.
+static uint32_t mark_on(const RetroUiPalette* palette, uint32_t mark, uint32_t surface)
+{
+    constexpr float MARK_CONTRAST_LEAST = 1.5f;
+    return contrast(mark, surface) >= MARK_CONTRAST_LEAST ? mark : retro_ui_text_on_palette(palette, surface);
+}
+
 uint32_t retro_ui_check_on_palette(const RetroUiPalette* palette, uint32_t box)
 {
-    constexpr float CHECK_CONTRAST_LEAST = 1.5f;
-    return contrast(palette->control, box) >= CHECK_CONTRAST_LEAST ? palette->control : retro_ui_text_on_palette(palette, box);
+    return mark_on(palette, palette->control, box);
+}
+
+uint32_t retro_ui_ring_on_palette(const RetroUiPalette* palette, uint32_t face)
+{
+    return mark_on(palette, palette->check, face);
+}
+
+uint32_t retro_ui_ring_on(uint32_t face)
+{
+    return retro_ui_ring_on_palette(retro_ui_palette(), face);
+}
+
+uint32_t retro_ui_rest_text(const RetroUiPalette* palette, bool pressed)
+{
+    return !pressed && palette->button_idle != palette->button_face ? palette->button_idle_text : palette->button_text;
 }
 
 uint32_t retro_ui_check_on(uint32_t box)

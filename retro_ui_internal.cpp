@@ -113,6 +113,35 @@ bool retro_ui_internal_clicked_in(float x, float y, float width, float height)
            io.MousePos.y < y + height;
 }
 
+bool retro_ui_internal_held_in(float x, float y, float width, float height)
+{
+    const ImGuiIO& io = ImGui::GetIO();
+    ImVec2 down = io.MouseClickedPos[0];
+    return io.MouseDown[0] && io.MousePos.x >= x && io.MousePos.x < x + width && io.MousePos.y >= y &&
+           io.MousePos.y < y + height && down.x >= x && down.x < x + width && down.y >= y && down.y < y + height;
+}
+
+void retro_ui_internal_focus_next()
+{
+    ImGui::SetKeyboardFocusHere();
+    ImGui::GetCurrentContext()->NavMoveFlags &= ~ImGuiNavMoveFlags_Activate;
+}
+
+void retro_ui_internal_ring_over(ImDrawList* draw_list, ImFont* font, float size, ImVec2 at, const char* label, uint32_t face)
+{
+    size_t bytes = pixel_font_imgui_ring_bytes(label);
+    if (bytes > 0)
+    {
+        draw_list->AddText(font, size, at, retro_ui_color_imgui(retro_ui_ring_on(face)), label, label + bytes);
+    }
+}
+
+float retro_ui_internal_block()
+{
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    return block > 1.0f ? block : 1.0f;
+}
+
 // --- ImGui labels -----------------------------------------------------------
 
 // "label###id": the text shown, and the id that keeps the item the same when

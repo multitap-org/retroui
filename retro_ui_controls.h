@@ -7,7 +7,7 @@
 // (retro_ui_controls_*.cpp). Use inside the theme (retro_ui_push_theme).
 //
 // The declarations are in the order of the files that define them, each section
-// named by its file: retro_ui_controls_fields.cpp, _lists.cpp, _buttons.cpp,
+// named by its file: retro_ui_controls_fields.cpp, _choice.cpp, _lists.cpp, _buttons.cpp,
 // _windows.cpp, _layout.cpp and _canvas.cpp.
 //
 // A row:
@@ -42,12 +42,6 @@
 #include <cstdint>
 
 struct ImGuiInputTextCallbackData;   // (imgui.h: retro_ui_max_characters_callback)
-
-#if defined(__GNUC__) || defined(__clang__)
-#define RETRO_UI_PRINTF(format_index, first_argument) __attribute__((format(printf, format_index, first_argument)))
-#else
-#define RETRO_UI_PRINTF(format_index, first_argument)
-#endif
 
 // --- retro_ui_controls_fields.cpp: a row and the controls that fill it ------
 
@@ -204,7 +198,7 @@ float retro_ui_code_boxes_height();
 bool retro_ui_picker_field(const char* id, const char* hint, const char* value, const char* help);
 
 // A list to pick one from (on a page, its list is a page of its own in the
-// page's place, with ◀ back: retro_ui_controls_fields.cpp, begin_page_choice):
+// page's place, with ◀ back: retro_ui_controls_choice.cpp, begin_page_choice):
 //   if (retro_ui_begin_choice("id", preview)) {
 //       for each item: if (retro_ui_choice_item(i, label, i == current)) picked = i;
 //       retro_ui_end_choice();
@@ -678,7 +672,7 @@ void retro_ui_begin_group();
 void retro_ui_end_group();
 
 void retro_ui_text(const char* text);
-void retro_ui_text_format(const char* format, ...) RETRO_UI_PRINTF(1, 2);   // printf-style
+[[gnu::format(printf, 1, 2)]] void retro_ui_text_format(const char* format, ...);   // printf-style
 void retro_ui_text_wrapped(const char* text);              // wraps at the window's edge
 // Greyed out, wrapped `wrap_x` from the window's left edge (0: at the
 // window's edge): a paragraph kept narrower than the window.
@@ -737,7 +731,8 @@ bool retro_ui_item_focused();
 // before, or moved off it: from the start.
 float retro_ui_item_hold(float seconds, bool* done);
 // `label` with the hold's ring before it: at rest at 0 (the sign that it acts
-// when held, where "(HOLD)" was), filling while held.
+// when held, where "(HOLD)" was), filling while held. A button draws that ring
+// in the accent color (retro_ui_ring_on).
 void retro_ui_hold_label(const char* label, float progress, char* out, size_t out_size);
 // The last item is held down (a button).
 bool retro_ui_item_held();
@@ -819,6 +814,6 @@ void retro_ui_window_rect(float x, float y, float width, float height, uint32_t 
 // panel_dark.
 void retro_ui_ping_bars(bool known, uint32_t ping_ms, float block);
 
-// The ring that closes while a button is held to bind it (`progress` 0 .. 1),
-// as text in the palette's `lit` after the last item on its line; nothing at 0.
+// The ring that closes while a button is held to bind it (`progress` 0 .. 1; at
+// rest at 0), as text in the accent color after the last item on its line.
 void retro_ui_hold_ring(float progress);

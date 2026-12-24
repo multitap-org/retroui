@@ -6,16 +6,11 @@
 #include <cstdio>
 #include <cstring>
 
+#include "headless_imgui.h"
 #include "imgui.h"
 #include "retro_ui.h"
 #include "retro_ui_controls.h"
 #include "test_check.h"
-
-static void no_callback(const ImDrawList* list, const ImDrawCmd* command)
-{
-    (void)list;
-    (void)command;
-}
 
 struct Page
 {
@@ -135,15 +130,8 @@ static bool is(const char* got, const char* expected)
 
 int main()
 {
-    ImGui::CreateContext();
+    headless_imgui_begin(400.0f, 300.0f);
     ImGuiIO& io = ImGui::GetIO();
-    io.IniFilename = nullptr;
-    io.DisplaySize = ImVec2(400.0f, 300.0f);
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;   // nothing is drawn
-    ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest = no_callback;
-    ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear = no_callback;
-    io.Fonts->AddFontDefault();
 
     static Page page;
     settle(&page);

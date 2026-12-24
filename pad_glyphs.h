@@ -37,4 +37,4 @@ struct PadGlyphs
 void pad_glyphs_load(PadGlyphs* glyphs, const char* folder);
 
 // By its id; nullptr: there's none ("" too).
-const PadGlyph* pad_glyphs_find(const PadGlyphs* glyphs, const std::string& id);
+const PadGlyph* pad_glyphs_find(const PadGlyphs* glyphs, const char* id);

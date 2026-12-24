@@ -1,6 +1,5 @@
-// A sidebar from the right edge (touch_sidebar.h): piccolo's ☰ sidebar on its
-// phone HOME (windows/mobile_home's draw_sidebar), sliding in like
-// piccoletto's quick menu (Andrés chose the slide for both).
+// A sidebar from the right edge (touch_sidebar.h): piccoletto's quick menu. Its
+// header, top and slide are the side panel's too (Andrés chose the slide for both).
 
 #include "touch_sidebar.h"
 

@@ -6,17 +6,12 @@
 #include <cstdint>
 #include <cstdio>
 
+#include "headless_imgui.h"
 #include "imgui.h"
 #include "imgui_internal.h"   // the choice page's own window
 #include "retro_ui.h"
 #include "retro_ui_controls.h"
 #include "test_check.h"
-
-static void no_callback(const ImDrawList* list, const ImDrawCmd* command)
-{
-    (void)list;
-    (void)command;
-}
 
 static uint32_t g_current = 0;
 static bool     g_list = false;       // the list showed
@@ -141,15 +136,8 @@ static void click(float x, float y)
 
 int main()
 {
-    ImGui::CreateContext();
+    headless_imgui_begin(195.0f, 400.0f);
     ImGuiIO& io = ImGui::GetIO();
-    io.IniFilename = nullptr;
-    io.DisplaySize = ImVec2(195.0f, 400.0f);   // an upright phone
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;   // nothing is drawn
-    ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest = no_callback;
-    ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear = no_callback;
-    io.Fonts->AddFontDefault();
     retro_ui_set_page_mode(true);
 
     ImGui::SetNavCursorVisible(true);

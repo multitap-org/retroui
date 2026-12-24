@@ -43,15 +43,15 @@ bool pad_extra_is_menu(const PadExtra* extra)
 // ---------------------------------------------------------------------------
 // The file: "1.shape = ring", "1.plays = key:F1", "1.entry2.plays = ..."
 
-static const char* get(const SettingsFile* file, const char* section, const std::string& key)
+static const char* get(const SettingsFile* file, const char* section, const char* key)
 {
-    const char* value = settings_file_get(file, section, key.c_str());
+    const char* value = settings_file_get(file, section, key);
     return value != nullptr ? value : "";
 }
 
-static void read_action(const SettingsFile* file, const char* section, const std::string& prefix, PadExtraAction* action)
+static void read_action(const SettingsFile* file, const char* section, const std::string* prefix, PadExtraAction* action)
 {
-    std::string plays = get(file, section, prefix + "plays");
+    std::string plays = get(file, section, (*prefix + "plays").c_str());
     size_t colon = plays.find(':');
     std::string kind = plays.substr(0, colon);
     for (int32_t k = 0; k < PAD_EXTRA_KIND_COUNT; k++)
@@ -62,8 +62,8 @@ static void read_action(const SettingsFile* file, const char* section, const std
         }
     }
     action->id = colon == std::string::npos ? "" : plays.substr(colon + 1);
-    action->label = get(file, section, prefix + "label");
-    action->glyph = get(file, section, prefix + "glyph");
+    action->label = get(file, section, (*prefix + "label").c_str());
+    action->glyph = get(file, section, (*prefix + "glyph").c_str());
 }
 
 void pad_extras_load(PadExtras* extras, const SettingsFile* file, const char* section)
@@ -82,14 +82,14 @@ void pad_extras_load(PadExtras* extras, const SettingsFile* file, const char* se
         {
             extra.shape = std::strcmp(shape, SHAPES[s]) == 0 ? static_cast<PadExtraShape>(s) : extra.shape;
         }
-        read_action(file, section, prefix, &extra.action);
-        std::sscanf(get(file, section, prefix + "place"), "%f %f %f %f", &extra.x[0], &extra.y[0], &extra.x[1], &extra.y[1]);
+        read_action(file, section, &prefix, &extra.action);
+        std::sscanf(get(file, section, (prefix + "place").c_str()), "%f %f %f %f", &extra.x[0], &extra.y[0], &extra.x[1], &extra.y[1]);
         for (int32_t side = 0; side < 2; side++)
         {
             extra.x[side] = std::isfinite(extra.x[side]) ? clamped(extra.x[side], 0.0f, 1.0f) : 0.5f;
             extra.y[side] = std::isfinite(extra.y[side]) ? clamped(extra.y[side], 0.0f, 1.0f) : 0.5f;
         }
-        float size = std::strtof(get(file, section, prefix + "size"), nullptr);
+        float size = std::strtof(get(file, section, (prefix + "size").c_str()), nullptr);
         extra.size = size > 0.0f ? clamped(size, PAD_EXTRA_SIZE_MIN, PAD_EXTRA_SIZE_MAX) : 1.0f;
         for (size_t e = 0; e < pad_extra_entries_max(extra.shape); e++)
         {
@@ -99,23 +99,23 @@ void pad_extras_load(PadExtras* extras, const SettingsFile* file, const char* se
                 break;
             }
             extra.entries.emplace_back();
-            read_action(file, section, entry, &extra.entries.back());
+            read_action(file, section, &entry, &extra.entries.back());
         }
         extras->extras.push_back(extra);
     }
 }
 
-static void write_action(SettingsFile* file, const char* section, const std::string& prefix, const PadExtraAction* action)
+static void write_action(SettingsFile* file, const char* section, const std::string* prefix, const PadExtraAction* action)
 {
     std::string plays = std::string(KINDS[static_cast<int32_t>(action->kind)]) + ":" + action->id;
-    settings_file_set(file, section, (prefix + "plays").c_str(), plays.c_str());
+    settings_file_set(file, section, (*prefix + "plays").c_str(), plays.c_str());
     if (!action->label.empty())
     {
-        settings_file_set(file, section, (prefix + "label").c_str(), action->label.c_str());
+        settings_file_set(file, section, (*prefix + "label").c_str(), action->label.c_str());
     }
     if (!action->glyph.empty())
     {
-        settings_file_set(file, section, (prefix + "glyph").c_str(), action->glyph.c_str());
+        settings_file_set(file, section, (*prefix + "glyph").c_str(), action->glyph.c_str());
     }
 }
 
@@ -132,7 +132,7 @@ void pad_extras_save(const PadExtras* extras, SettingsFile* file, const char* se
         std::string prefix = std::to_string(i + 1) + ".";
         char text[96];
         settings_file_set(file, section, (prefix + "shape").c_str(), SHAPES[static_cast<int32_t>(extra->shape)]);
-        write_action(file, section, prefix, &extra->action);
+        write_action(file, section, &prefix, &extra->action);
         std::snprintf(text, sizeof(text), "%.4f %.4f %.4f %.4f", static_cast<double>(extra->x[0]),
                       static_cast<double>(extra->y[0]), static_cast<double>(extra->x[1]), static_cast<double>(extra->y[1]));
         settings_file_set(file, section, (prefix + "place").c_str(), text);
@@ -140,7 +140,8 @@ void pad_extras_save(const PadExtras* extras, SettingsFile* file, const char* se
         settings_file_set(file, section, (prefix + "size").c_str(), text);
         for (size_t e = 0; e < extra->entries.size(); e++)
         {
-            write_action(file, section, prefix + "entry" + std::to_string(e + 1) + ".", &extra->entries[e]);
+            std::string entry = prefix + "entry" + std::to_string(e + 1) + ".";
+            write_action(file, section, &entry, &extra->entries[e]);
         }
     }
 }

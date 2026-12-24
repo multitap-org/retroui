@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <cstdio>
 
+#include "headless_imgui.h"
 #include "imgui.h"
 
 #include "hud_chip.h"
@@ -62,23 +63,11 @@ constexpr uint64_t SHOWN_MS = 4000;
 static ImFont* g_font = nullptr;
 static uint64_t g_now_ms = 10000;
 
-static void no_sampler(const ImDrawList* list, const ImDrawCmd* command)
-{
-    (void)list;
-    (void)command;
-}
-
 static bool imgui_start()
 {
-    ImGui::CreateContext();
+    headless_imgui_context(SCREEN_WIDTH * SCALE, SCREEN_HEIGHT * SCALE);
     ImGuiIO& io = ImGui::GetIO();
-    io.IniFilename = nullptr;
-    io.DisplaySize = ImVec2(SCREEN_WIDTH * SCALE, SCREEN_HEIGHT * SCALE);
     io.ConfigInputTrickleEventQueue = false;   // a frame's pos and button together
-    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
-    ImGuiPlatformIO& platform = ImGui::GetPlatformIO();
-    platform.DrawCallback_SetSamplerNearest = no_sampler;
-    platform.DrawCallback_SetSamplerLinear = no_sampler;
     pixel_font_init();
     g_font = pixel_font_imgui_add();
     return g_font != nullptr;

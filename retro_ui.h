@@ -207,6 +207,18 @@ uint32_t retro_ui_color_set_alpha(uint32_t argb, uint32_t alpha);
 uint32_t retro_ui_color_darker(uint32_t argb);
 // Halfway between two colors, opaque.
 uint32_t retro_ui_color_between(uint32_t a, uint32_t b);
+// Which RetroPad face button a key is (r2a074): A east, B south, X north, Y
+// west; none: a key, a shoulder, START...
+enum class RetroUiFace
+{
+    none,
+    a,
+    b,
+    x,
+    y,
+};
+// Its color in the palette (a button's plain face for none).
+uint32_t retro_ui_face_color(RetroUiFace face);
 // A label on `face` (a button glyph's, r2a074; white on dark, dark on light,
 // r2a069): the palette's text_highlight or panel_dark, whichever reads better.
 uint32_t retro_ui_color_on(uint32_t face);
@@ -219,6 +231,13 @@ uint32_t retro_ui_text_on_palette(const RetroUiPalette* palette, uint32_t surfac
 // retro_ui_text_on) when that is too close to the box (INDIGO's lilac on light grey).
 uint32_t retro_ui_check_on(uint32_t box);
 uint32_t retro_ui_check_on_palette(const RetroUiPalette* palette, uint32_t box);
+// The ring of a held action on `face`: the accent (the palette's check), or
+// what reads there when that is too close to it, as a check mark.
+uint32_t retro_ui_ring_on(uint32_t face);
+uint32_t retro_ui_ring_on_palette(const RetroUiPalette* palette, uint32_t face);
+// A button's text: at rest the idle face's own (when the theme has an idle
+// face), `pressed` the button's.
+uint32_t retro_ui_rest_text(const RetroUiPalette* palette, bool pressed);
 // Whether `text` reads on `surface` (WCAG 4.5, as retro_ui_text_on).
 bool retro_ui_color_reads_on(uint32_t text, uint32_t surface);
 // Every widget's own backdrop over the game (Andrés, r2a073): the theme's

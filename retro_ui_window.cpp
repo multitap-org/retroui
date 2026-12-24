@@ -53,9 +53,6 @@ void retro_ui_pop_theme()
 
 // --- A window's frame -------------------------------------------------------
 
-// Page mode's header, where the title bar is: the screen's background, a
-// square at the left for the back arrow (retro_ui_close_button draws it),
-// then the title, as piccoletto's pages.
 static bool g_modal_page = false;   // the page being drawn is a modal
 static bool g_panel_page = false;   // ... a panel's level (no header background: the panel's shows)
 
@@ -86,7 +83,7 @@ static void draw_modal_header(ImGuiWindow* window)
     {
         draw_list->AddRectFilled(title.Min, title.Max, retro_ui_color_imgui(palette->panel_dark));
     }
-    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
+    float block = retro_ui_internal_block();
     draw_list->AddRectFilled(ImVec2(title.Min.x, title.Max.y - block), title.Max, retro_ui_color_imgui(palette->panel_light));
     const char* end = ImGui::FindRenderedTextEnd(window->Name);
     ImVec2 text = ImGui::CalcTextSize(window->Name, end);
@@ -96,6 +93,9 @@ static void draw_modal_header(ImGuiWindow* window)
     draw_list->PopClipRect();
 }
 
+// Page mode's header, where the title bar is: the screen's background, a
+// square at the left for the back arrow (retro_ui_close_button draws it),
+// then the title, as piccoletto's pages.
 // `background`: the screen's under it (a choice's page has its title bar's).
 static void draw_page_header(ImGuiWindow* window, bool background)
 {
@@ -173,15 +173,6 @@ void retro_ui_begin_window(int32_t scale)
     retro_ui_internal_draw_bevel(ImGui::GetWindowPos(), ImGui::GetWindowSize(), static_cast<float>(scale), retro_ui_palette()->panel_light, retro_ui_palette()->panel_light, true);
 }
 
-static bool header_button(bool at_left, const char* id_name);
-
-bool retro_ui_close_button()
-{
-    // A page's way out is the back arrow at its header's left.
-    return header_button(retro_ui_page_mode() && !g_modal_page, "#retro_close");
-}
-
-
 // A square button at an end of the title bar: ◀ at the left, × at the right.
 static bool header_button(bool at_left, const char* id_name)
 {
@@ -219,6 +210,12 @@ static bool header_button(bool at_left, const char* id_name)
     return pressed;
 }
 
+bool retro_ui_close_button()
+{
+    // A page's way out is the back arrow at its header's left.
+    return header_button(retro_ui_page_mode() && !g_modal_page, "#retro_close");
+}
+
 // A panel's level (a phone's one panel, Andrés 2026-12-21: one frame for
 // every level): its header is the side panel's own, touch_sidebar_header, in
 // the window's title bar (as tall as the side panel's header: the title bar's
@@ -226,8 +223,7 @@ static bool header_button(bool at_left, const char* id_name)
 void retro_ui_internal_panel_header(bool* back, bool* close_all)
 {
     ImGuiWindow* window = ImGui::GetCurrentWindow();
-    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
-    block = block > 1.0f ? block : 1.0f;
+    float block = retro_ui_internal_block();
     TouchUi ui;
     ui.font = ImGui::GetFont();
     ui.scale = static_cast<int32_t>(block);

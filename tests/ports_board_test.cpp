@@ -8,17 +8,12 @@
 
 #include <cstdint>
 
+#include "headless_imgui.h"
 #include "imgui.h"
 #include "imgui_internal.h"   // the window list
 #include "ports_view.h"
 #include "retro_ui.h"
 #include "test_check.h"
-
-static void no_callback(const ImDrawList* list, const ImDrawCmd* command)
-{
-    (void)list;
-    (void)command;
-}
 
 static PortsViewChip chip(uint32_t key)
 {
@@ -78,14 +73,8 @@ static float board_top(PortsView* view)
 
 int main()
 {
-    ImGui::CreateContext();
+    headless_imgui_begin(480.0f, 270.0f);
     ImGuiIO& io = ImGui::GetIO();
-    io.IniFilename = nullptr;
-    io.DisplaySize = ImVec2(480.0f, 270.0f);
-    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
-    ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest = no_callback;
-    ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear = no_callback;
-    io.Fonts->AddFontDefault();
 
     PortsView view;
     view.port_count = 2;

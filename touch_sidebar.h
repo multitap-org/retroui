@@ -1,7 +1,8 @@
 #pragma once
 
-// A sidebar from the right edge of a touch screen (piccolo's ☰ on its phone
-// HOME, piccoletto's quick menu): it slides in over the screen, which dims as
+// A sidebar from the right edge of a touch screen: piccoletto's quick menu.
+// Its header, its top and its slide are side_panel's too (piccolo's QUICK MENU
+// and a phone's one panel). It slides in over the screen, which dims as
 // it comes and takes no taps; a tap on the dimmed part or the › in its
 // header closes it. Its header sits where the screen's is (touch_header).
 // Retro pixels, like touch_ui.
@@ -24,9 +25,7 @@ constexpr uint32_t TOUCH_SIDEBAR_DIM      = 0x99000000u;  // over the screen beh
 
 struct TouchSidebar
 {
-    // Its width, a share of the screen's (piccolo's MAIN MENU: 90% upright,
-    // as the QUICK MENU and SETTINGS (Andrés, 2026-12-20), 62% sideways;
-    // piccoletto's quick menu 90% / 50%).
+    // Its width, a share of the screen's (piccoletto's quick menu: 90% upright, 50% sideways).
     float    share_portrait  = 0.9f;
     float    share_landscape = 0.62f;
     uint64_t opened_ms       = 0;   // when it opened: it slides in from then

@@ -94,10 +94,7 @@ void retro_ui_ping_bars(bool known, uint32_t ping_ms, float block)
 void retro_ui_hold_ring(float progress)
 {
     char ring[4] = {};
-    pixel_font_imgui_spinner(progress, ring);   // a glyph of the pixel font
-    if (ring[0] != '\0')
-    {
-        ImGui::SameLine();
-        ImGui::TextColored(retro_ui_color_vec4(retro_ui_palette()->lit), "%s", ring);
-    }
+    pixel_font_imgui_hold_ring(progress, ring);   // a glyph of the pixel font
+    ImGui::SameLine();
+    ImGui::TextColored(retro_ui_color_vec4(retro_ui_ring_on(retro_ui_palette()->panel_face)), "%s", ring);
 }

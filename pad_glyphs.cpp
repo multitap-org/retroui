@@ -28,6 +28,19 @@ static bool read_png(const char* path, uint32_t* rows)
     return ok;
 }
 
+// -1: there's none ("" too).
+static int32_t index_of(const PadGlyphs* glyphs, const char* id)
+{
+    for (size_t i = 0; id[0] != '\0' && i < glyphs->glyphs.size(); i++)
+    {
+        if (glyphs->glyphs[i].id == id)
+        {
+            return static_cast<int32_t>(i);
+        }
+    }
+    return -1;
+}
+
 void pad_glyphs_load(PadGlyphs* glyphs, const char* folder)
 {
     glyphs->glyphs.clear();
@@ -55,10 +68,10 @@ void pad_glyphs_load(PadGlyphs* glyphs, const char* folder)
             SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "glyphs: %s isn't a 32 x 32 or 16 x 16 PNG", path.c_str());
             continue;
         }
-        PadGlyph* shipped = const_cast<PadGlyph*>(pad_glyphs_find(glyphs, glyph.id));
-        if (shipped != nullptr)
+        int32_t shipped = index_of(glyphs, glyph.id.c_str());
+        if (shipped >= 0)
         {
-            *shipped = glyph;
+            glyphs->glyphs[static_cast<size_t>(shipped)] = glyph;
         }
         else
         {
@@ -68,14 +81,8 @@ void pad_glyphs_load(PadGlyphs* glyphs, const char* folder)
     SDL_free(files);
 }
 
-const PadGlyph* pad_glyphs_find(const PadGlyphs* glyphs, const std::string& id)
+const PadGlyph* pad_glyphs_find(const PadGlyphs* glyphs, const char* id)
 {
-    for (size_t i = 0; !id.empty() && i < glyphs->glyphs.size(); i++)
-    {
-        if (glyphs->glyphs[i].id == id)
-        {
-            return &glyphs->glyphs[i];
-        }
-    }
-    return nullptr;
+    int32_t index = index_of(glyphs, id);
+    return index >= 0 ? &glyphs->glyphs[static_cast<size_t>(index)] : nullptr;
 }

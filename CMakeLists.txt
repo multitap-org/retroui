@@ -56,6 +56,7 @@ add_library(retroui STATIC
     retro_ui_frame_end.cpp
     retro_ui_help_bar.cpp
     guide_bar.cpp
+    retro_ui_controls_choice.cpp
     retro_ui_controls_fields.cpp
     retro_ui_controls_lists.cpp
     retro_ui_controls_buttons.cpp
@@ -156,11 +157,13 @@ if(MULTITAP_BUILD_TESTS)
     target_link_libraries(retroui_continue_view_test PRIVATE host_test retroui)
     multitap_set_project_flags(retroui_continue_view_test)
     add_test(NAME retroui_continue_view COMMAND retroui_continue_view_test)
+    set_tests_properties(retroui_continue_view PROPERTIES PASS_REGULAR_EXPRESSION "continue view: all checks passed")
+
+    # Every theme's texts, marks and squares read on what is behind them.
     add_executable(retroui_theme_contrast_test tests/theme_contrast_test.cpp)
     target_link_libraries(retroui_theme_contrast_test PRIVATE host_test retroui)
     multitap_set_project_flags(retroui_theme_contrast_test)
     add_test(NAME retroui_theme_contrast COMMAND retroui_theme_contrast_test)
-    set_tests_properties(retroui_continue_view PROPERTIES PASS_REGULAR_EXPRESSION "continue view: all checks passed")
 
     # The HUD's stacks: icons top right, cards bottom right, nothing overlapping.
     add_executable(retroui_hud_view_test tests/hud_view_test.cpp)
@@ -169,14 +172,14 @@ if(MULTITAP_BUILD_TESTS)
     add_test(NAME retroui_hud_view COMMAND retroui_hud_view_test)
 
     # The HD font keeps the pixel font's grid (widths, line, case, symbols) and rounds the glyphs.
-    add_executable(retroui_hd_font_test tests/hd_font_test.cpp)
+    add_executable(retroui_hd_font_test tests/hd_font_test.cpp tests/headless_imgui.cpp)
     target_link_libraries(retroui_hd_font_test PRIVATE host_test retroui)
     multitap_set_project_flags(retroui_hd_font_test)
     add_test(NAME retroui_hd_font COMMAND retroui_hd_font_test)
     set_tests_properties(retroui_hd_font PROPERTIES PASS_REGULAR_EXPRESSION "hd font: all checks passed")
 
     # The tappable HUD chip: its time and fade, then tapped / not tapped / gone after its time.
-    add_executable(retroui_hud_chip_test tests/hud_chip_test.cpp)
+    add_executable(retroui_hud_chip_test tests/hud_chip_test.cpp tests/headless_imgui.cpp)
     target_link_libraries(retroui_hud_chip_test PRIVATE host_test retroui)
     multitap_set_project_flags(retroui_hud_chip_test)
     add_test(NAME retroui_hud_chip COMMAND retroui_hud_chip_test)
@@ -194,6 +197,7 @@ if(MULTITAP_BUILD_TESTS)
     target_link_libraries(retroui_touch_card_test PRIVATE host_test retroui)
     multitap_set_project_flags(retroui_touch_card_test)
     add_test(NAME retroui_touch_card COMMAND retroui_touch_card_test)
+    set_tests_properties(retroui_touch_card PROPERTIES PASS_REGULAR_EXPRESSION "touch card: all checks passed")
 
     # The side panel's width by the screen's shape, and its minimum.
     add_executable(retroui_side_panel_test tests/side_panel_test.cpp)
@@ -201,67 +205,76 @@ if(MULTITAP_BUILD_TESTS)
     multitap_set_project_flags(retroui_side_panel_test)
     add_test(NAME retroui_side_panel COMMAND retroui_side_panel_test)
     set_tests_properties(retroui_side_panel PROPERTIES PASS_REGULAR_EXPRESSION "side panel: all checks passed")
-    set_tests_properties(retroui_touch_card PROPERTIES PASS_REGULAR_EXPRESSION "touch card: all checks passed")
 
     # The side panel driven by keys, with ImGui but no window or GPU.
-    add_executable(retroui_side_panel_input_test tests/side_panel_input_test.cpp)
+    add_executable(retroui_side_panel_input_test tests/side_panel_input_test.cpp tests/headless_imgui.cpp)
     target_link_libraries(retroui_side_panel_input_test PRIVATE host_test retroui)
     multitap_set_project_flags(retroui_side_panel_input_test)
     add_test(NAME retroui_side_panel_input COMMAND retroui_side_panel_input_test)
     set_tests_properties(retroui_side_panel_input PROPERTIES PASS_REGULAR_EXPRESSION "side panel input: all checks passed")
 
     # Two columns driven by keys.
-    add_executable(retroui_touch_columns_test tests/touch_columns_test.cpp)
+    add_executable(retroui_touch_columns_test tests/touch_columns_test.cpp tests/headless_imgui.cpp)
     target_link_libraries(retroui_touch_columns_test PRIVATE host_test retroui)
     multitap_set_project_flags(retroui_touch_columns_test)
     add_test(NAME retroui_touch_columns COMMAND retroui_touch_columns_test)
     set_tests_properties(retroui_touch_columns PROPERTIES PASS_REGULAR_EXPRESSION "touch columns: all checks passed")
 
     # A list a finger scrolls.
-    add_executable(retroui_finger_area_test tests/finger_area_test.cpp)
+    add_executable(retroui_finger_area_test tests/finger_area_test.cpp tests/headless_imgui.cpp)
     target_link_libraries(retroui_finger_area_test PRIVATE host_test retroui)
     multitap_set_project_flags(retroui_finger_area_test)
     add_test(NAME retroui_finger_area COMMAND retroui_finger_area_test)
     set_tests_properties(retroui_finger_area PROPERTIES PASS_REGULAR_EXPRESSION "finger area: all checks passed")
 
     # Windows driven by keys, with ImGui but no window or GPU.
-    add_executable(retroui_window_focus_test tests/window_focus_test.cpp)
+    add_executable(retroui_window_focus_test tests/window_focus_test.cpp tests/headless_imgui.cpp)
     target_link_libraries(retroui_window_focus_test PRIVATE host_test retroui)
     multitap_set_project_flags(retroui_window_focus_test)
     add_test(NAME retroui_window_focus COMMAND retroui_window_focus_test)
     set_tests_properties(retroui_window_focus PROPERTIES PASS_REGULAR_EXPRESSION "window focus: all checks passed")
 
-    # The help bar: its two lines, then a window's bar by keys (headless ImGui).
+    # The help bar's text in lines, no ImGui.
     add_executable(retroui_help_lines_test tests/help_lines_test.cpp)
     target_link_libraries(retroui_help_lines_test PRIVATE host_test retroui_core)
     multitap_set_project_flags(retroui_help_lines_test)
     add_test(NAME retroui_help_lines COMMAND retroui_help_lines_test)
     set_tests_properties(retroui_help_lines PROPERTIES PASS_REGULAR_EXPRESSION "help lines: all checks passed")
-    add_executable(retroui_help_bar_test tests/help_bar_test.cpp)
+
+    # A window's help bar by keys: its height, the focused row's help, a greyed row's why (headless ImGui).
+    add_executable(retroui_help_bar_test tests/help_bar_test.cpp tests/headless_imgui.cpp)
     target_link_libraries(retroui_help_bar_test PRIVATE host_test retroui)
     multitap_set_project_flags(retroui_help_bar_test)
     add_test(NAME retroui_help_bar COMMAND retroui_help_bar_test)
     set_tests_properties(retroui_help_bar PROPERTIES PASS_REGULAR_EXPRESSION "help bar: all checks passed")
 
     # A page's modals: a choice's list, the answers' big buttons (headless ImGui).
-    add_executable(retroui_page_modal_test tests/page_modal_test.cpp)
+    add_executable(retroui_page_modal_test tests/page_modal_test.cpp tests/headless_imgui.cpp)
     target_link_libraries(retroui_page_modal_test PRIVATE host_test retroui)
     multitap_set_project_flags(retroui_page_modal_test)
     add_test(NAME retroui_page_modal COMMAND retroui_page_modal_test)
-    add_executable(retroui_guide_precedence_test tests/guide_precedence_test.cpp)
+    set_tests_properties(retroui_page_modal PROPERTIES PASS_REGULAR_EXPRESSION "page modal: all checks passed")
+
+    # Which windows end above the button guide's line, and which are drawn over it.
+    add_executable(retroui_guide_precedence_test tests/guide_precedence_test.cpp tests/headless_imgui.cpp)
     target_link_libraries(retroui_guide_precedence_test PRIVATE host_test retroui)
     multitap_set_project_flags(retroui_guide_precedence_test)
     add_test(NAME retroui_guide_precedence COMMAND retroui_guide_precedence_test)
-    add_executable(retroui_pad_picture_set_test tests/pad_picture_set_test.cpp)
+
+    # A pad picture with several parts lit, and the ones already done.
+    add_executable(retroui_pad_picture_set_test tests/pad_picture_set_test.cpp tests/headless_imgui.cpp)
     target_link_libraries(retroui_pad_picture_set_test PRIVATE host_test retroui)
     multitap_set_project_flags(retroui_pad_picture_set_test)
     add_test(NAME retroui_pad_picture_set COMMAND retroui_pad_picture_set_test)
-    add_executable(retroui_ports_board_test tests/ports_board_test.cpp)
+
+    # PORT MANAGER's board by keys and clicks: the pick, its copies, the link cable's console cards.
+    add_executable(retroui_ports_board_test tests/ports_board_test.cpp tests/headless_imgui.cpp)
     target_link_libraries(retroui_ports_board_test PRIVATE host_test retroui)
     multitap_set_project_flags(retroui_ports_board_test)
     add_test(NAME retroui_ports_board COMMAND retroui_ports_board_test)
-    set_tests_properties(retroui_page_modal PROPERTIES PASS_REGULAR_EXPRESSION "page modal: all checks passed")
-    add_executable(retroui_swatch_test tests/swatch_test.cpp)
+
+    # A theme's swatches in a choice, on a page and in a combo.
+    add_executable(retroui_swatch_test tests/swatch_test.cpp tests/headless_imgui.cpp)
     target_link_libraries(retroui_swatch_test PRIVATE host_test retroui)
     multitap_set_project_flags(retroui_swatch_test)
     add_test(NAME retroui_swatch COMMAND retroui_swatch_test)
@@ -296,7 +309,7 @@ if(MULTITAP_BUILD_TESTS)
 
     # The phone HOME's pieces: drag to scroll, the rows, the sidebar sliding in
     # (plain numbers, then the widgets in a headless ImGui with a pretend finger).
-    add_executable(retroui_touch_home_test tests/touch_home_test.cpp)
+    add_executable(retroui_touch_home_test tests/touch_home_test.cpp tests/headless_imgui.cpp)
     target_link_libraries(retroui_touch_home_test PRIVATE host_test retroui)
     multitap_set_project_flags(retroui_touch_home_test)
     add_test(NAME retroui_touch_home COMMAND retroui_touch_home_test)

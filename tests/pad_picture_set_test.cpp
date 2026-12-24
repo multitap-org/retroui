@@ -4,6 +4,7 @@
 
 #include <cstdint>
 
+#include "headless_imgui.h"
 #include "imgui.h"
 #include "pad_picture.h"
 #include "retro_ui.h"
@@ -61,12 +62,7 @@ static int mouse_parts_in(const PadPictureMouseLit* mouse, ImU32 color)
 
 int main()
 {
-    ImGui::CreateContext();
-    ImGuiIO& io = ImGui::GetIO();
-    io.IniFilename = nullptr;
-    io.DisplaySize = ImVec2(400.0f, 300.0f);
-    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
-    io.Fonts->AddFontDefault();
+    headless_imgui_begin(400.0f, 300.0f);
     ImU32 lit = retro_ui_color_imgui(retro_ui_palette()->lit);
     ImU32 done = retro_ui_color_imgui(retro_ui_palette()->lit_done);
 

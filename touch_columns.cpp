@@ -5,7 +5,9 @@
 #include <cmath>
 
 #include "imgui.h"
-#include "imgui_internal.h"   // NavMoveRequestCancel, the focus without starting to type
+#include "imgui_internal.h"   // NavMoveRequestCancel
+
+#include "retro_ui_controls.h"   // retro_ui_focus_next
 
 // The left column's item to land on from `from`: where it was left, else the
 // one nearest in height.
@@ -92,12 +94,12 @@ void touch_columns_before(TouchColumns* columns, const char* id)
     if (columns->focus_list && columns->part == TouchColumnsPart::list)
     {
         columns->focus_list = false;
-        touch_ui_focus_next_quiet();
+        retro_ui_focus_next();
     }
     else if (columns->move_to != 0 && columns->move_to == static_cast<uint32_t>(ImGui::GetID(id)))
     {
         columns->move_to = 0;
-        touch_ui_focus_next_quiet();
+        retro_ui_focus_next();
     }
 }
 

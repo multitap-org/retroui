@@ -63,8 +63,24 @@ float retro_ui_internal_window_block(const ImGuiWindow* window, int32_t fallback
 // retro_ui_palette.cpp: The palette as ImGui's colors
 void retro_ui_internal_push_theme_colors();
 
+// retro_ui_internal.cpp: A button's `label`, just drawn `at` in `font` at
+// `size` on `face`: a hold ring at its start (retro_ui_hold_label) again over
+// itself in the accent color (the same glyph covers it exactly).
+void retro_ui_internal_ring_over(ImDrawList* draw_list, ImFont* font, float size, ImVec2 at, const char* label, uint32_t face);
+
+// retro_ui_internal.cpp: One retro pixel in window pixels, whole and at least
+// 1, from the current font's size: the theme's scale without passing it around.
+float retro_ui_internal_block();
+
 // retro_ui_internal.cpp: Clicks
 bool retro_ui_internal_clicked_in(float x, float y, float width, float height);
+// The pointer is down inside the rect, and went down there (a held STOP,
+// touch or mouse): a finger sliding onto it holds nothing.
+bool retro_ui_internal_held_in(float x, float y, float width, float height);
+
+// retro_ui_internal.cpp: The focus to the next item, only the focus: a text
+// field that gets it isn't typed in (Android's keyboard).
+void retro_ui_internal_focus_next();
 
 // retro_ui_internal.cpp: ImGui labels
 void retro_ui_internal_label_with_id(char* out, size_t out_size, const char* label, const char* id);
@@ -92,6 +108,10 @@ void retro_ui_internal_end_choice_page();
 void retro_ui_internal_choice_header(bool panel, bool* back, bool* close_all);
 // retro_ui_controls_fields.cpp: no card is picked in the window being drawn (a page that opens).
 void retro_ui_internal_forget_picked_card();
+// ... the width the next control fills (retro_ui_next_width and a reserved button are used up)
+float retro_ui_internal_take_control_width();
+// ... LEFT / RIGHT on a control that has the focus and owns them: -1, 0 or 1, repeating while held
+int retro_ui_internal_arrow_slide(ImGuiID control);
 
 // retro_ui_controls_layout.cpp: the text of the label last drawn (a page's list is named after it), taken once
 const char* retro_ui_internal_take_label();
@@ -106,15 +126,28 @@ bool retro_ui_internal_fit(const char* text, float width, char* out, size_t out_
 // window's begin / end call height, begin and end; the tooltip calls and the
 // rows hand it their text. `item` and `greyed_row`: true when the bar has it
 // (no tooltip).
+// The bar itself, drawn the same for a window and for the side panel: its face
+// and lines, then "NAME: text" broken at words (retro_ui_help_lines), the name
+// in the highlight color; a greyed item's all amber (`why`).
+struct RetroUiInternalHelpBar
+{
+    ImVec2      min;                   // its place, window pixels
+    ImVec2      max;
+    float       block = 1.0f;
+    bool        line_left = false;     // a line at its left too (between it and a strip)
+    const char* name = "";             // "": the text alone
+    const char* text = nullptr;        // nullptr: nothing to say, its space stays empty
+    bool        why = false;
+};
+void  retro_ui_internal_help_bar_draw(ImDrawList* draw_list, ImFont* font, const RetroUiInternalHelpBar* bar);
 float retro_ui_internal_help_height(const char* imgui_title, float block);   // what the bar adds to a set size
 // `panel_width`: a panel's level (RetroUiWindow::page_width), its bar as the side panel's; 0: none.
 // `hosted`: a window drawn inside a side panel (RetroUiHost): its help is
-// collected, no bar drawn; retro_ui_internal_help_hosted hands it out.
+// collected, no bar drawn; its end hands it to `host`.
 void  retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible, bool no_bar, float panel_width = 0.0f,
                                    bool hosted = false);
-// The last hosted window ended this frame: its focused row's name and help ("" when none).
-void  retro_ui_internal_help_hosted(char* name, size_t name_size, char* text, size_t text_size, bool* why);
-void  retro_ui_internal_help_end();
+struct RetroUiHost;
+void  retro_ui_internal_help_end(RetroUiHost* host = nullptr);   // `host`: its focused row's name and help ("" when none)
 const char* retro_ui_internal_help_drawn();      // the last bar drawn's text (its test), "": empty
 float retro_ui_internal_help_current_height();   // the window being drawn's, 0: none
 bool  retro_ui_internal_help_item(const char* name, const char* text);   // the last item's

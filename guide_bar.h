@@ -12,18 +12,8 @@
 
 #include <cstdint>
 
+#include "retro_ui.h"   // RetroUiFace
 #include "retro_ui_font.h"
-
-// Which RetroPad face button a key is (its color on the line, r2a074): A
-// east, B south, X north, Y west; none: a key, a shoulder, START...
-enum class GuideBarFace
-{
-    none,
-    a,
-    b,
-    x,
-    y,
-};
 
 // A picture in place of key names.
 enum class GuideBarGlyph
@@ -38,7 +28,7 @@ struct GuideBarItem
 {
     GuideBarGlyph glyph = GuideBarGlyph::none;   // else the keys
     const char*   keys[2] = {nullptr, nullptr};  // the keys' names, as the controller labels them
-    GuideBarFace  faces[2] = {GuideBarFace::none, GuideBarFace::none};
+    RetroUiFace  faces[2] = {RetroUiFace::none, RetroUiFace::none};
     uint32_t      key_count = 0;
     const char*   word = "";        // what they do ("OK", "BACK"...)
     bool          hold = false;     // the hold ring before its keys: it acts when held

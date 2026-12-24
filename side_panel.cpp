@@ -12,6 +12,7 @@
 #include "pixel_font_imgui.h"   // PIXEL_FONT_UTF8_ARROW_RIGHT, pixel_font_imgui_hold_ring
 #include "retro_ui.h"           // retro_ui_tooltip, retro_ui_ease_out
 #include "retro_ui_controls.h"  // retro_ui_glyph_tab_*, the strip's look shared with a page's rail
+#include "retro_ui_internal.h"
 
 constexpr float HELP_PAD  = 4.0f;   // inside the help bar
 constexpr float HELP_LETTERS = 110.0f;   // the longest help with its name, and what wrapping loses
@@ -20,11 +21,9 @@ constexpr int32_t HELP_LINES_MAX = 6;
 constexpr float STRIP_MORE = 9.0f;   // the arrow's row at the strip's edge when there are more tabs
 constexpr uint64_t HOLD_SHOWN_AFTER_MS = 150;   // a short press doesn't flash the hold's bar
 constexpr float ITEM_TEXT_INSET = SIDE_PANEL_TEXT_INSET;
-constexpr float ITEM_LIP = 2.0f;          // the lip under a normal / primary item (touch_ui's)
 constexpr float SLIDER_BAR = 6.0f;    // a slider's bar, and the room over and under it
 constexpr float SLIDER_PAD = 3.0f;
 constexpr float SLIDER_KNOB = 4.0f;
-constexpr uint32_t ITEM_LIP_SHADE = 0x48000000u;
 
 // ---------------------------------------------------------------------------
 // The width (no ImGui)
@@ -447,6 +446,25 @@ float side_panel_strip_begin(const TouchUi* ui, SidePanel* panel, SidePanelFrame
     return top - panel->strip_scroll;
 }
 
+// More above or below the strip's tabs: a small arrow over that edge.
+static void draw_more(const TouchUi* ui, float x, float width, float top, float bottom, bool above, bool below)
+{
+    const char* arrows[2] = {PIXEL_FONT_UTF8_ARROW_UP, PIXEL_FONT_UTF8_ARROW_DOWN};
+    bool more[2] = {above, below};
+    for (uint32_t i = 0; i < 2; i++)
+    {
+        if (!more[i])
+        {
+            continue;
+        }
+        float y = i == 0 ? top : bottom - STRIP_MORE;
+        touch_ui_rect(ui, x + 1.0f, y, width - 1.0f, STRIP_MORE, ui->palette.field_face);
+        float arrow = touch_ui_text_width(ui, arrows[i], TouchText::normal);
+        touch_ui_text(ui, std::floor(x + (width - arrow) * 0.5f), touch_ui_centered_text_y(ui, y, STRIP_MORE, TouchText::normal),
+                      arrows[i], ui->palette.highlight, TouchText::normal);
+    }
+}
+
 void side_panel_strip_end(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, float width, float bottom)
 {
     float top = frame->clip_top;
@@ -454,21 +472,8 @@ void side_panel_strip_end(const TouchUi* ui, SidePanel* panel, SidePanelFrame* f
     float content = bottom + panel->strip_scroll - top;
     touch_ui_keep_focus_in_view(&frame->focus, top, height, &panel->strip_scroll);
     touch_ui_drag_scroll(ui, &panel->strip_drag, frame->x, top, width, height, content, &panel->strip_scroll);
-    // More above or below: a small arrow over the edge.
-    const char* arrows[2] = {PIXEL_FONT_UTF8_ARROW_UP, PIXEL_FONT_UTF8_ARROW_DOWN};
-    bool more[2] = {panel->strip_scroll > 0.5f, panel->strip_scroll < content - height - 0.5f};
-    for (uint32_t i = 0; i < 2; i++)
-    {
-        if (!more[i])
-        {
-            continue;
-        }
-        float y = i == 0 ? top : frame->clip_bottom - STRIP_MORE;
-        touch_ui_rect(ui, frame->x + 1.0f, y, width - 1.0f, STRIP_MORE, ui->palette.field_face);
-        float arrow = touch_ui_text_width(ui, arrows[i], TouchText::normal);
-        touch_ui_text(ui, std::floor(frame->x + (width - arrow) * 0.5f), touch_ui_centered_text_y(ui, y, STRIP_MORE, TouchText::normal),
-                      arrows[i], ui->palette.highlight, TouchText::normal);
-    }
+    draw_more(ui, frame->x, width, top, frame->clip_bottom, panel->strip_scroll > 0.5f,
+              panel->strip_scroll < content - height - 0.5f);
     touch_ui_pop_clip();
     frame->in_strip = false;
 }
@@ -550,7 +555,7 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
     // A button at rest: the theme's second button color (r2a071); pressed, its face.
     bool idle = item->face == 0 && !pressed;
     uint32_t face = item->face != 0 ? item->face : (pressed ? palette->button_face : palette->button_idle);
-    uint32_t text = !item->enabled ? palette->text_disabled : (idle ? palette->button_idle_text : palette->button_text);
+    uint32_t text = !item->enabled ? palette->text_disabled : retro_ui_rest_text(palette, !idle);
     bool lip = true;
     if (item->style == TouchButton::primary)
     {
@@ -569,27 +574,7 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
     }
     float face_top = y;
     float face_height = height;
-    if (lip)
-    {
-        face_height = height - ITEM_LIP;
-        face_top = pressed ? y + ITEM_LIP : y;
-    }
-    if (item->style == TouchButton::ghost)
-    {
-        touch_ui_outline(ui, x, y, width, height, 1.0f, pressed ? palette->highlight : palette->panel_light);
-    }
-    else if (item->style == TouchButton::plain)
-    {
-        // Nothing behind it (a glyph on a strip the caller drew).
-    }
-    else if (lip && !pressed)
-    {
-        touch_ui_lipped_face(ui, x, y, width, height, ITEM_LIP, face, ITEM_LIP_SHADE);
-    }
-    else
-    {
-        touch_ui_face(ui, x, face_top, width, face_height, face);
-    }
+    touch_ui_button_face(ui, x, y, width, height, item->style, face, lip, pressed, &face_top, &face_height);
 
     bool under = item->value != nullptr && !item->value_beside && !item->slider;
     float label_height = under ? std::floor(face_height * 0.5f) : face_height;
@@ -672,6 +657,7 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
         label = with_ring;
         std::snprintf(ring + std::strlen(ring), sizeof(ring) - std::strlen(ring), " ");   // the ring and its space
     }
+    uint32_t under_ring = item->style == TouchButton::ghost || item->style == TouchButton::plain ? retro_ui_panel_backdrop() : face;
     // The label: centered when asked (half of a pair, a slot number), at the left otherwise.
     float label_width = touch_ui_text_width(ui, label, TouchText::normal);
     float label_x = item->centered ? std::floor(x + (width - label_width) * 0.5f) : x + ITEM_TEXT_INSET;
@@ -682,7 +668,7 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
         touch_ui_push_clip(ui, x, y, label_right - x, height);
         if (ring[0] != '\0')
         {
-            touch_ui_text(ui, label_x, text_y, ring, item->enabled ? palette->check : text, TouchText::normal);
+            touch_ui_text(ui, label_x, text_y, ring, item->enabled ? retro_ui_ring_on(under_ring) : text, TouchText::normal);
             touch_ui_text(ui, label_x + touch_ui_text_width(ui, ring, TouchText::normal), text_y, item->label, text,
                           TouchText::normal);
         }
@@ -736,10 +722,8 @@ bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame,
         {
             panel->list_focused = item_id;
         }
+        touch_ui_mark_focus(&frame->focus, item_id, y, height);
         frame->focus.has = frame->input != SidePanelInput::mouse;   // the mouse scrolls freely
-        frame->focus.arrived = ImGui::GetCurrentContext()->NavJustMovedToId == item_id;
-        frame->focus.y = y;
-        frame->focus.height = height;
     }
 
     bool acts = false;
@@ -852,7 +836,7 @@ bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame,
         draw_item(ui, x, y, width, height, item, held && item->enabled, picked, hold);
         if (!item->hold_ring && hold > 0.0f)
         {
-            touch_ui_rect(ui, x, y + height - ITEM_LIP, std::floor(width * hold), ITEM_LIP, ui->palette.text_highlight);
+            touch_ui_rect(ui, x, y + height - TOUCH_UI_BUTTON_LIP, std::floor(width * hold), TOUCH_UI_BUTTON_LIP, ui->palette.text_highlight);
         }
     }
     return acts && item->enabled;
@@ -887,7 +871,7 @@ bool side_panel_slider(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fram
     // Dragged from its bar (a press on the name only picks it).
     const ImGuiIO& io = ImGui::GetIO();
     float scale = static_cast<float>(ui->scale);
-    float bar_top = y + height - ITEM_LIP - SLIDER_BAR - 2.0f * SLIDER_PAD;
+    float bar_top = y + height - TOUCH_UI_BUTTON_LIP - SLIDER_BAR - 2.0f * SLIDER_PAD;
     if (!frame->item_active || !ImGui::IsMouseDown(ImGuiMouseButton_Left) ||
         io.MouseClickedPos[0].y / scale < bar_top)
     {
@@ -956,36 +940,21 @@ void side_panel_help_bar(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fr
         panel->bar_y = y;
         panel->bar_height = height;
     }
-    touch_ui_rect(ui, x, y, width, height, palette->field_face);
-    touch_ui_rect(ui, x, y, width, 1.0f, palette->panel_dark);
-    if (frame->strip_width > 1.0f)
-    {
-        touch_ui_rect(ui, x, y, 1.0f, height, palette->panel_dark);   // the line between it and the strip (one color)
-    }
     panel->move_to = 0;   // its item isn't drawn any more
-    if (frame->help_name == nullptr)
+    float block = static_cast<float>(ui->scale);
+    RetroUiInternalHelpBar bar;
+    bar.min = ImVec2(std::floor(x * block), std::floor(y * block));
+    bar.max = ImVec2(std::floor((x + width) * block), std::floor((y + height) * block));
+    bar.block = block;
+    bar.line_left = frame->strip_width > 1.0f;   // between it and the strip
+    if (frame->help_name != nullptr)   // (else its space stays empty)
     {
-        return;   // its space stays empty
+        bar.name = frame->help_name;   // (a page's row may have no name: its help alone)
+        bar.text = frame->help_text != nullptr ? frame->help_text : "";
+        bar.why = frame->help_why;
     }
-    float text_x = x + HELP_PAD;
-    float text_y = y + 1.0f + HELP_PAD;
-    float text_width = width - 2.0f * HELP_PAD;
-    touch_ui_push_clip(ui, x, y, width, height);
-    // "NAME: help" broken into lines; then the name drawn again over its
-    // own letters in the accent color (the same glyphs, one font: they
-    // cover exactly). A greyed item's help is all amber: why it's greyed.
-    char line[512];
-    const char* text = frame->help_text != nullptr ? frame->help_text : "";
-    bool named = frame->help_name[0] != '\0';   // (a page's row may have no name: its help alone)
-    std::snprintf(line, sizeof(line), named ? "%s: %s" : "%s%s", frame->help_name, text);
-    uint32_t body = frame->help_why ? SIDE_PANEL_WHY : palette->text;
-    uint32_t name = frame->help_why ? SIDE_PANEL_WHY : palette->highlight;
-    touch_ui_text_wrapped(ui, text_x, text_y, text_width, line, body, TouchText::help);
-    if (named)
-    {
-        char head[128];
-        std::snprintf(head, sizeof(head), "%s:", frame->help_name);
-        touch_ui_text(ui, text_x, text_y, head, name, TouchText::help);
-    }
-    touch_ui_pop_clip();
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    draw_list->PushClipRect(bar.min, bar.max, true);
+    retro_ui_internal_help_bar_draw(draw_list, retro_ui_internal_font(ui->font), &bar);
+    draw_list->PopClipRect();
 }

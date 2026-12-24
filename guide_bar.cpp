@@ -132,16 +132,11 @@ static void draw_mouse(GuideBarGlyph glyph, float x, float y, float block)
 }
 
 // A key's chip; a face button in the theme's color for it (r2a074).
-static void draw_chip(const char* key, GuideBarFace face, bool lit, float x, float y, float width, float block)
+static void draw_chip(const char* key, RetroUiFace face, bool lit, float x, float y, float width, float block)
 {
     const RetroUiPalette* palette = retro_ui_palette();
-    uint32_t color = face == GuideBarFace::a   ? palette->face_a
-                     : face == GuideBarFace::b ? palette->face_b
-                     : face == GuideBarFace::x ? palette->face_x
-                     : face == GuideBarFace::y ? palette->face_y
-                                               : palette->button_face;
-    color = lit ? palette->highlight : color;
-    uint32_t label = lit ? palette->text_highlight : (face == GuideBarFace::none ? palette->button_text : retro_ui_color_on(color));
+    uint32_t color = lit ? palette->highlight : retro_ui_face_color(face);
+    uint32_t label = lit ? palette->text_highlight : (face == RetroUiFace::none ? palette->button_text : retro_ui_color_on(color));
     retro_ui_layer_lipped_face(x * block, y * block, width * block, CHIP_HEIGHT * block, CHIP_LIP * block, color,
                                retro_ui_color_darker(color));
     retro_ui_layer_text((x + CHIP_PADDING) * block, (y + 1.0f) * block, key, label);

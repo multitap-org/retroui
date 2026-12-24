@@ -11,6 +11,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "headless_imgui.h"
 #include "imgui.h"
 #include "imgui_internal.h"   // the atlas rectangles, to read a glyph's bitmap back
 
@@ -20,12 +21,6 @@
 #include "pixel_font.h"
 #include "pixel_font_imgui.h"
 #include "test_check.h"
-
-static void no_sampler(const ImDrawList* list, const ImDrawCmd* command)
-{
-    (void)list;
-    (void)command;
-}
 
 static void textures_done()
 {
@@ -104,14 +99,8 @@ static void check_same_size(ImFont* hd, ImFont* pixel, int32_t block, const char
 
 int main()
 {
-    ImGui::CreateContext();
+    headless_imgui_context(640.0f, 480.0f);
     ImGuiIO& io = ImGui::GetIO();
-    io.IniFilename = nullptr;
-    io.DisplaySize = ImVec2(640.0f, 480.0f);
-    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;
-    ImGuiPlatformIO& platform = ImGui::GetPlatformIO();
-    platform.DrawCallback_SetSamplerNearest = no_sampler;
-    platform.DrawCallback_SetSamplerLinear = no_sampler;
     pixel_font_init();
     check(hd_glyphs_init(), "the HD glyph table validates");
     ImFont* pixel = pixel_font_imgui_add();

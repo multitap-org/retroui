@@ -4,16 +4,11 @@
 #include <cstdint>
 #include <cstdio>
 
+#include "headless_imgui.h"
 #include "imgui.h"
 #include "touch_columns.h"
 #include "touch_list.h"
 #include "test_check.h"
-
-static void no_callback(const ImDrawList* list, const ImDrawCmd* command)
-{
-    (void)list;
-    (void)command;
-}
 
 constexpr int ROWS = 8;
 
@@ -116,15 +111,7 @@ static void press(ImGuiKey key, int expected, const char* what)
 
 int main()
 {
-    ImGui::CreateContext();
-    ImGuiIO& io = ImGui::GetIO();
-    io.IniFilename = nullptr;
-    io.DisplaySize = ImVec2(400.0f, 300.0f);
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;   // nothing is drawn
-    ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest = no_callback;
-    ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear = no_callback;
-    io.Fonts->AddFontDefault();
+    headless_imgui_begin(400.0f, 300.0f);
     for (int i = 0; i < 4; i++)
     {
         frame();

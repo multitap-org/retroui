@@ -176,3 +176,16 @@ void pixel_font_imgui_hold_ring(float progress, char out[4])
     }
     pixel_font_imgui_spinner(progress, out);
 }
+
+size_t pixel_font_imgui_ring_bytes(const char* text)
+{
+    // U+E000..U+E00C: the spinner's frames and the ring at rest, EE 80 80 .. EE 80 8C.
+    static_assert(PIXEL_FONT_SPINNER_FIRST == 0xE000 && PIXEL_FONT_HOLD_RING < 0xE040, "one lead of two bytes");
+    if (static_cast<unsigned char>(text[0]) != 0xEE || static_cast<unsigned char>(text[1]) != 0x80)
+    {
+        return 0;
+    }
+    uint32_t glyph = PIXEL_FONT_SPINNER_FIRST + (static_cast<unsigned char>(text[2]) & 0x3Fu);
+    bool ring = glyph < PIXEL_FONT_SPINNER_FIRST + PIXEL_FONT_SPINNER_FRAMES || glyph == PIXEL_FONT_HOLD_RING;
+    return ring ? 3 : 0;
+}

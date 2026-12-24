@@ -5,17 +5,12 @@
 
 #include <cstdint>
 
+#include "headless_imgui.h"
 #include "imgui.h"
 #include "imgui_internal.h"   // the window list
 #include "retro_ui.h"
 #include "retro_ui_controls.h"
 #include "test_check.h"
-
-static void no_callback(const ImDrawList* list, const ImDrawCmd* command)
-{
-    (void)list;
-    (void)command;
-}
 
 static bool         g_confirm = false;   // a confirmation is open
 static bool         g_board = false;     // the board's layer is drawn
@@ -115,14 +110,7 @@ static void run(bool page)
 
 int main()
 {
-    ImGui::CreateContext();
-    ImGuiIO& io = ImGui::GetIO();
-    io.IniFilename = nullptr;
-    io.DisplaySize = ImVec2(480.0f, 270.0f);
-    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;   // nothing is drawn
-    ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest = no_callback;
-    ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear = no_callback;
-    io.Fonts->AddFontDefault();
+    headless_imgui_begin(480.0f, 270.0f);
     run(false);
     run(true);   // a page: its modals over the whole screen
     ImGui::DestroyContext();

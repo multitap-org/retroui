@@ -5,15 +5,10 @@
 #include <cstdint>
 #include <cstdio>
 
+#include "headless_imgui.h"
 #include "imgui.h"
 #include "side_panel.h"
 #include "test_check.h"
-
-static void no_callback(const ImDrawList* list, const ImDrawCmd* command)
-{
-    (void)list;
-    (void)command;
-}
 
 constexpr int TAB_COUNT = 9;
 constexpr int LIST_COUNT = 4;   // 0, the pair 1 | 2, 3
@@ -113,15 +108,8 @@ static void press(Page* page, ImGuiKey key)
 
 int main()
 {
-    ImGui::CreateContext();
+    headless_imgui_begin(400.0f, 200.0f);
     ImGuiIO& io = ImGui::GetIO();
-    io.IniFilename = nullptr;
-    io.DisplaySize = ImVec2(400.0f, 200.0f);   // too short for the nine tabs
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;   // nothing is drawn
-    ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest = no_callback;
-    ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear = no_callback;
-    io.Fonts->AddFontDefault();
 
     static Page page;
     side_panel_open(&page.panel, page.now_ms);

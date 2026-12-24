@@ -29,6 +29,10 @@ struct TouchFocus
     float height  = 0.0f;
 };
 
+// The item `id` at `y`, `height` tall, has the focus: every kind of row
+// reports itself with this.
+void touch_ui_mark_focus(TouchFocus* focus, uint32_t id, float y, float height);
+
 struct RetroPad;
 
 struct TouchUi
@@ -37,7 +41,7 @@ struct TouchUi
     int32_t        scale   = 1;          // window pixels per retro pixel
     RetroUiPalette palette = {};
     // Every finger, for the pads (touch_fingers.h); nullptr while something
-    // covers the screen (the ☰ sheet, HOME's sidebar): the pads take none then.
+    // covers the screen (the ☰ sheet, a side panel): the pads take none then.
     TouchFingers*  fingers = nullptr;
     // What is held elsewhere (a real gamepad, as a RetroPad): those parts
     // light too; `action_lit` the action button. nullptr: none.
@@ -126,8 +130,7 @@ float touch_ui_text_wrapped_height(const TouchUi* ui, float width, const char* t
 // The next button or area takes the keyboard's and gamepad's focus (a list that
 // just opened: its first entry).
 void touch_ui_focus_next();
-// The same, without starting to type in it.
-void touch_ui_focus_next_quiet();
+// (Without starting to type in it: retro_ui_focus_next.)
 
 // A filled rectangle.
 void touch_ui_rect(const TouchUi* ui, float x, float y, float width, float height, uint32_t argb);
@@ -156,6 +159,15 @@ enum class TouchButton
     plain,     // only the label (an icon in a header)
     field,     // a pad part's colors (on a pad's body): no lip
 };
+
+// The lip under a normal or primary button's face, retro pixels, and its shade.
+constexpr float    TOUCH_UI_BUTTON_LIP = 2.0f;
+constexpr uint32_t TOUCH_UI_LIP_SHADE  = 0x48000000u;
+// A button's face, `face` colored (the caller's rule), as its style draws it:
+// on its lip (`lip`); pressed, it moves down by the lip's height and the lip is
+// gone: pushed in. Where the face is comes back, for the label.
+void touch_ui_button_face(const TouchUi* ui, float x, float y, float width, float height, TouchButton style, uint32_t face,
+                          bool lip, bool pressed, float* face_top, float* face_height);
 
 // A button you can tap: the label centered (or, for `card`, at the left).
 // Normal and primary buttons have a lip at the bottom that goes away while

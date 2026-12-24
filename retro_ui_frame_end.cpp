@@ -115,10 +115,10 @@ static void draw_scrollbar(ImGuiWindow* window, float block)
 
 void retro_ui_scrollbars(int32_t scale)
 {
-    ImGuiContext& context = *GImGui;
-    for (int i = 0; i < context.Windows.Size; i++)
+    const ImGuiContext* context = ImGui::GetCurrentContext();
+    for (int i = 0; i < context->Windows.Size; i++)
     {
-        ImGuiWindow* window = context.Windows[i];
+        ImGuiWindow* window = context->Windows[i];
         if (window->Active && !window->Hidden && !window->Collapsed && window->ScrollbarY)
         {
             draw_scrollbar(window, retro_ui_internal_window_block(window, scale));
@@ -238,8 +238,8 @@ static bool is_glyph(const ImDrawList* list, const ImDrawCmd* command, const ImD
 {
     for (int corner = 0; corner < 3; corner++)
     {
-        const ImDrawVert& vertex = list->VtxBuffer[static_cast<int>(command->VtxOffset) + triangle[corner]];
-        if (vertex.uv.x != white.x || vertex.uv.y != white.y)
+        const ImDrawVert* vertex = &list->VtxBuffer[static_cast<int>(command->VtxOffset) + triangle[corner]];
+        if (vertex->uv.x != white.x || vertex->uv.y != white.y)
         {
             return true;
         }

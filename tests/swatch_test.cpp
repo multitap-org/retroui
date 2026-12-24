@@ -6,16 +6,11 @@
 #include <cstdint>
 #include <cstdio>
 
+#include "headless_imgui.h"
 #include "imgui.h"
 #include "retro_ui.h"
 #include "retro_ui_controls.h"
 #include "test_check.h"
-
-static void no_callback(const ImDrawList* list, const ImDrawCmd* command)
-{
-    (void)list;
-    (void)command;
-}
 
 static bool g_list = false;   // the choice's list showed this frame
 
@@ -104,15 +99,7 @@ int main()
     check(colors[0] == 0xFF34507Cu && colors[1] == 0xFF4A6898u && colors[2] == 0xFF7090C8u,
           "BLUE's swatches: background, buttons, highlight");
 
-    ImGui::CreateContext();
-    ImGuiIO& io = ImGui::GetIO();
-    io.IniFilename = nullptr;
-    io.DisplaySize = ImVec2(480.0f, 540.0f);
-    io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
-    io.BackendFlags |= ImGuiBackendFlags_RendererHasTextures;   // nothing is drawn
-    ImGui::GetPlatformIO().DrawCallback_SetSamplerNearest = no_callback;
-    ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear = no_callback;
-    io.Fonts->AddFontDefault();
+    headless_imgui_begin(480.0f, 540.0f);
 
     // A phone or a console: the list is a page of big rows.
     retro_ui_set_page_mode(true);

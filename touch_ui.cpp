@@ -20,8 +20,6 @@ constexpr float SHORT_SIDE_RETRO_PIXELS = 195.0f;
 
 // The lip under normal and primary buttons, in retro pixels, and the black
 // that darkens the face there (28%: darker than any theme's face).
-constexpr float BUTTON_LIP = 2.0f;
-constexpr uint32_t LIP_SHADE = 0x48000000u;
 
 // Window pixels per font pixel for a text size.
 static float font_scale(const TouchUi* ui, TouchText size)
@@ -195,15 +193,17 @@ void touch_ui_text_fit(const TouchUi* ui, float x, float y, float width, const c
     touch_ui_text(ui, x, y, shown, argb, size);
 }
 
+void touch_ui_mark_focus(TouchFocus* focus, uint32_t id, float y, float height)
+{
+    focus->has = true;
+    focus->arrived = ImGui::GetCurrentContext()->NavJustMovedToId == id;
+    focus->y = y;
+    focus->height = height;
+}
+
 void touch_ui_focus_next()
 {
     ImGui::SetKeyboardFocusHere();
-}
-
-void touch_ui_focus_next_quiet()
-{
-    ImGui::SetKeyboardFocusHere();
-    ImGui::GetCurrentContext()->NavMoveFlags &= ~ImGuiNavMoveFlags_Activate;
 }
 
 void touch_ui_rect(const TouchUi* ui, float x, float y, float width, float height, uint32_t argb)
@@ -277,6 +277,29 @@ float touch_ui_centered_text_y(const TouchUi* ui, float y, float height, TouchTe
     return std::floor(y + (height - cell) * 0.5f - 0.5f * font_pixel);
 }
 
+void touch_ui_button_face(const TouchUi* ui, float x, float y, float width, float height, TouchButton style, uint32_t face,
+                          bool lip, bool pressed, float* face_top, float* face_height)
+{
+    *face_top = lip && pressed ? y + TOUCH_UI_BUTTON_LIP : y;
+    *face_height = lip ? height - TOUCH_UI_BUTTON_LIP : height;
+    if (style == TouchButton::ghost)
+    {
+        touch_ui_outline(ui, x, y, width, height, 1.0f, pressed ? ui->palette.highlight : ui->palette.panel_light);
+    }
+    else if (style == TouchButton::plain)
+    {
+        // Nothing behind the label.
+    }
+    else if (lip && !pressed)
+    {
+        touch_ui_lipped_face(ui, x, y, width, height, TOUCH_UI_BUTTON_LIP, face, TOUCH_UI_LIP_SHADE);
+    }
+    else
+    {
+        touch_ui_face(ui, x, *face_top, width, *face_height, face);
+    }
+}
+
 bool touch_ui_button(const TouchUi* ui, const char* id, float x, float y, float width, float height,
                      const char* label, TouchButton style, TouchText size)
 {
@@ -295,17 +318,14 @@ bool touch_ui_button(const TouchUi* ui, const char* id, float x, float y, float 
     }
     if (ui->focus != nullptr && ImGui::IsItemFocused())
     {
-        ui->focus->has = true;
-        ui->focus->arrived = ImGui::GetCurrentContext()->NavJustMovedToId == ImGui::GetItemID();
-        ui->focus->y = y;
-        ui->focus->height = height;
+        touch_ui_mark_focus(ui->focus, ImGui::GetItemID(), y, height);
     }
     bool pressed = ImGui::IsItemActive();
     const RetroUiPalette* palette = &ui->palette;
 
     // At rest, the theme's second button color (r2a071; only buttons, r2a076).
     uint32_t face = pressed ? palette->button_face : palette->button_idle;
-    uint32_t text = pressed ? palette->button_text : palette->button_idle_text;
+    uint32_t text = retro_ui_rest_text(palette, pressed);
     bool lip = true;
     if (style == TouchButton::primary)
     {
@@ -330,34 +350,9 @@ bool touch_ui_button(const TouchUi* ui, const char* id, float x, float y, float 
         lip = false;
     }
 
-    // The lip is the face's bottom BUTTON_LIP rows, darkened. Pressed, the
-    // face moves down by the lip's height and the lip is gone: pushed in.
     float face_top = y;
     float face_height = height;
-    if (lip)
-    {
-        face_height = height - BUTTON_LIP;
-        face_top = pressed ? y + BUTTON_LIP : y;
-    }
-
-    if (style == TouchButton::ghost)
-    {
-        // An outline one retro pixel thick.
-        uint32_t edge = pressed ? palette->highlight : palette->panel_light;
-        touch_ui_outline(ui, x, y, width, height, 1.0f, edge);
-    }
-    else if (style == TouchButton::plain)
-    {
-        // Nothing behind the label.
-    }
-    else if (lip && !pressed)
-    {
-        touch_ui_lipped_face(ui, x, y, width, height, BUTTON_LIP, face, LIP_SHADE);
-    }
-    else
-    {
-        touch_ui_face(ui, x, face_top, width, face_height, face);
-    }
+    touch_ui_button_face(ui, x, y, width, height, style, face, lip, pressed, &face_top, &face_height);
 
     if (label != nullptr && label[0] != '\0')
     {
@@ -366,7 +361,13 @@ bool touch_ui_button(const TouchUi* ui, const char* id, float x, float y, float 
         bool left = style == TouchButton::card || style == TouchButton::ghost;
         float text_x = left ? x + 10.0f
                                                                                  : std::floor(x + (width - text_width) * 0.5f);
-        touch_ui_text(ui, text_x, touch_ui_centered_text_y(ui, face_top, face_height, size), label, text, size);
+        float text_y = touch_ui_centered_text_y(ui, face_top, face_height, size);
+        touch_ui_text(ui, text_x, text_y, label, text, size);
+        if (style == TouchButton::normal || style == TouchButton::primary)
+        {
+            retro_ui_internal_ring_over(ImGui::GetWindowDrawList(), retro_ui_internal_font(ui->font), touch_ui_imgui_font_size(ui, size),
+                                        ImVec2(px(ui, text_x), px(ui, text_y)), label, face);
+        }
     }
     return tapped;
 }
@@ -417,10 +418,7 @@ void touch_ui_field(const TouchUi* ui, const char* id, float x, float y, float w
     ImGui::PopFont();
     if (ui->focus != nullptr && ImGui::IsItemFocused())
     {
-        ui->focus->has = true;
-        ui->focus->arrived = ImGui::GetCurrentContext()->NavJustMovedToId == ImGui::GetItemID();
-        ui->focus->y = y;
-        ui->focus->height = height;
+        touch_ui_mark_focus(ui->focus, ImGui::GetItemID(), y, height);
     }
 }
 

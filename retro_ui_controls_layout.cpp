@@ -173,8 +173,7 @@ void retro_ui_text_wrapped_colored(uint32_t argb, const char* text)
 
 void retro_ui_activity_led(bool lit)
 {
-    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT);
-    block = block >= 1.0f ? block : 1.0f;
+    float block = retro_ui_internal_block();
     float size = PORT_LED_SIZE * block;
     ImVec2 corner = ImGui::GetCursorScreenPos();
     float height = ImGui::GetFrameHeight();

@@ -20,7 +20,8 @@
 // The help bar's space is always kept, empty when there's nothing to explain
 // (the mouse too), so the list never moves; its text is one step smaller than
 // the panel's, never below 2x (TouchText::smaller; Andrés, 2026-12-01). It is
-// as wide as the panel, with a row under it kept for the button guide (B6).
+// in the list's column, right of the strip, which goes down to the row kept
+// under both for the button guide (B6).
 // Except a finger on a screen wider than tall, which has no room to spare: the
 // bar takes no space there. It comes over the list while an item is picked, at
 // the end the item isn't in, so the list never moves either (2026-12-03).

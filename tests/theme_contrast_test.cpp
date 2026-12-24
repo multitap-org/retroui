@@ -108,6 +108,10 @@ int main()
         // A check box is a button at rest (retro_ui_checkbox): its mark must show on it (16-BIT GRAY A's didn't).
         check_reads(name, retro_ui_check_on_palette(p, p->button_idle), p->button_idle, 1.5f, "a check mark on its box");
         check_reads(name, retro_ui_check_on_palette(p, p->field_face), p->field_face, 1.5f, "a check mark on a touch row's box");
+        // A held action's ring on every button face (16-BIT GRAY A's was its idle button's own color).
+        check_reads(name, retro_ui_ring_on_palette(p, p->button_idle), p->button_idle, 1.5f, "a hold ring on a button");
+        check_reads(name, retro_ui_ring_on_palette(p, p->button_face), p->button_face, 1.5f, "a hold ring on a pressed button");
+        check_reads(name, retro_ui_ring_on_palette(p, p->highlight), p->highlight, 1.5f, "a hold ring on the main button");
         check_reads(name, p->text, p->panel_face, 4.5f, "text on a window");
         check_reads(name, p->text, p->field_face, 4.5f, "text on a field");
         check_reads(name, p->field_text, p->field_face, 4.5f, "a field's text");

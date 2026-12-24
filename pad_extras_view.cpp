@@ -53,7 +53,7 @@ static void draw_button(const TouchUi* ui, const PadExtraRect* rect, const PadEx
     pad_part_draw_open(ui, &part, rect->x, rect->y, rect->width, rect->height, 1.0f, held, true, 0.0f, 0.0f, look,
                        PadSide::none);
     uint32_t color = retro_ui_color_with_alpha(ui->palette.pad_center_text, held || look == nullptr ? 1.0f : look->labels);
-    const PadGlyph* glyph = pad_glyphs_find(glyphs, face->glyph);
+    const PadGlyph* glyph = pad_glyphs_find(glyphs, face->glyph.c_str());
     float line = touch_ui_text_height(ui, TouchText::smaller);
     if (glyph == nullptr)
     {
@@ -80,7 +80,7 @@ static void draw_menu(const TouchUi* ui, const PadExtra* extra, const PadExtraFa
     {
         PadExtraRect rect = pad_extra_entry_rect(extra, e, width, height);
         const PadExtraFace* face = &faces->entries[e];
-        const PadGlyph* glyph = pad_glyphs_find(glyphs, face->glyph);
+        const PadGlyph* glyph = pad_glyphs_find(glyphs, face->glyph.c_str());
         bool lit = static_cast<int32_t>(e) == picked;
         uint32_t color = lit ? palette->text_highlight : palette->text;
         touch_ui_face(ui, rect.x, rect.y, rect.width, rect.height,
