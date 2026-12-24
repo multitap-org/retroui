@@ -250,7 +250,7 @@ bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame,
                      float width, float height, const SidePanelItem* item);
 
 // A tab of the strip (or of its foot): a glyph (9 rows of 9, '#' lit), drawn
-// as a page's rail draws its tabs (retro_ui_glyph_tab_*), the open one lit.
+// with retro_ui_glyph_tab_*, the open one lit.
 // `item`: its name and help (its label stays empty). True when it acts.
 bool side_panel_glyph_tab(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, const char* id, float x, float y,
                           float width, float height, const char* const* glyph, const SidePanelItem* item);

@@ -140,3 +140,10 @@ void bottom_sheet_card(const char* id, float x, float y, float width, float heig
     ImGui::PopStyleColor();
     input->focused = ImGui::IsItemFocused();
 }
+
+void bottom_sheet_text_centered(float x, float y, float width, const char* text, uint32_t color)
+{
+    float text_width = retro_ui_layer_text_width(text);
+    float at = text_width < width ? std::floor(x + (width - text_width) * 0.5f) : x;
+    retro_ui_layer_text(at, y, text, color);
+}

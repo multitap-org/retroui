@@ -96,3 +96,7 @@ struct BottomSheetCardInput
 };
 void bottom_sheet_card(const char* id, float x, float y, float width, float height, bool focus_now,
                        BottomSheetCardInput* input);
+
+// On a card: `text` centered in (x, width), from x when it doesn't fit (the
+// caller's clip cuts it).
+void bottom_sheet_text_centered(float x, float y, float width, const char* text, uint32_t color);

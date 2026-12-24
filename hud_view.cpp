@@ -224,16 +224,26 @@ bool hud_view_add_icon(HudStack* stack, HudIcon icon, const char* label)
     return true;
 }
 
+float hud_view_fade(uint64_t age_ms, uint64_t shown_ms, uint64_t fade_ms)
+{
+    if (age_ms <= shown_ms)
+    {
+        return 1.0f;
+    }
+    if (age_ms >= shown_ms + fade_ms)
+    {
+        return 0.0f;
+    }
+    return 1.0f - static_cast<float>(age_ms - shown_ms) / static_cast<float>(fade_ms);
+}
+
 bool hud_view_timed_alpha(uint64_t since_ms, uint64_t now_ms, float* alpha)
 {
     if (since_ms == 0 || now_ms < since_ms || now_ms - since_ms >= HUD_VIEW_CARD_MS + HUD_VIEW_CARD_FADE_MS)
     {
         return false;
     }
-    uint64_t up_ms = now_ms - since_ms;
-    *alpha = up_ms > HUD_VIEW_CARD_MS
-                 ? 1.0f - static_cast<float>(up_ms - HUD_VIEW_CARD_MS) / static_cast<float>(HUD_VIEW_CARD_FADE_MS)
-                 : 1.0f;
+    *alpha = hud_view_fade(now_ms - since_ms, HUD_VIEW_CARD_MS, HUD_VIEW_CARD_FADE_MS);
     return true;
 }
 

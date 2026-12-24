@@ -423,7 +423,6 @@ struct RetroUiWindow
     bool        full_screen = false;   // a page's modal on every platform (a widget)
     float       page_left = 0.0f;      // a page: what it leaves free of the screen, window pixels
     float       page_top  = 0.0f;
-    float       page_width = 0.0f;     // a page: its width at the screen's right edge, window pixels (0: from page_left)
     bool        page_backdrop = false; // a page: the QUICK MENU's background, the game showing through
     bool        strip     = false;     // on a page (page mode): a strip along the bottom, edge to edge and as tall
                                        // as its contents, over the game, which shows through it (every widget's backdrop).
@@ -435,54 +434,32 @@ struct RetroUiWindow
 // retro_ui_window_end() either way. *closed is set when the X was pressed
 // (may be nullptr).
 bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* closed);
-// A panel's level (page_width set): its × was tapped this frame, back to the game.
+// The next window begun comes back: another one was shown over it, or in its
+// place, and it wasn't drawn meanwhile. It keeps its place and its focus,
+// instead of opening in the middle on its first entry.
+void retro_ui_window_returns(bool returns);
 // The thin scrollbar of a page's lists and the side panel (Andrés,
 // 2026-12-21): indicator and scrollbar at once, in a column the rows leave.
 constexpr float RETRO_UI_THIN_SCROLL = 2.0f;              // its width, in blocks
 constexpr float RETRO_UI_THIN_SCROLL_GAP = 1.0f;          // each side of it
 constexpr float RETRO_UI_THIN_SCROLL_THUMB_LEAST = 8.0f;  // the thumb's least height
 
+// The × of a choice's page over a page in a side panel was pressed: everything
+// closes, back to the game.
 bool retro_ui_window_closed_all();
 // The same, once: true for the frame whose × was pressed, then cleared (for
-// the app, after every window was drawn: any panel window's × goes to the game).
+// the app, after every window was drawn).
 bool retro_ui_window_take_closed_all();
 void retro_ui_window_end();
 
 // The window being drawn opened this frame (or reopened after being closed).
 bool retro_ui_window_appearing();
 
-// A strip of tabs down a page's left edge, under its title, a 9 x 9 glyph each,
-// the open one lit with a bar at its left: the QUICK MENU's (Andrés, 2026-12-20:
-// SETTINGS' pages on a phone). Right after retro_ui_window_begin; the contents
-// are drawn right of it until retro_ui_rail_end. Returns the tab tapped or
-// clicked, -1 when none. A gamepad walks the pages with L / R instead.
-//
-// A phone's one panel (Andrés, 2026-12-20): the tabs marked `foot` sit at the
-// strip's bottom, after a gap and a line, above the help bar (MAIN MENU,
-// SETTINGS, TOOLS), as at the foot of the side panel's strip (side_panel.h).
-struct RetroUiRailTab
-{
-    const char* const* glyph = nullptr;   // 9 rows of 9: '#' is lit
-    bool open = false;
-    bool enabled = true;
-    bool divider = false;   // a thin line above it (SETTINGS' pages, then INPUT's)
-    bool foot = false;      // at the strip's foot
-};
-constexpr float RETRO_UI_RAIL_WIDTH = 28.0f;   // retro pixels
-constexpr float RETRO_UI_RAIL_TAB   = 24.0f;
-int  retro_ui_rail_begin(const RetroUiRailTab* tabs, int count);
-// The rail's room for tabs in the window being drawn, retro pixels (its
-// tabs and foot fit when they take no more: a toggle when they don't).
-float retro_ui_rail_room();
-void retro_ui_rail_end();
-
-// A strip of glyph tabs, drawn the same by a page's rail and by the side
-// panel's strip (side_panel_glyph_tab), so both look alike. Window pixels;
-// `block` is the window pixels in a retro pixel.
+// The glyph tabs of the side panel's strip (side_panel_glyph_tab). Window
+// pixels; `block` is the window pixels in a retro pixel.
 constexpr float RETRO_UI_STRIP_TAB_GAP   = 2.0f;   // retro pixels between two tabs
 constexpr float RETRO_UI_STRIP_FOOT_LINE = 2.0f;   // the line above the foot's tabs
 constexpr float RETRO_UI_STRIP_FOOT_PAD  = 4.0f;   // between that line and the first of them
-constexpr float RETRO_UI_STRIP_DIVIDER   = 1.0f;   // a thin line between two groups of tabs
 // The tab's background: lit with a bar at its left when it's the open one
 // (nothing otherwise: the strip's own shows). Before the tab's item.
 void  retro_ui_glyph_tab_back(float x, float y, float width, float height, float block, bool open);
@@ -493,8 +470,6 @@ void  retro_ui_glyph_tab_glyph(float x, float y, float width, float height, floa
 float retro_ui_strip_foot_height(float tab_height, int count);
 // Its line, at the top of that height.
 void  retro_ui_strip_foot_line(float x, float y, float width, float block);
-// A thin line between two groups of tabs, its top at y.
-void  retro_ui_strip_divider(float x, float y, float width, float block);
 
 // The window being drawn's place on the screen, window pixels.
 void retro_ui_window_rect(float* x, float* y, float* width, float* height);

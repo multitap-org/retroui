@@ -45,7 +45,6 @@ struct HelpScope
     bool        found = false;   // the focused item gave its help
     bool        no_bar = false;  // a window that asked for none
     bool        alive_before = false;   // a row: the focus was already drawn when it began
-    float       panel_width = 0.0f;     // a panel's level: its width (window pixels), 0: not one
     bool        hosted = false;         // inside a side panel: no bar, its help handed out
 };
 
@@ -111,18 +110,9 @@ constexpr uint32_t HELP_LINES = 2;
 constexpr float    HELP_LETTERS_UPRIGHT = 130.0f;   // an upright phone's bar holds this many letters, name included
 
 // Two lines; a phone held upright is narrow, so it gets as many as its help
-// needs (P62: none cut short), the same for every item. A panel's level (a
-// phone's one panel) as many as the side panel's bar has at its width
-// (side_panel_help_lines): the same bar on every level (Andrés, 2026-12-21).
-static uint32_t bar_lines(float block, float panel_width)
+// needs (P62: none cut short), the same for every item.
+static uint32_t bar_lines(float block)
 {
-    if (panel_width > 0.0f)
-    {
-        float letter = 6.0f * small_block(block) / block;   // the pixel font's advance, retro pixels
-        int32_t lines = side_panel_help_lines(panel_width / block - 2.0f * HELP_PAD - HELP_EDGE, letter);
-        uint32_t count = lines > 0 ? static_cast<uint32_t>(lines) : HELP_LINES;
-        return count < RETRO_UI_HELP_LINES_MAX ? count : RETRO_UI_HELP_LINES_MAX;
-    }
     if (!retro_ui_page_upright())
     {
         return HELP_LINES;
@@ -135,9 +125,9 @@ static uint32_t bar_lines(float block, float panel_width)
     return count < RETRO_UI_HELP_LINES_MAX ? count : RETRO_UI_HELP_LINES_MAX;
 }
 
-static float bar_height(float block, float panel_width)
+static float bar_height(float block)
 {
-    return std::ceil(static_cast<float>(bar_lines(block, panel_width)) * PIXEL_FONT_IMGUI_UNIT * small_block(block) + (2.0f * HELP_PAD + HELP_EDGE) * block);
+    return std::ceil(static_cast<float>(bar_lines(block)) * PIXEL_FONT_IMGUI_UNIT * small_block(block) + (2.0f * HELP_PAD + HELP_EDGE) * block);
 }
 
 // The scope of the window being drawn (its scroll areas included), or
@@ -171,11 +161,10 @@ float retro_ui_internal_help_height(const char* imgui_title, float block)
         return 0.0f;
     }
     const HelpWindow* window = window_of(ImHashStr(imgui_title));
-    return window != nullptr && window->has_help ? bar_height(block, 0.0f) : 0.0f;
+    return window != nullptr && window->has_help ? bar_height(block) : 0.0f;
 }
 
-void retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible, bool no_bar, float panel_width,
-                                  bool hosted)
+void retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible, bool no_bar, bool hosted)
 {
     g_scope_count++;
     if (g_scope_count > HELP_SCOPES_MAX)
@@ -185,7 +174,6 @@ void retro_ui_internal_help_begin(const char* imgui_title, float block, bool vis
     HelpScope* scope = &g_scopes[g_scope_count - 1];
     *scope = HelpScope{};
     scope->no_bar = no_bar;
-    scope->panel_width = panel_width;
     scope->hosted = hosted;
     if (!visible || !g_on || no_bar)
     {
@@ -199,7 +187,7 @@ void retro_ui_internal_help_begin(const char* imgui_title, float block, bool vis
         return;
     }
     // The contents end where the bar starts.
-    scope->height = bar_height(block, scope->panel_width);
+    scope->height = bar_height(block);
     ImGuiWindow* window = scope->imgui;
     window->ContentRegionRect.Max.y -= scope->height;
     window->WorkRect.Max.y -= scope->height;
@@ -258,13 +246,10 @@ static void draw_bar(const HelpScope* scope)
     ImDrawList* draw_list = window->DrawList;
     float block = scope->block;
     const HelpWindow* help = scope->window;
-    // A panel's page: right of its rail, in the list's column (retro_ui_rail_begin).
-    float rail = scope->panel_width > 0.0f ? window->StateStorage.GetFloat(ImHashStr("retro_ui_rail"), 0.0f) : 0.0f;
     RetroUiInternalHelpBar bar;
     bar.max = ImVec2(window->Pos.x + window->Size.x, window->Pos.y + window->Size.y);
-    bar.min = ImVec2(window->Pos.x + rail, bar.max.y - scope->height);
+    bar.min = ImVec2(window->Pos.x, bar.max.y - scope->height);
     bar.block = block;
-    bar.line_left = rail > 0.0f;
     bar.name = help->name;
     bar.text = help->text[0] != '\0' ? help->text : nullptr;
     bar.why = help->why;

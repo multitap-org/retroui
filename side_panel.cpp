@@ -11,7 +11,7 @@
 
 #include "pixel_font_imgui.h"   // PIXEL_FONT_UTF8_ARROW_RIGHT, pixel_font_imgui_hold_ring
 #include "retro_ui.h"           // retro_ui_tooltip, retro_ui_ease_out
-#include "retro_ui_controls.h"  // retro_ui_glyph_tab_*, the strip's look shared with a page's rail
+#include "retro_ui_controls.h"  // retro_ui_glyph_tab_*: the strip's look
 #include "retro_ui_internal.h"
 
 constexpr float HELP_PAD  = 4.0f;   // inside the help bar
@@ -251,6 +251,13 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
         // A page is drawn in it, over it: the panel never takes the focus
         // from the page by itself, nor comes in front of it.
         touch_ui_begin_overlay_behind(ui, id);
+        if (ImGui::IsWindowAppearing())
+        {
+            // ... but over what is under them both (HOME): a new window that
+            // doesn't come to the front starts behind every other one. The page
+            // appears after it this same frame, on top.
+            ImGui::BringWindowToDisplayFront(ImGui::GetCurrentWindow());
+        }
     }
     else
     {

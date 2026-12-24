@@ -17,6 +17,8 @@ struct Page
     bool        open = false;
     bool        text = false;       // another view: a text field first
     bool        other = false;      // another view of the same window, without tabs
+    bool        returns = false;    // it was covered by another window
+    float       x = 0.0f;           // its left edge
     int         select = -1;        // PAGE LEFT / RIGHT: the tab to show
     const char* focused = "";       // the entry with the focus this frame
     const char* used = "";          // the entry used since the last press
@@ -47,9 +49,13 @@ static void frame(Page* page)
         window.title = "TEST";
         window.width = 300.0f;
         window.height = 200.0f;
+        window.centered_on_open = true;
         bool closed = false;
+        retro_ui_window_returns(page->returns);
+        page->returns = false;
         if (retro_ui_window_begin(&window, 1, &closed))
         {
+            page->x = ImGui::GetWindowPos().x;
             if (page->text)
             {
                 static char typed[16] = {};
@@ -189,6 +195,32 @@ int main()
     press(&page, ImGuiKey_DownArrow);
     check(is(page.focused, "OK"), "and down leaves it");
 
+
+    // Covered by another window, then back: the same entry (in a tab's scroll
+    // area), where it was moved to. Closed and opened: the first entry again.
+    page = Page{};
+    settle(&page);
+    page.open = true;
+    settle(&page);
+    press(&page, ImGuiKey_DownArrow);
+    press(&page, ImGuiKey_DownArrow);
+    check(is(page.focused, "A3"), "two down: the third");
+    ImGui::SetWindowPos("TEST###test", ImVec2(7.0f, 9.0f));
+    settle(&page);
+    page.open = false;
+    settle(&page);
+    page.open = true;
+    page.returns = true;
+    settle(&page);
+    check(is(page.focused, "A3"), "back from under another: where it was");
+    check(page.x == 7.0f, "... and in its place");
+    press(&page, ImGuiKey_UpArrow);
+    check(is(page.focused, "A2"), "... and the arrows go on from there");
+    page.open = false;
+    settle(&page);
+    page.open = true;
+    settle(&page);
+    check(is(page.focused, "A1") && page.x != 7.0f, "closed and opened: the first entry, in the middle");
     ImGui::DestroyContext();
     return test_result("window focus");
 }

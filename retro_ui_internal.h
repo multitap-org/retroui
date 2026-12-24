@@ -92,11 +92,6 @@ void retro_ui_internal_label_with_id(char* out, size_t out_size, const char* lab
 
 // retro_ui_window.cpp: A page's modal
 void retro_ui_internal_modal_page(bool modal);   // the page being begun is one (its header, its X)
-// The page being begun is a panel's level (RetroUiWindow::page_width): the
-// QUICK MENU's header, ◀ at the left and × at the right.
-void retro_ui_internal_panel_page(bool panel);
-// Its header: the side panel's (touch_sidebar_header), the window's title, ◀ and ×.
-void retro_ui_internal_panel_header(bool* back, bool* close_all);
 uint32_t retro_ui_internal_modal_dark();         // its screen's color, ARGB
 void retro_ui_internal_modal_header_plain();
 bool retro_ui_internal_begin_page_list(const char* id, float width, float height);   // a list box on a page (retro_ui_begin_list)
@@ -147,11 +142,9 @@ struct RetroUiInternalHelpBar
 };
 void  retro_ui_internal_help_bar_draw(ImDrawList* draw_list, ImFont* font, const RetroUiInternalHelpBar* bar);
 float retro_ui_internal_help_height(const char* imgui_title, float block);   // what the bar adds to a set size
-// `panel_width`: a panel's level (RetroUiWindow::page_width), its bar as the side panel's; 0: none.
 // `hosted`: a window drawn inside a side panel (RetroUiHost): its help is
 // collected, no bar drawn; its end hands it to `host`.
-void  retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible, bool no_bar, float panel_width = 0.0f,
-                                   bool hosted = false);
+void  retro_ui_internal_help_begin(const char* imgui_title, float block, bool visible, bool no_bar, bool hosted = false);
 struct RetroUiHost;
 void  retro_ui_internal_help_end(RetroUiHost* host = nullptr);   // `host`: its focused row's name and help ("" when none)
 const char* retro_ui_internal_help_drawn();      // the last bar drawn's text (its test), "": empty

@@ -54,16 +54,10 @@ void retro_ui_pop_theme()
 // --- A window's frame -------------------------------------------------------
 
 static bool g_modal_page = false;   // the page being drawn is a modal
-static bool g_panel_page = false;   // ... a panel's level (no header background: the panel's shows)
 
 void retro_ui_internal_modal_page(bool modal)
 {
     g_modal_page = modal;
-}
-
-void retro_ui_internal_panel_page(bool panel)
-{
-    g_panel_page = panel;
 }
 
 uint32_t retro_ui_internal_modal_dark()
@@ -103,10 +97,6 @@ static void draw_page_header(ImGuiWindow* window, bool background)
     {
         draw_modal_header(window);
         return;
-    }
-    if (g_panel_page)
-    {
-        return;   // a panel's level: the side panel's header (retro_ui_internal_panel_header)
     }
     ImRect title = window->TitleBarRect();
     ImDrawList* draw_list = window->DrawList;
@@ -161,16 +151,6 @@ void retro_ui_begin_window(int32_t scale)
 {
     retro_ui_internal_use_nearest_sampler();
     draw_title_bar();
-    if (g_panel_page)
-    {
-        // A panel's level: the side panel's border at its left edge (side_panel_begin's).
-        ImGuiWindow* window = ImGui::GetCurrentWindow();
-        float block = static_cast<float>(scale);
-        window->DrawList->PushClipRect(window->Pos, ImVec2(window->Pos.x + window->Size.x, window->Pos.y + window->Size.y), false);
-        window->DrawList->AddRectFilled(window->Pos, ImVec2(window->Pos.x + block, window->Pos.y + window->Size.y),
-                                        retro_ui_color_imgui(retro_ui_palette()->panel_light));
-        window->DrawList->PopClipRect();
-    }
     if (retro_ui_page_mode() || g_modal_page)
     {
         return;   // a page: the screen's edges are its edges, nothing drops a shadow
@@ -224,11 +204,10 @@ bool retro_ui_close_button()
     return header_button(retro_ui_page_mode() && !g_modal_page, "#retro_close");
 }
 
-// A panel's level (a phone's one panel, Andrés 2026-12-21: one frame for
-// every level): its header is the side panel's own, touch_sidebar_header, in
-// the window's title bar (as tall as the side panel's header: the title bar's
-// height is set for it). The window's visible title; ◀ is *back, × *close_all.
-void retro_ui_internal_panel_header(bool* back, bool* close_all)
+// The header of a choice's page over a page in a side panel: the panel's own,
+// touch_sidebar_header, in the window's title bar (as tall: begin_choice_page
+// sets it). The window's visible title; ◀ is *back, × *close_all.
+static void draw_panel_header(bool* back, bool* close_all)
 {
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     float block = retro_ui_internal_block();
@@ -259,14 +238,11 @@ void retro_ui_internal_choice_header(bool panel, bool* back, bool* close_all)
 {
     if (panel)
     {
-        retro_ui_internal_panel_header(back, close_all);
+        draw_panel_header(back, close_all);
         return;
     }
     // The title after the ◀ square, as a page's header (its background is the title bar's).
-    bool before = g_panel_page;
-    g_panel_page = false;
     draw_page_header(ImGui::GetCurrentWindow(), false);
-    g_panel_page = before;
     *back = header_button(true, "#choice_back");
     *close_all = false;
 }
