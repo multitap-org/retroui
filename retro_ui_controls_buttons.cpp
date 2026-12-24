@@ -183,7 +183,7 @@ static void draw_tile_picture(const RetroUiTile* tile, const char* label)
     ImVec2 text = ImGui::CalcTextSize(label, end);
     float below = top + tile->picture_height;
     float y = std::floor(below + (max.y - pad - below - text.y) * 0.5f);
-    ImU32 color = retro_ui_color_imgui(disabled ? palette->text_disabled : palette->button_text);
+    ImU32 color = retro_ui_color_imgui(disabled ? retro_ui_internal_window_text_disabled() : retro_ui_rest_text(palette, false));
     if (text.x <= area_width)
     {
         float x = std::floor(min.x + (max.x - min.x - text.x) * 0.5f);

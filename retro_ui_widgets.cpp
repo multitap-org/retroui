@@ -15,13 +15,12 @@
 #include "retro_ui_internal.h"
 #include "side_panel.h"   // the items' measures
 
-// --- Raised edges and the pixel ---------------------------------------------
-
+// --- Raised edges ------------------------------------------------------------
 
 // The theme's corner radius in window pixels (0: square; the HD themes round).
 static float corner()
 {
-    return retro_ui_rounded() ? static_cast<float>(retro_ui_palette()->corner_radius) * retro_ui_internal_block() : 0.0f;
+    return retro_ui_internal_corner(retro_ui_internal_block());
 }
 
 // A face filled in one color, rounded when the theme says so.
@@ -57,9 +56,16 @@ static bool g_dim_label = false;   // the button being drawn is greyed
 
 static bool g_label_left = false;   // the button being drawn is an item: its label at the left
 
+// The button being drawn is greyed: by retro_ui_grey_button_sized, or drawn
+// between retro_ui_begin_disabled and its end.
+static bool greyed()
+{
+    return g_dim_label || (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
+}
+
 static void draw_button_face(ImVec2 min, ImVec2 max, bool pressed)
 {
-    if (g_dim_label)
+    if (greyed())   // the field's color, as the side panel's greyed items: the grey text reads on it
     {
         fill_face(min, max, retro_ui_palette()->field_face);
         return;
@@ -130,9 +136,9 @@ bool retro_ui_button_sized(const char* label, float width, float height)
     }
     float y = static_cast<float>(static_cast<int32_t>(min.y + (max.y - min.y - text.y) * 0.5f)) + (held ? block : 0.0f);
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
-    bool disabled = g_dim_label || (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
+    bool disabled = greyed();
     const RetroUiPalette* palette = retro_ui_palette();
-    draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(disabled         ? palette->text_disabled
+    draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(disabled         ? retro_ui_internal_window_text_disabled()
                                                               : g_primary_face ? palette->text_highlight
                                                                                : retro_ui_rest_text(palette, held)), label, end);
     if (!disabled)
@@ -304,7 +310,7 @@ bool retro_ui_checkbox(const char* label, bool* value)
         // Whole pixels, so the mark stays sharp.
         ImVec2 position(box.x + static_cast<float>(static_cast<int32_t>((side - mark.x) * 0.5f)),
                         box.y + static_cast<float>(static_cast<int32_t>((side - mark.y) * 0.5f)));
-        ImGui::GetWindowDrawList()->AddText(position, retro_ui_color_imgui(retro_ui_check_on(retro_ui_palette()->button_idle)),
+        ImGui::GetWindowDrawList()->AddText(position, retro_ui_color_imgui(retro_ui_check_on(greyed() ? retro_ui_palette()->field_face : retro_ui_palette()->button_idle)),
                                             PIXEL_FONT_UTF8_CHECK);
     }
     return changed;
@@ -406,7 +412,8 @@ bool retro_ui_begin_combo(const char* label, const char* preview)
     // A square at the right end, button-colored, with the arrow glyph centered.
     ImVec2 square_min(position.x + width - height, position.y);
     ImVec2 square_max(position.x + width, position.y + height);
-    draw_list->AddRectFilled(square_min, square_max, retro_ui_color_imgui(open ? retro_ui_palette()->highlight : retro_ui_palette()->bar_face));
+    draw_list->AddRectFilled(square_min, square_max, retro_ui_color_imgui(open ? retro_ui_palette()->highlight : retro_ui_palette()->bar_face),
+                             corner(), ImDrawFlags_RoundCornersRight);   // (the field's own corners)
     ImVec2 arrow = ImGui::GetFont()->CalcTextSizeA(ImGui::GetFontSize(), FLT_MAX, 0.0f, PIXEL_FONT_UTF8_ARROW_DOWN);
     ImVec2 arrow_position(static_cast<float>(static_cast<int32_t>(square_min.x + (height - arrow.x) * 0.5f)),
                           static_cast<float>(static_cast<int32_t>(square_min.y + (height - arrow.y) * 0.5f)));
@@ -423,7 +430,7 @@ bool retro_ui_combo_field(const char* label, const char* preview, float width)
     ImVec2 max(min.x + width, min.y + height);
     bool pressed = ImGui::InvisibleButton(label, ImVec2(width > 1.0f ? width : 1.0f, height), ImGuiButtonFlags_EnableNav);
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
-    draw_list->AddRectFilled(min, max, ImGui::GetColorU32(ImGui::IsItemHovered() ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg));
+    draw_list->AddRectFilled(min, max, ImGui::GetColorU32(ImGui::IsItemHovered() ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg), corner());
     ImVec2 square(max.x - height, min.y);
     bool disabled = (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
     uint32_t text = disabled ? retro_ui_palette()->text_disabled : retro_ui_palette()->field_text;
@@ -431,7 +438,7 @@ bool retro_ui_combo_field(const char* label, const char* preview, float width)
     draw_list->AddText(ImGui::GetFont(), ImGui::GetFontSize(),
                        ImVec2(min.x + ImGui::GetStyle().FramePadding.x, min.y + ImGui::GetStyle().FramePadding.y),
                        retro_ui_color_imgui(text), preview, nullptr, 0.0f, &clip);
-    draw_list->AddRectFilled(square, max, retro_ui_color_imgui(retro_ui_palette()->bar_face));
+    draw_list->AddRectFilled(square, max, retro_ui_color_imgui(retro_ui_palette()->bar_face), corner(), ImDrawFlags_RoundCornersRight);
     ImVec2 arrow = ImGui::CalcTextSize(PIXEL_FONT_UTF8_ARROW_DOWN);
     draw_list->AddText(ImVec2(std::floor(square.x + (height - arrow.x) * 0.5f), std::floor(square.y + (height - arrow.y) * 0.5f)),
                        retro_ui_color_imgui(retro_ui_palette()->text), PIXEL_FONT_UTF8_ARROW_DOWN);

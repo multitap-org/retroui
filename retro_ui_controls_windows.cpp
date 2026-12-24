@@ -625,7 +625,10 @@ bool retro_ui_window_begin(const RetroUiWindow* window, int32_t scale, bool* clo
         // would show under it, twice where the header has no background (a panel's).
         ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
     }
+    // A page, a strip and the inside of a panel end at straight edges.
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, page || strip || hosted ? 0.0f : ImGui::GetStyle().WindowRounding);
     bool visible = ImGui::Begin(title, nullptr, flags);
+    ImGui::PopStyleVar();
     if (page && !modal)
     {
         ImGui::PopStyleColor();

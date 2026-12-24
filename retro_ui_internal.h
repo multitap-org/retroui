@@ -47,8 +47,13 @@ void retro_ui_internal_use_linear_sampler();
 // window's back.
 void retro_ui_internal_card_text_begin();
 void retro_ui_internal_card_text_end();
+// The palette's greyed text, on a card too: for what has a face of its own there (a greyed button).
+uint32_t retro_ui_internal_window_text_disabled();
 
-// retro_ui_internal.cpp: Bevel and shadow
+// retro_ui_internal.cpp: Bevel and shadow. The theme's corner radius in window
+// pixels (0: square); a bevel with `sides` is a window's or a dropdown's whole
+// edge, rounded with it (in `dark`: a bevel's square corners would show).
+float retro_ui_internal_corner(float block);
 void retro_ui_internal_draw_bevel(ImVec2 position, ImVec2 size, float block, uint32_t light, uint32_t dark, bool sides);
 void retro_ui_internal_draw_window_shadow(float block);
 
@@ -138,6 +143,7 @@ struct RetroUiInternalHelpBar
     const char* name = "";             // "": the text alone
     const char* text = nullptr;        // nullptr: nothing to say, its space stays empty
     bool        why = false;
+    float       corner = 0.0f;         // its bottom corners' radius: the window's
 };
 void  retro_ui_internal_help_bar_draw(ImDrawList* draw_list, ImFont* font, const RetroUiInternalHelpBar* bar);
 float retro_ui_internal_help_height(const char* imgui_title, float block);   // what the bar adds to a set size

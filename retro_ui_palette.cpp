@@ -1123,6 +1123,11 @@ void retro_ui_internal_card_text_begin()
     ImGui::PushStyleColor(ImGuiCol_TextDisabled, retro_ui_color_vec4(g_palette.text_disabled));
 }
 
+uint32_t retro_ui_internal_window_text_disabled()
+{
+    return g_card_text ? g_window_text_disabled : g_palette.text_disabled;
+}
+
 void retro_ui_internal_card_text_end()
 {
     if (!g_card_text)

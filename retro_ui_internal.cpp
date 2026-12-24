@@ -69,10 +69,24 @@ void retro_ui_internal_use_linear_sampler()
 
 // ImGui's borders are one flat color, so the raised edge is drawn by hand:
 // light top/left, dark bottom/right, one retro pixel (`block` window pixels) thick.
+float retro_ui_internal_corner(float block)
+{
+    return static_cast<float>(retro_ui_palette()->corner_radius) * block;
+}
+
 void retro_ui_internal_draw_bevel(ImVec2 position, ImVec2 size, float block, uint32_t light, uint32_t dark, bool sides)
 {
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     ImVec2 end = ImVec2(position.x + size.x, position.y + size.y);
+    float corner = retro_ui_internal_corner(block);
+    if (sides && corner > 0.0f)
+    {
+        // The line inside the edge: ImGui strokes it around its path (half a pixel in already).
+        float in = block * 0.5f - 0.5f;
+        draw_list->AddRect(ImVec2(position.x + in, position.y + in), ImVec2(end.x - in, end.y - in), retro_ui_color_imgui(dark),
+                           corner - in, 0, block);
+        return;
+    }
     draw_list->AddRectFilled(position, ImVec2(end.x, position.y + block), retro_ui_color_imgui(light));
     draw_list->AddRectFilled(ImVec2(position.x, end.y - block), end, retro_ui_color_imgui(dark));
     if (sides)
@@ -98,8 +112,18 @@ void retro_ui_internal_draw_window_shadow(float block)
     ImU32 color = (retro_ui_color_imgui(retro_ui_palette()->text_shadow) & ~IM_COL32_A_MASK) | (64u << IM_COL32_A_SHIFT);
     ImDrawList* draw_list = window->DrawList;
     draw_list->PushClipRect(min, ImVec2(max.x + offset, max.y + offset), false);
-    draw_list->AddRectFilled(ImVec2(max.x, min.y + offset), ImVec2(max.x + offset, max.y + offset), color);
-    draw_list->AddRectFilled(ImVec2(min.x + offset, max.y), ImVec2(max.x, max.y + offset), color);
+    float corner = retro_ui_internal_corner(block);
+    draw_list->AddRectFilled(ImVec2(max.x, min.y + offset), ImVec2(max.x + offset, max.y + offset), color, corner,
+                             ImDrawFlags_RoundCornersRight);
+    draw_list->AddRectFilled(ImVec2(min.x + offset, max.y), ImVec2(max.x, max.y + offset), color, corner,
+                             ImDrawFlags_RoundCornersBottomLeft);
+    if (corner > 0.0f)
+    {
+        // What the window's round corner leaves between it and the two.
+        draw_list->PathLineTo(max);
+        draw_list->PathArcTo(ImVec2(max.x - corner, max.y - corner), corner, 0.0f, IM_PI * 0.5f);
+        draw_list->PathFillConcave(color);
+    }
     draw_list->PopClipRect();
 }
 

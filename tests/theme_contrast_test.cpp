@@ -117,6 +117,7 @@ int main()
         check_reads(name, p->field_text, p->field_face, 4.5f, "a field's text");
         check_reads(name, p->text, p->bar_face, 4.5f, "text on a widget's backdrop (the title bar's color)");
         check_reads(name, p->text_disabled, p->panel_face, 3.0f, "secondary text on a window");
+        check_reads(name, p->text_disabled, p->field_face, 3.0f, "a greyed button's label");
         check_reads(name, p->section, p->panel_face, 3.0f, "a section title on a window");
         check_reads(name, p->button_text, p->button_face, 3.0f, "a button's label");
         check_reads(name, p->button_idle_text, p->button_idle, 3.0f, "a button's label at rest");

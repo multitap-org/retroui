@@ -94,8 +94,14 @@ static void draw_scrollbar(ImGuiWindow* window, float block)
     draw_list->PushTexture(ImGui::GetIO().Fonts->TexRef);
     // The track; sunken (dark top and left, light bottom and right) only in
     // a theme whose buttons have a raised edge: the flat ones stay flat.
-    draw_list->AddRectFilled(frame.Min, frame.Max, retro_ui_color_imgui(retro_ui_palette()->field_face));
-    if (retro_ui_palette()->button_light != retro_ui_palette()->button_dark)
+    // Round corners: a window's bar ends in the window's own corner (or square,
+    // over its help bar); an area's is a rounded bar.
+    float corner = retro_ui_internal_corner(block);
+    bool in_window = (window->Flags & ImGuiWindowFlags_ChildWindow) == 0;
+    bool at_bottom = frame.Max.y >= window->Pos.y + window->Size.y - 1.0f;
+    ImDrawFlags corners = !in_window ? ImDrawFlags_RoundCornersAll : at_bottom ? ImDrawFlags_RoundCornersBottomRight : ImDrawFlags_RoundCornersNone;
+    draw_list->AddRectFilled(frame.Min, frame.Max, retro_ui_color_imgui(retro_ui_palette()->field_face), corner, corners);
+    if (corner <= 0.0f && retro_ui_palette()->button_light != retro_ui_palette()->button_dark)
     {
         ImU32 dark = retro_ui_color_imgui(retro_ui_palette()->panel_dark);
         ImU32 light = retro_ui_color_imgui(retro_ui_palette()->panel_light);
@@ -108,7 +114,7 @@ static void draw_scrollbar(ImGuiWindow* window, float block)
     ImVec2 min(track.Min.x, grip_y);
     ImVec2 max(track.Max.x, grip_y + grip);
     // A control, not a button: the palette's lighter control color, flat (r2a077); held, the highlight.
-    draw_list->AddRectFilled(min, max, retro_ui_color_imgui(held ? retro_ui_palette()->highlight : retro_ui_palette()->control));
+    draw_list->AddRectFilled(min, max, retro_ui_color_imgui(held ? retro_ui_palette()->highlight : retro_ui_palette()->control), corner);
     draw_list->PopTexture();
     draw_list->PopClipRect();
 }

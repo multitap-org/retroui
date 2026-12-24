@@ -213,7 +213,7 @@ void retro_ui_internal_help_bar_draw(ImDrawList* draw_list, ImFont* font, const 
     const RetroUiPalette* palette = retro_ui_palette();
     float block = bar->block;
     ImU32 line = retro_ui_color_imgui(palette->panel_dark);
-    draw_list->AddRectFilled(bar->min, bar->max, retro_ui_color_imgui(palette->field_face));
+    draw_list->AddRectFilled(bar->min, bar->max, retro_ui_color_imgui(palette->field_face), bar->corner, ImDrawFlags_RoundCornersBottom);
     draw_list->AddRectFilled(bar->min, ImVec2(bar->max.x, bar->min.y + HELP_EDGE * block), line);
     if (bar->line_left)
     {
@@ -268,6 +268,7 @@ static void draw_bar(const HelpScope* scope)
     bar.name = help->name;
     bar.text = help->text[0] != '\0' ? help->text : nullptr;
     bar.why = help->why;
+    bar.corner = window->WindowRounding;
     g_drawn = help->text;
     draw_list->PushClipRect(window->Pos, bar.max, false);
     retro_ui_internal_help_bar_draw(draw_list, ImGui::GetFont(), &bar);
@@ -275,6 +276,14 @@ static void draw_bar(const HelpScope* scope)
     {
         // The window's own edge, drawn before its contents, again around the bar.
         ImU32 edge = retro_ui_color_imgui(retro_ui_palette()->panel_light);
+        if (bar.corner > 0.0f)
+        {
+            draw_list->PushClipRect(bar.min, bar.max, false);
+            retro_ui_internal_draw_bevel(window->Pos, window->Size, block, retro_ui_palette()->panel_light, retro_ui_palette()->panel_light, true);
+            draw_list->PopClipRect();
+            draw_list->PopClipRect();
+            return;
+        }
         draw_list->AddRectFilled(bar.min, ImVec2(bar.min.x + block, bar.max.y), edge);
         draw_list->AddRectFilled(ImVec2(bar.max.x - block, bar.min.y), bar.max, edge);
         draw_list->AddRectFilled(ImVec2(bar.min.x, bar.max.y - block), bar.max, edge);

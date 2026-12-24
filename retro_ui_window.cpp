@@ -23,19 +23,19 @@ void retro_ui_push_theme(ImFont* pixel_font, int32_t scale)
     float block = static_cast<float>(scale);
     retro_ui_internal_push_pixel_font(pixel_font, block);
     retro_ui_internal_push_theme_colors();
-    // Rounded buttons, fields and grabs when the theme asks (corner_radius, in
-    // retro pixels). Windows, popups and scroll areas stay square: their
-    // bevels, title bars and shadows are drawn by hand as rectangles.
-    float rounding = static_cast<float>(retro_ui_palette()->corner_radius) * block;
+    // Rounded buttons, fields, grabs, windows and popups when the theme asks
+    // (corner_radius, in retro pixels). A page's edges are the screen's: square.
+    float rounding = retro_ui_internal_corner(block);
+    float window_rounding = retro_ui_page_mode() ? 0.0f : rounding;
     // Same metrics as the menu bar, in retro pixels.
     ImGui::PushStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(4.0f * block, 4.0f * block));
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(3.0f * block, 2.0f * block));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(3.0f * block, 2.0f * block));
     ImGui::PushStyleVar(ImGuiStyleVar_ItemInnerSpacing, ImVec2(3.0f * block, 2.0f * block));
-    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_WindowRounding, window_rounding);
     ImGui::PushStyleVar(ImGuiStyleVar_ChildRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, rounding);
-    ImGui::PushStyleVar(ImGuiStyleVar_PopupRounding, 0.0f);
+    ImGui::PushStyleVar(ImGuiStyleVar_PopupRounding, window_rounding);
     ImGui::PushStyleVar(ImGuiStyleVar_ScrollbarRounding, 0.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_GrabRounding, rounding);
     // A 5-pixel scroll bar and a 4-pixel gap before it (the menu bar's
@@ -143,7 +143,13 @@ static void draw_title_bar()
     draw_list->PushClipRect(title.Min, title.Max, false);
     ImU32 top = retro_ui_color_imgui(retro_ui_palette()->title_top);
     ImU32 bottom = retro_ui_color_imgui(retro_ui_palette()->title_bottom);
-    draw_list->AddRectFilledMultiColor(title.Min, title.Max, top, top, bottom, bottom);
+    // (The gradient can't be rounded: with round corners it starts under them.)
+    float radius = ImGui::GetCurrentWindow()->WindowRounding;
+    if (radius > 0.0f)
+    {
+        draw_list->AddRectFilled(title.Min, ImVec2(title.Max.x, title.Min.y + 2.0f * radius), top, radius, ImDrawFlags_RoundCornersTop);
+    }
+    draw_list->AddRectFilledMultiColor(ImVec2(title.Min.x, title.Min.y + radius), title.Max, top, top, bottom, bottom);
     const ImGuiStyle& style = ImGui::GetStyle();
     ImVec2 position(title.Min.x + style.FramePadding.x, title.Min.y + style.FramePadding.y);
     const char* end = ImGui::FindRenderedTextEnd(window->Name);
@@ -199,7 +205,9 @@ static bool header_button(bool at_left, const char* id_name)
         pressed = ImGui::ButtonBehavior(box, id, &hovered, &held);
         if (hovered || held)
         {
-            window->DrawList->AddRectFilled(box.Min, box.Max, retro_ui_color_imgui(retro_ui_palette()->highlight));
+            // (In the window's round corner, round there.)
+            window->DrawList->AddRectFilled(box.Min, box.Max, retro_ui_color_imgui(retro_ui_palette()->highlight), window->WindowRounding,
+                                            at_left ? ImDrawFlags_RoundCornersTopLeft : ImDrawFlags_RoundCornersTopRight);
         }
         ImVec2 text = ImGui::CalcTextSize(glyph);
         ImVec2 position(box.Min.x + static_cast<float>(static_cast<int32_t>((side - text.x) * 0.5f)),

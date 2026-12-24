@@ -57,13 +57,15 @@ static bool arrows_field(const char* preview, float width)
     const RetroUiPalette* palette = retro_ui_palette();
     bool disabled = (ImGui::GetItemFlags() & ImGuiItemFlags_Disabled) != 0;
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
-    draw_list->AddRectFilled(min, max, ImGui::GetColorU32(ImGui::IsItemHovered() ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg));
+    float corner = retro_ui_internal_corner(retro_ui_internal_block());
+    draw_list->AddRectFilled(min, max, ImGui::GetColorU32(ImGui::IsItemHovered() ? ImGuiCol_FrameBgHovered : ImGuiCol_FrameBg), corner);
     const char* glyphs[2] = {PIXEL_FONT_UTF8_ARROW_LEFT, PIXEL_FONT_UTF8_ARROW_RIGHT};
     bool usable[2] = {g_arrow_less && !disabled, g_arrow_more && !disabled};
     for (int i = 0; i < 2; i++)
     {
         ImVec2 square(i == 0 ? min.x : max.x - height, min.y);
-        draw_list->AddRectFilled(square, ImVec2(square.x + height, max.y), retro_ui_color_imgui(palette->bar_face));
+        draw_list->AddRectFilled(square, ImVec2(square.x + height, max.y), retro_ui_color_imgui(palette->bar_face), corner,
+                                 i == 0 ? ImDrawFlags_RoundCornersLeft : ImDrawFlags_RoundCornersRight);
         ImVec2 size = ImGui::CalcTextSize(glyphs[i]);
         draw_list->AddText(ImVec2(std::floor(square.x + (height - size.x) * 0.5f), std::floor(square.y + (height - size.y) * 0.5f)),
                            retro_ui_color_imgui(usable[i] ? palette->text : palette->text_disabled), glyphs[i]);
