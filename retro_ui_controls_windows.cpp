@@ -1142,7 +1142,9 @@ bool retro_ui_begin_modal(const RetroUiModal* modal, bool open)
         bool shown = retro_ui_internal_begin_page_popup(title, false, &closed);
         return shown;   // (no X: every one of them has an answer that leaves it)
     }
-    ImGui::SetNextWindowSize(ImVec2(modal->width, modal->height), ImGuiCond_Appearing);
+    float width = modal->width > 0.0f ? modal->width
+                                      : static_cast<float>(static_cast<int>(ImGui::GetIO().DisplaySize.x * modal->width_share));
+    ImGui::SetNextWindowSize(ImVec2(width, modal->height), ImGuiCond_Appearing);
     return ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove);
 }
 
@@ -1399,6 +1401,7 @@ RetroUiAnswer retro_ui_question(const RetroUiQuestion* question, bool asking)
     modal.id = question->id;
     modal.title = question->title;
     modal.width = question->width;
+    modal.width_share = question->width_share;
     RetroUiAnswer answer = RetroUiAnswer::none;
     if (retro_ui_begin_modal(&modal, asking))
     {

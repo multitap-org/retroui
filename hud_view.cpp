@@ -224,6 +224,19 @@ bool hud_view_add_icon(HudStack* stack, HudIcon icon, const char* label)
     return true;
 }
 
+bool hud_view_timed_alpha(uint64_t since_ms, uint64_t now_ms, float* alpha)
+{
+    if (since_ms == 0 || now_ms < since_ms || now_ms - since_ms >= HUD_VIEW_CARD_MS + HUD_VIEW_CARD_FADE_MS)
+    {
+        return false;
+    }
+    uint64_t up_ms = now_ms - since_ms;
+    *alpha = up_ms > HUD_VIEW_CARD_MS
+                 ? 1.0f - static_cast<float>(up_ms - HUD_VIEW_CARD_MS) / static_cast<float>(HUD_VIEW_CARD_FADE_MS)
+                 : 1.0f;
+    return true;
+}
+
 void hud_view_card_text(HudCard* card, const char* text)
 {
     copy_text(card->title, sizeof(card->title), text);

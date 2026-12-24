@@ -24,6 +24,17 @@ void touch_header_title(const TouchUi* ui, const char* title)
     touch_ui_text(ui, TOUCH_HEADER_MARGIN + 4.0f, y, title, retro_ui_text_on(ui->palette.background), TouchText::big);
 }
 
+void touch_header_page_title(const TouchUi* ui, const char* title, bool back, int32_t icon_count, uint32_t color)
+{
+    float x = TOUCH_HEADER_MARGIN + 4.0f + (back ? TOUCH_HEADER_ICON : 0.0f);
+    float room = touch_header_icons_x(ui, icon_count) - x;
+    TouchText size = touch_ui_text_width(ui, title, TouchText::big) <= room ? TouchText::big : TouchText::normal;
+    float y = touch_header_y(ui);
+    touch_ui_push_clip(ui, x, y, room, TOUCH_HEADER_ICON);
+    touch_ui_text(ui, x, touch_ui_centered_text_y(ui, y, TOUCH_HEADER_ICON, size), title, color, size);
+    touch_ui_pop_clip();
+}
+
 bool touch_header_icon(const TouchUi* ui, const char* id, int32_t slot, int32_t icon_count, const char* glyph)
 {
     float x = touch_header_icons_x(ui, icon_count) + static_cast<float>(slot) * TOUCH_HEADER_ICON;

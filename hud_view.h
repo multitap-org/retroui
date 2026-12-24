@@ -149,6 +149,12 @@ bool hud_view_add_icon(HudStack* stack, HudIcon icon, const char* label);
 // space onto the second line when it's wider than the card.
 void hud_view_card_text(HudCard* card, const char* text);
 
+// A card up for a moment since `since_ms` (0: never): 2.5 s, then it fades
+// out in half a second. False when it isn't up; else its alpha.
+constexpr uint64_t HUD_VIEW_CARD_MS = 2500;
+constexpr uint64_t HUD_VIEW_CARD_FADE_MS = 500;
+bool hud_view_timed_alpha(uint64_t since_ms, uint64_t now_ms, float* alpha);
+
 // A card's height in retro pixels (one to three lines: the title's one or
 // two, then the second line).
 float hud_view_card_height(const HudCard* card);

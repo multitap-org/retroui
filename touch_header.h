@@ -22,6 +22,11 @@ float touch_header_icons_x(const TouchUi* ui, int32_t icon_count);
 // The screen's name at the left, big.
 void touch_header_title(const TouchUi* ui, const char* title);
 
+// ... on a page: right of the back arrow when it has one (`back`), before its
+// `icon_count` icons, in `color` (0xAARRGGBB). One too long for that room big is
+// drawn at the normal size, and cut only if it still doesn't fit.
+void touch_header_page_title(const TouchUi* ui, const char* title, bool back, int32_t icon_count, uint32_t color);
+
 // The icon in slot `slot` of `icon_count` (0 = the leftmost of them), its
 // glyph big: true when tapped.
 bool touch_header_icon(const TouchUi* ui, const char* id, int32_t slot, int32_t icon_count, const char* glyph);

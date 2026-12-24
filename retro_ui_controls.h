@@ -577,6 +577,9 @@ enum class RetroUiAnswer
     yes,
     no,
 };
+// A question's or a modal's usual width: this share of the screen's.
+constexpr float RETRO_UI_MODAL_SHARE = 0.4f;
+
 struct RetroUiQuestion
 {
     const char* id    = nullptr;   // stable while the title changes
@@ -584,7 +587,8 @@ struct RetroUiQuestion
     const char* text  = nullptr;
     const char* yes   = nullptr;   // the buttons' labels
     const char* no    = nullptr;
-    float       width = 0.0f;      // set when it opens; 0: as wide as its contents
+    float       width = 0.0f;      // set when it opens; 0: width_share's
+    float       width_share = 0.0f;   // ... a share of the screen's (RETRO_UI_MODAL_SHARE); 0 too: as wide as its contents
     bool        no_first = false;  // NO is picked (and seen to be) when it opens: a stray press changes nothing
 };
 RetroUiAnswer retro_ui_question(const RetroUiQuestion* question, bool asking);
@@ -626,7 +630,8 @@ struct RetroUiModal
 {
     const char* id    = nullptr;   // stable while the title changes
     const char* title = nullptr;
-    float       width = 0.0f;      // set when it opens; 0: as wide as its contents
+    float       width_share = 0.0f;   // the share of the screen's width, set when it opens; 0: as wide as its contents
+    float       width = 0.0f;         // ... or window pixels (0: width_share's)
     float       height = 0.0f;     // set when it opens; 0: as tall as its contents (one size for
                                    // contents that come and go keeps it from jumping)
 };

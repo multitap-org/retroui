@@ -273,6 +273,14 @@ int main()
     level.steps = 10;
     level.steps_lit = 8;
     check(hud_view_card_height(&level) == hud_view_card_height(&first), "steps: two lines");
+
+    // A card up for a moment.
+    float alpha = 0.0f;
+    check(!hud_view_timed_alpha(0, 100, &alpha), "timed: never up");
+    check(hud_view_timed_alpha(1000, 1000, &alpha) && alpha == 1.0f, "timed: up at once");
+    check(hud_view_timed_alpha(1000, 3500, &alpha) && alpha == 1.0f, "timed: whole until it fades");
+    check(hud_view_timed_alpha(1000, 3750, &alpha) && alpha == 0.5f, "timed: fading");
+    check(!hud_view_timed_alpha(1000, 4000, &alpha), "timed: gone");
     delete stack;
     return test_result("hud view OK");
 }
