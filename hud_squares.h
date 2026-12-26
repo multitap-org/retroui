@@ -16,6 +16,7 @@ struct HudSquaresPlace
     bool  moved[2] = {};
     float x[2] = {};
     float y[2] = {};
+    float rounding = 0.0f;   // the squares' corners (pad_shape.h), either way up
 };
 
 // What is on the screen with it.

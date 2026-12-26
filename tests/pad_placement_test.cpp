@@ -29,11 +29,13 @@ static void test_squares(PadLayouts* layouts)
     row = hud_squares_rect(&place, &room);
     check(place.moved[1] && !place.moved[0] && near(row.x, 200.0f) && near(row.y, 100.0f), "squares: moved, only sideways");
     SettingsFile file;
+    place.rounding = 0.5f;
     hud_squares_save(&place, &file);
     HudSquaresPlace loaded;
     hud_squares_load(&loaded, &file);
     row = hud_squares_rect(&loaded, &room);
     check(loaded.moved[1] && !loaded.moved[0] && near(row.x, 200.0f) && near(row.y, 100.0f), "squares: kept in the layouts' file");
+    check(near(loaded.rounding, 0.5f), "squares: their corners too");
     hud_squares_reset(&place, room.width, room.height);
     check(!place.moved[1], "squares: RESET");
 

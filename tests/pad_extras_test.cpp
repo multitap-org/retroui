@@ -37,6 +37,7 @@ static void test_file()
     turbo.action.kind = PadExtraKind::turbo;
     turbo.action.id = "8";
     turbo.size = 1.5f;
+    turbo.rounding = 0.75f;
     extras.extras.push_back(turbo);
     SettingsFile file;
     pad_extras_save(&extras, &file, "buttons:snes9x");
@@ -54,6 +55,7 @@ static void test_file()
         check(read.extras[0].entries[1].kind == PadExtraKind::key && read.extras[0].entries[1].id == "Keypad :", "an id with a colon");
         check(read.extras[0].entries[1].label == "ASK = YES" && read.extras[0].entries[1].glyph == "sword", "label and glyph");
         check(read.extras[1].action.kind == PadExtraKind::turbo && read.extras[1].size > 1.4f, "the turbo and its size");
+        check(read.extras[1].rounding > 0.74f && read.extras[0].rounding == 0.0f, "each its own corners");
     }
     extras.extras.erase(extras.extras.begin());
     pad_extras_save(&extras, &again, "buttons:snes9x");

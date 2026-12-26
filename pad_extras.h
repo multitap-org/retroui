@@ -57,6 +57,7 @@ struct PadExtra
     float x[2] = {0.5f, 0.5f};             // its middle, 0..1 of the screen: [0] upright, [1] sideways
     float y[2] = {0.5f, 0.5f};
     float size = 1.0f;
+    float rounding = 0.0f;                 // its corners (pad_shape.h), 0..1
 };
 
 constexpr size_t PAD_EXTRAS_MAX = 16;

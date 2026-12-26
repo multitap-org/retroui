@@ -6,7 +6,7 @@
 
 #include "retro_ui.h"   // retro_ui_color_imgui
 
-PadShape pad_shape(float x, float y, float width, float height, float pixel, const PadLook* look, PadSide open)
+PadShape pad_shape(float x, float y, float width, float height, float pixel, PadCorners corners, PadSide open)
 {
     PadShape shape;
     shape.x = x;
@@ -15,10 +15,10 @@ PadShape pad_shape(float x, float y, float width, float height, float pixel, con
     shape.height = height;
     shape.pixel = pixel < 1.0f ? 1.0f : pixel;
     shape.open = open;
-    if (look != nullptr && look->rounding > 0.0f)
+    if (corners.rounding > 0.0f)
     {
-        shape.smooth = look->smooth;
-        shape.radius = (width < height ? width : height) * 0.5f * (look->rounding < 1.0f ? look->rounding : 1.0f);
+        shape.smooth = corners.smooth;
+        shape.radius = (width < height ? width : height) * 0.5f * (corners.rounding < 1.0f ? corners.rounding : 1.0f);
         if (!shape.smooth)
         {
             shape.radius = std::floor(shape.radius / shape.pixel) * shape.pixel;   // whole steps, so the corners are all alike

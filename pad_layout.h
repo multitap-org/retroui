@@ -48,9 +48,9 @@ struct PadLook
     float border     = 0.5f;
     float labels     = 0.7f;
     float background = 1.0f;   // the frontend draws that layer; the editor's slider sets it
-    // The shapes (pad_shape.h; Andrés, 2026-12-26), the user's in every theme.
-    float rounding   = 0.0f;   // the corners: 0 square, 1 as round as they go (a circle, a pill)
-    bool  smooth     = false;  // round corners with soft edges, not in steps of a retro pixel
+    // The corners (pad_shape.h's PadCorners; Andrés, 2026-12-26), the user's in every theme.
+    const float* rounding = nullptr;   // each PadGroup's own (PadLayouts::rounding); nullptr: square
+    bool         smooth   = false;
 };
 
 // What moves together in EDIT LAYOUT.
@@ -155,6 +155,7 @@ void pad_layout_reset(PadLayout* layout);
 // The user's changes from / to the layouts file (its own section).
 void pad_layout_load(PadLayout* layout, const SettingsFile* file);
 void pad_layout_save(const PadLayout* layout, SettingsFile* file);
+const char* pad_group_key(PadGroup group);   // its name in that file
 
 // The opacity from the frontend's setting: the default, and the alpha too
 // unless EDIT LAYOUT set one for this layout.

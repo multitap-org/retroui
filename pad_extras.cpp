@@ -95,6 +95,8 @@ void pad_extras_load(PadExtras* extras, const SettingsFile* file, const char* se
         }
         float size = std::strtof(get(file, section, (prefix + "size").c_str()), nullptr);
         extra.size = size > 0.0f ? clamped(size, PAD_EXTRA_SIZE_MIN, PAD_EXTRA_SIZE_MAX) : 1.0f;
+        float rounding = std::strtof(get(file, section, (prefix + "rounding").c_str()), nullptr);
+        extra.rounding = rounding > 0.0f ? clamped(rounding, 0.0f, 1.0f) : 0.0f;
         for (size_t e = 0; pad_extra_is_menu(&extra) && e < PAD_EXTRA_LIST_MAX; e++)
         {
             std::string entry = prefix + "entry" + std::to_string(e + 1) + ".";
@@ -146,6 +148,8 @@ void pad_extras_save(const PadExtras* extras, SettingsFile* file, const char* se
         settings_file_set(file, section, (prefix + "place").c_str(), text);
         std::snprintf(text, sizeof(text), "%.2f", static_cast<double>(extra->size));
         settings_file_set(file, section, (prefix + "size").c_str(), text);
+        std::snprintf(text, sizeof(text), "%.2f", static_cast<double>(extra->rounding));
+        settings_file_set(file, section, (prefix + "rounding").c_str(), text);
         for (size_t e = 0; e < extra->entries.size(); e++)
         {
             std::string entry = prefix + "entry" + std::to_string(e + 1) + ".";

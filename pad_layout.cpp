@@ -21,6 +21,11 @@ constexpr float DP_PER_RETRO_PIXEL = 2.0f;
 static const char* const GROUP_KEYS[PAD_GROUP_COUNT] = {"left_shoulders", "right_shoulders", "dpad", "face",
                                                         "center", "left_stick", "right_stick"};
 
+const char* pad_group_key(PadGroup group)
+{
+    return GROUP_KEYS[static_cast<int32_t>(group)];
+}
+
 // --- The user's edits -------------------------------------------------------
 
 void pad_layout_reset(PadLayout* layout)
