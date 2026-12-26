@@ -141,7 +141,18 @@ void retro_ui_set_page_request(int delta)
 
 int retro_ui_tab_switch(int current, int count)
 {
-    if (g_retro_ui.screen.page_request == 0 || count <= 0 || !ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
+    if (count <= 0 || !ImGui::IsWindowFocused(ImGuiFocusedFlags_RootAndChildWindows))
+    {
+        return -1;
+    }
+    // Page Up / Page Down are the tabs' here, not ImGui's too: it moved the
+    // focus down the tab on the same press, and its border flickered on
+    // another row before the new tab's first entry took it (Andrés,
+    // 2026-12-25). Owned every frame: ImGui looks at them before the next one.
+    ImGuiID owner = ImGui::GetID("retro_ui_tab_keys");
+    ImGui::SetKeyOwner(ImGuiKey_PageUp, owner);
+    ImGui::SetKeyOwner(ImGuiKey_PageDown, owner);
+    if (g_retro_ui.screen.page_request == 0)
     {
         return -1;
     }
