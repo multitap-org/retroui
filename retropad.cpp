@@ -14,7 +14,10 @@ static const PartButton PART_BUTTONS[] = {
     {"##l2", RetroPadButton::l2},       {"##r2", RetroPadButton::r2},       {"##up", RetroPadButton::up},
     {"##down", RetroPadButton::down},   {"##left", RetroPadButton::left},   {"##right", RetroPadButton::right},
     {"##select", RetroPadButton::select}, {"##start", RetroPadButton::start},
+    {"##l3", RetroPadButton::l3},       {"##r3", RetroPadButton::r3},
 };
+
+static const char* const PART_AXES[2] = {"##lx", "##ly"};
 
 void retropad_press(RetroPad* pad, RetroPadButton button)
 {
@@ -32,6 +35,38 @@ bool retropad_button_for_part(const char* part_id, RetroPadButton* button)
         }
     }
     return false;
+}
+
+bool retropad_axis_for_part(const char* part_id, int32_t* axis)
+{
+    for (int32_t a = 0; a < 2; a++)
+    {
+        if (std::strcmp(part_id, PART_AXES[a]) == 0)
+        {
+            *axis = a;
+            return true;
+        }
+    }
+    return false;
+}
+
+const char* retropad_part_for_name(const char* name)
+{
+    for (size_t i = 0; i < sizeof(PART_BUTTONS) / sizeof(PART_BUTTONS[0]); i++)
+    {
+        if (std::strcmp(name, PART_BUTTONS[i].id + 2) == 0)   // (past its "##")
+        {
+            return PART_BUTTONS[i].id;
+        }
+    }
+    for (int32_t a = 0; a < 2; a++)
+    {
+        if (std::strcmp(name, PART_AXES[a] + 2) == 0)
+        {
+            return PART_AXES[a];
+        }
+    }
+    return nullptr;
 }
 
 int16_t retropad_axis(float value)

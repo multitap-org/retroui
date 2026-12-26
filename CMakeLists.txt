@@ -91,6 +91,7 @@ add_library(retroui STATIC
     pad_shape.cpp
     pad_layout_play.cpp
     pad_layouts.cpp
+    pad_arrangement.cpp
     pad_editor.cpp
     hud_squares.cpp
     pad_extras_view.cpp

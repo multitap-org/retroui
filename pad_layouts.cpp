@@ -141,81 +141,6 @@ static const PadPart REMOTE_OVERLAY_PORTRAIT[] = {
 };
 constexpr int32_t REMOTE_OVERLAY_PORTRAIT_COUNT = static_cast<int32_t>(sizeof(REMOTE_OVERLAY_PORTRAIT) / sizeof(REMOTE_OVERLAY_PORTRAIT[0]));
 
-// MINIMAL (Andrés, 2026-11-27): only the controller's own buttons, where it
-// has them, bigger (mockups: piccolo-agents docs/mockups/pad-layouts). The
-// d-pad and a four-button face are the same 3 x 3 grid, mirrored; upright
-// everything sits at the bottom, over the middle row, L and R level. The
-// building blocks (groups) are the RetroPad's, each moved on its own in
-// EDIT LAYOUT, and each arrangement keeps its own changes.
-
-// NES / Game Boy (PadMinimal::two), sideways: B and A big, on a slant.
-static const PadPart TWO_LANDSCAPE[] = {
-    {"##dpad_center", "", 82, 186, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##up", PIXEL_FONT_UTF8_ARROW_UP, 82, 130, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##down", PIXEL_FONT_UTF8_ARROW_DOWN, 82, 242, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##left", PIXEL_FONT_UTF8_ARROW_LEFT, 26, 186, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##right", PIXEL_FONT_UTF8_ARROW_RIGHT, 138, 186, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##b", "B", 654, 198, 72, 72, BUTTON, BIG, FACE},
-    {"##a", "A", 742, 158, 72, 72, BUTTON, BIG, FACE},
-    {"##select", "SELECT", 318, 350, 76, 36, BUTTON, NORMAL, CENTER},
-    {"##menu", "", 402, 350, 40, 36, MENU, BIG, CENTER},
-    {"##start", "START", 450, 350, 76, 36, BUTTON, NORMAL, CENTER},
-};
-constexpr int32_t TWO_LANDSCAPE_COUNT = static_cast<int32_t>(sizeof(TWO_LANDSCAPE) / sizeof(TWO_LANDSCAPE[0]));
-
-// NES / Game Boy, upright under the picture (390 x 420).
-static const PadPart TWO_BELOW[] = {
-    {"##dpad_center", "", 68, 234, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##up", PIXEL_FONT_UTF8_ARROW_UP, 68, 178, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##down", PIXEL_FONT_UTF8_ARROW_DOWN, 68, 290, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##left", PIXEL_FONT_UTF8_ARROW_LEFT, 12, 234, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##right", PIXEL_FONT_UTF8_ARROW_RIGHT, 124, 234, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##b", "B", 210, 258, 76, 76, BUTTON, BIG, FACE},
-    {"##a", "A", 302, 214, 76, 76, BUTTON, BIG, FACE},
-    {"##select", "SELECT", 95, 376, 76, 32, BUTTON, NORMAL, CENTER},
-    {"##menu", "", 175, 376, 40, 32, MENU, BIG, CENTER},
-    {"##start", "START", 219, 376, 76, 32, BUTTON, NORMAL, CENTER},
-};
-constexpr int32_t TWO_BELOW_COUNT = static_cast<int32_t>(sizeof(TWO_BELOW) / sizeof(TWO_BELOW[0]));
-
-// Super Nintendo (PadMinimal::snes), sideways: L and R, the d-pad, X Y A B.
-static const PadPart SNES_LANDSCAPE[] = {
-    {"##l", "L", 16, 12, 140, 40, BUTTON, NORMAL, LSH},
-    {"##r", "R", 688, 12, 140, 40, BUTTON, NORMAL, RSH},
-    {"##dpad_center", "", 82, 186, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##up", PIXEL_FONT_UTF8_ARROW_UP, 82, 130, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##down", PIXEL_FONT_UTF8_ARROW_DOWN, 82, 242, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##left", PIXEL_FONT_UTF8_ARROW_LEFT, 26, 186, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##right", PIXEL_FONT_UTF8_ARROW_RIGHT, 138, 186, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##x", "X", 706, 130, 56, 56, BUTTON, BIG, FACE},
-    {"##y", "Y", 650, 186, 56, 56, BUTTON, BIG, FACE},
-    {"##a", "A", 762, 186, 56, 56, BUTTON, BIG, FACE},
-    {"##b", "B", 706, 242, 56, 56, BUTTON, BIG, FACE},
-    {"##select", "SELECT", 318, 350, 76, 36, BUTTON, NORMAL, CENTER},
-    {"##menu", "", 402, 350, 40, 36, MENU, BIG, CENTER},
-    {"##start", "START", 450, 350, 76, 36, BUTTON, NORMAL, CENTER},
-};
-constexpr int32_t SNES_LANDSCAPE_COUNT = static_cast<int32_t>(sizeof(SNES_LANDSCAPE) / sizeof(SNES_LANDSCAPE[0]));
-
-// Super Nintendo, upright under the picture (390 x 420).
-static const PadPart SNES_BELOW[] = {
-    {"##l", "L", 16, 112, 120, 36, BUTTON, NORMAL, LSH},
-    {"##r", "R", 254, 112, 120, 36, BUTTON, NORMAL, RSH},
-    {"##dpad_center", "", 68, 234, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##up", PIXEL_FONT_UTF8_ARROW_UP, 68, 178, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##down", PIXEL_FONT_UTF8_ARROW_DOWN, 68, 290, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##left", PIXEL_FONT_UTF8_ARROW_LEFT, 12, 234, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##right", PIXEL_FONT_UTF8_ARROW_RIGHT, 124, 234, 56, 56, BUTTON, NORMAL, DPAD},
-    {"##x", "X", 266, 178, 56, 56, BUTTON, BIG, FACE},
-    {"##y", "Y", 210, 234, 56, 56, BUTTON, BIG, FACE},
-    {"##a", "A", 322, 234, 56, 56, BUTTON, BIG, FACE},
-    {"##b", "B", 266, 290, 56, 56, BUTTON, BIG, FACE},
-    {"##select", "SELECT", 95, 376, 76, 32, BUTTON, NORMAL, CENTER},
-    {"##menu", "", 175, 376, 40, 32, MENU, BIG, CENTER},
-    {"##start", "START", 219, 376, 76, 32, BUTTON, NORMAL, CENTER},
-};
-constexpr int32_t SNES_BELOW_COUNT = static_cast<int32_t>(sizeof(SNES_BELOW) / sizeof(SNES_BELOW[0]));
-
 static void define(PadLayouts* layouts, PadLayoutId id, const char* name, const PadPart* parts, int32_t count, float width,
                    float height, float alpha)
 {
@@ -242,17 +167,33 @@ void pad_layouts_init(PadLayouts* layouts)
            REMOTE_OVERLAY_PORTRAIT_COUNT, 390.0f, 844.0f, 0.2f);
     define(layouts, PadLayoutId::remote_overlay_landscape, "remote_overlay_landscape", LANDSCAPE_PAD,
            LANDSCAPE_PAD_COUNT, 844.0f, 390.0f, 0.2f);
-    define(layouts, PadLayoutId::two_below, "two_below", TWO_BELOW, TWO_BELOW_COUNT, 390.0f, 420.0f, 1.0f);
-    define(layouts, PadLayoutId::two_overlay_landscape, "two_overlay_landscape", TWO_LANDSCAPE, TWO_LANDSCAPE_COUNT, 844.0f,
-           390.0f, 0.2f);
-    define(layouts, PadLayoutId::snes_below, "snes_below", SNES_BELOW, SNES_BELOW_COUNT, 390.0f, 420.0f, 1.0f);
-    define(layouts, PadLayoutId::snes_overlay_landscape, "snes_overlay_landscape", SNES_LANDSCAPE, SNES_LANDSCAPE_COUNT,
-           844.0f, 390.0f, 0.2f);
 }
 
 PadLayout* pad_layouts_get(PadLayouts* layouts, PadLayoutId id)
 {
     return &layouts->layouts[static_cast<int32_t>(id)];
+}
+
+void pad_layouts_arrange(PadLayouts* layouts, const PadArrangement* arrangement, const SettingsFile* file)
+{
+    layouts->arrangement = *arrangement;
+    static const PadLayoutId IDS[2] = {PadLayoutId::arranged_below, PadLayoutId::arranged_overlay_landscape};
+    static const char* const NAMES[2] = {"_below", "_overlay_landscape"};
+    for (int32_t way = 0; way < 2; way++)
+    {
+        int32_t count = pad_arrangement_parts(&layouts->arrangement, way == 1, layouts->arranged_parts[way]);
+        layouts->arranged_names[way] = count > 0 ? arrangement->edits + NAMES[way] : std::string();
+        define(layouts, IDS[way], layouts->arranged_names[way].c_str(), layouts->arranged_parts[way], count, way == 1 ? 844.0f : 390.0f,
+               way == 1 ? 390.0f : 420.0f, way == 1 ? 0.2f : 1.0f);
+        if (count > 0)
+        {
+            pad_layout_load(pad_layouts_get(layouts, IDS[way]), file);
+        }
+        // (What was held was another controller's.)
+        PadLayout* layout = pad_layouts_get(layouts, IDS[way]);
+        layout->held = 0;
+        layout->grace = PadGrace{};
+    }
 }
 
 static const char* const ROUNDING_SECTION = "rounding";
@@ -261,7 +202,10 @@ void pad_layouts_load_file(PadLayouts* layouts, const SettingsFile* file)
 {
     for (int32_t i = 0; i < PAD_LAYOUT_COUNT; i++)
     {
-        pad_layout_load(&layouts->layouts[i], file);
+        if (layouts->layouts[i].count > 0)   // (no controller arranged: nothing to keep)
+        {
+            pad_layout_load(&layouts->layouts[i], file);
+        }
     }
     for (int32_t g = 0; g < PAD_GROUP_COUNT; g++)
     {
@@ -275,7 +219,10 @@ void pad_layouts_save_file(const PadLayouts* layouts, SettingsFile* file)
 {
     for (int32_t i = 0; i < PAD_LAYOUT_COUNT; i++)
     {
-        pad_layout_save(&layouts->layouts[i], file);
+        if (layouts->layouts[i].count > 0)
+        {
+            pad_layout_save(&layouts->layouts[i], file);
+        }
     }
     for (int32_t g = 0; g < PAD_GROUP_COUNT; g++)
     {
@@ -300,18 +247,15 @@ static PadFrame fill_screen(PadLayout* overlay, float width, float height)
     return frame;
 }
 
-PadPlacement pad_layouts_place(PadLayouts* layouts, float width, float height, float aspect, float gap, PadMinimal minimal)
+PadPlacement pad_layouts_place(PadLayouts* layouts, float width, float height, float aspect, float gap)
 {
     PadPlacement placement;
     placement.picture_height = height;
-    PadLayoutId below_id = minimal == PadMinimal::two    ? PadLayoutId::two_below
-                           : minimal == PadMinimal::snes ? PadLayoutId::snes_below
-                                                         : PadLayoutId::remote_below;
+    bool arranged = pad_layouts_get(layouts, PadLayoutId::arranged_below)->count > 0;
+    PadLayoutId below_id = arranged ? PadLayoutId::arranged_below : PadLayoutId::remote_below;
     if (width >= height)
     {
-        placement.id = minimal == PadMinimal::two    ? PadLayoutId::two_overlay_landscape
-                       : minimal == PadMinimal::snes ? PadLayoutId::snes_overlay_landscape
-                                                     : PadLayoutId::remote_overlay_landscape;
+        placement.id = arranged ? PadLayoutId::arranged_overlay_landscape : PadLayoutId::remote_overlay_landscape;
         placement.frame = fill_screen(pad_layouts_get(layouts, placement.id), width, height);
         return placement;
     }

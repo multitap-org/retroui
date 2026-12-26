@@ -78,16 +78,25 @@ int main()
     check(tall.id == PadLayoutId::remote_overlay_portrait && !tall.below, "portrait 1:2: the overlay");
     check(tall.picture_height == 422.0f, "portrait 1:2: the picture keeps the screen");
 
-    // MINIMAL: the controller's own arrangement, sideways and under the picture;
-    // a tall picture keeps the FULL overlay.
-    check(pad_layouts_place(layouts, 422.0f, 195.0f, 4.0f / 3.0f, 4.0f, PadMinimal::two).id ==
-              PadLayoutId::two_overlay_landscape,
-          "minimal: NES / Game Boy sideways");
-    PadPlacement snes = pad_layouts_place(layouts, 195.0f, 422.0f, 4.0f / 3.0f, 12.0f, PadMinimal::snes);
-    check(snes.id == PadLayoutId::snes_below && snes.below && snes.frame.dp_scale == upright.frame.dp_scale,
-          "minimal: SNES under the picture, the FULL pad's size");
-    check(pad_layouts_place(layouts, 195.0f, 422.0f, 0.5f, 4.0f, PadMinimal::snes).id == PadLayoutId::remote_overlay_portrait,
-          "minimal: a tall picture keeps the overlay");
+    // A controller's own arrangement, sideways and under the picture; a tall
+    // picture keeps the whole RetroPad.
+    PadArrangement snes;
+    snes.edits = "snes";
+    pad_arrangement_set(&snes, "face", "cross");
+    pad_arrangement_set(&snes, "buttons", "x:X y:Y a:A b:B");
+    SettingsFile none;
+    pad_layouts_arrange(layouts, &snes, &none);
+    check(pad_layouts_place(layouts, 422.0f, 195.0f, 4.0f / 3.0f, 4.0f).id == PadLayoutId::arranged_overlay_landscape,
+          "arranged: sideways");
+    PadPlacement below = pad_layouts_place(layouts, 195.0f, 422.0f, 4.0f / 3.0f, 12.0f);
+    check(below.id == PadLayoutId::arranged_below && below.below && below.frame.dp_scale == upright.frame.dp_scale,
+          "arranged: under the picture, the whole pad's size");
+    check(pad_layouts_place(layouts, 195.0f, 422.0f, 0.5f, 4.0f).id == PadLayoutId::remote_overlay_portrait,
+          "arranged: a tall picture keeps the RetroPad");
+    PadArrangement retropad;
+    pad_layouts_arrange(layouts, &retropad, &none);
+    check(pad_layouts_place(layouts, 422.0f, 195.0f, 4.0f / 3.0f, 4.0f).id == PadLayoutId::remote_overlay_landscape,
+          "arranged: the RetroPad again");
 
     // The default alpha follows the setting unless EDIT LAYOUT set one.
     PadLayout* overlay = pad_layouts_get(layouts, PadLayoutId::remote_overlay_portrait);

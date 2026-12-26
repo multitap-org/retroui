@@ -38,7 +38,8 @@ constexpr float LIT_ALPHA_MIN = 0.6f;
 // while held, and its label (for a stick: its nub).
 static void kind_colors(const RetroUiPalette* palette, const PadPart* part, uint32_t* face, uint32_t* face_held, uint32_t* text)
 {
-    if (part->kind == PadPartKind::action || part->kind == PadPartKind::menu || part->group == PadGroup::center)
+    if (part->kind == PadPartKind::action || part->kind == PadPartKind::menu || part->group == PadGroup::center ||
+        part->group == PadGroup::keypad)
     {
         *face = palette->pad_center;
         *face_held = palette->pad_center_held;
@@ -50,7 +51,7 @@ static void kind_colors(const RetroUiPalette* palette, const PadPart* part, uint
         *face_held = palette->pad_stick_held;
         *text = palette->pad_stick_nub;
     }
-    else if (part->group == PadGroup::dpad)
+    else if (part->group == PadGroup::dpad || part->group == PadGroup::second_dpad)
     {
         *face = palette->pad_dpad;
         *face_held = palette->pad_dpad_held;
@@ -149,18 +150,21 @@ void pad_layout_part_screen_rect(const TouchUi* ui, const PadFrame* frame, const
     float rw = 0.0f;
     float rh = 0.0f;
     pad_layout_part_rect(layout, index, &rx, &ry, &rw, &rh);
-    // The d-pad: one cell size for all five squares, laid out from the
+    // A d-pad: one cell size for all five squares, laid out from the
     // middle one, so every square is the same size at any scale (rounding
     // each on its own made them differ by a pixel, and the arrows with them).
+    PadGroup group = layout->parts[index].group;
+    bool square = group == PadGroup::dpad || group == PadGroup::second_dpad;
     int32_t middle = -1;
-    for (int32_t i = 0; i < layout->count; i++)
+    for (int32_t i = 0; square && i < layout->count; i++)
     {
-        if (std::strcmp(layout->parts[i].id, "##dpad_center") == 0)
+        RetroPadButton button = RetroPadButton::b;
+        if (layout->parts[i].group == group && !retropad_button_for_part(layout->parts[i].id, &button))
         {
             middle = i;
         }
     }
-    if (layout->parts[index].group == PadGroup::dpad && middle >= 0)
+    if (middle >= 0)
     {
         float mx = 0.0f;
         float my = 0.0f;
@@ -183,29 +187,26 @@ void pad_layout_part_screen_rect(const TouchUi* ui, const PadFrame* frame, const
         float overlap = layout->look != nullptr ? window_pixels(ui, 1.0f) : 0.0f;
         float left = cx;
         float top = cy;
-        RetroPadButton button = RetroPadButton::b;
-        if (index != middle && retropad_button_for_part(layout->parts[index].id, &button))
+        uint32_t way = pad_layout_arm_way(layout, index);
+        if (way == 1u << static_cast<uint32_t>(RetroPadButton::up))
         {
-            if (button == RetroPadButton::up)
-            {
-                top = cy - ch + overlap;
-                *open = overlap > 0.0f ? PadSide::bottom : PadSide::none;
-            }
-            else if (button == RetroPadButton::down)
-            {
-                top = cy + ch - overlap;
-                *open = overlap > 0.0f ? PadSide::top : PadSide::none;
-            }
-            else if (button == RetroPadButton::left)
-            {
-                left = cx - cw + overlap;
-                *open = overlap > 0.0f ? PadSide::right : PadSide::none;
-            }
-            else if (button == RetroPadButton::right)
-            {
-                left = cx + cw - overlap;
-                *open = overlap > 0.0f ? PadSide::left : PadSide::none;
-            }
+            top = cy - ch + overlap;
+            *open = overlap > 0.0f ? PadSide::bottom : PadSide::none;
+        }
+        else if (way == 1u << static_cast<uint32_t>(RetroPadButton::down))
+        {
+            top = cy + ch - overlap;
+            *open = overlap > 0.0f ? PadSide::top : PadSide::none;
+        }
+        else if (way == 1u << static_cast<uint32_t>(RetroPadButton::left))
+        {
+            left = cx - cw + overlap;
+            *open = overlap > 0.0f ? PadSide::right : PadSide::none;
+        }
+        else if (way == 1u << static_cast<uint32_t>(RetroPadButton::right))
+        {
+            left = cx + cw - overlap;
+            *open = overlap > 0.0f ? PadSide::left : PadSide::none;
         }
         *x = retro_pixels(ui, left);
         *y = retro_pixels(ui, top);

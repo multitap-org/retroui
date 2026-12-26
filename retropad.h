@@ -41,6 +41,13 @@ void retropad_press(RetroPad* pad, RetroPadButton button);
 // false for parts that aren't one (the d-pad's middle, the action button, the sticks).
 bool retropad_button_for_part(const char* part_id, RetroPadButton* button);
 
+// The parts "##lx" and "##ly" push the left stick right and down while held: some
+// cores have buttons there (Gearcoleco's keypad 0 and 9). false: any other part.
+bool retropad_axis_for_part(const char* part_id, int32_t* axis);
+
+// The part called `name` ("a", "l2", "start", "lx"); nullptr: there's none.
+const char* retropad_part_for_name(const char* name);
+
 // A stick's position (-1..1) as a RetroPad axis value.
 int16_t retropad_axis(float value);
 

@@ -63,6 +63,8 @@ enum class PadGroup
     center,        // SELECT, START, the menu button, the action button
     left_stick,
     right_stick,
+    second_dpad,   // Virtual Boy's and WonderSwan's (pad_arrangement.h)
+    keypad,        // ColecoVision's
     count,
 };
 constexpr int32_t PAD_GROUP_COUNT = static_cast<int32_t>(PadGroup::count);
@@ -183,6 +185,11 @@ void pad_layout_group_rect(const PadLayout* layout, PadGroup group, float* x, fl
 // colors. Draw with a copy of the part whose `group` is this one.
 PadGroup pad_layout_color_group(const PadLayout* layout, const PadPart* part);
 
+// The way a d-pad's arm is from its middle square: RetroPadButton up / down /
+// left / right's bit, whatever button it plays (a second d-pad's play others);
+// 0: the middle, or no part of a d-pad.
+uint32_t pad_layout_arm_way(const PadLayout* layout, int32_t part);
+
 // Reference dp -> the screen's retro pixels: x_retro = x + dp * dp_scale.
 struct PadFrame
 {
@@ -240,7 +247,8 @@ void pad_part_draw_open(const TouchUi* ui, const PadPart* part, float x, float y
 // pixels on whole window pixels: the d-pad's five squares all one size laid
 // out from the middle one (with a look, the arms over the middle's outline:
 // `open`), any other part grown by a pixel so its label sits exactly in its
-// middle. Fingers keep using pad_layout_part_rect's exact rectangle.
+// middle. Fingers keep using pad_layout_part_rect's exact rectangle. A second
+// d-pad's squares the same way.
 void pad_layout_part_screen_rect(const TouchUi* ui, const PadFrame* frame, const PadLayout* layout, int32_t index,
                                  const PadPart* shown, float* x, float* y, float* width, float* height, PadSide* open);
 
@@ -261,7 +269,7 @@ bool pad_button(const TouchUi* ui, const PadFrame* frame, const char* id, float 
 constexpr float PAD_DPAD_DEADZONE = 0.15f;
 uint32_t pad_dpad_directions(float dx, float dy);
 
-// A style with only two face buttons (NES / Game Boy: A and B, no X / Y):
+// Only two face buttons (NES / Game Boy, PC Engine):
 // a finger between them presses both, as on the web page's pad
 // (piccolo-pad.js): within PAD_PAIR_REACH x the distance between their
 // middles of both middles. Elsewhere each button is its own.

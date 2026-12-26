@@ -50,7 +50,7 @@ struct PadEditorText
     const char* remove     = "DELETE";
     const char* block      = "MENU ROW";   // the frontend's block (PadEditorBlock)
     const char* groups[PAD_GROUP_COUNT] = {"L SHOULDERS", "R SHOULDERS", "D-PAD",      "BUTTONS",
-                                           "SELECT / START", "LEFT STICK", "RIGHT STICK"};
+                                           "SELECT / START", "LEFT STICK", "RIGHT STICK", "SECOND D-PAD", "KEYPAD"};
 };
 
 // Something of the frontend's that moves too (piccolo's squares): drawn by it,

@@ -19,7 +19,7 @@
 constexpr float DP_PER_RETRO_PIXEL = 2.0f;
 
 static const char* const GROUP_KEYS[PAD_GROUP_COUNT] = {"left_shoulders", "right_shoulders", "dpad", "face",
-                                                        "center", "left_stick", "right_stick"};
+                                                        "center", "left_stick", "right_stick", "second_dpad", "keypad"};
 
 const char* pad_group_key(PadGroup group)
 {
@@ -264,6 +264,31 @@ PadGroup pad_layout_color_group(const PadLayout* layout, const PadPart* part)
         return PadGroup::face;
     }
     return part->group;
+}
+
+uint32_t pad_layout_arm_way(const PadLayout* layout, int32_t part)
+{
+    const PadPart* arm = &layout->parts[part];
+    if (arm->group != PadGroup::dpad && arm->group != PadGroup::second_dpad)
+    {
+        return 0;
+    }
+    for (int32_t i = 0; i < layout->count; i++)
+    {
+        const PadPart* middle = &layout->parts[i];
+        RetroPadButton button = RetroPadButton::b;
+        if (middle->group != arm->group || retropad_button_for_part(middle->id, &button))
+        {
+            continue;   // (the middle square is the one with no button)
+        }
+        float half = arm->width * 0.5f;
+        RetroPadButton way = arm->y < middle->y - half   ? RetroPadButton::up
+                             : arm->y > middle->y + half ? RetroPadButton::down
+                             : arm->x < middle->x - half ? RetroPadButton::left
+                                                         : RetroPadButton::right;
+        return i == part ? 0 : 1u << static_cast<uint32_t>(way);
+    }
+    return 0;
 }
 
 // Whether part `part` is shown and sits in `group`: a six-face style's L / R

@@ -7,6 +7,7 @@
 
 #include "pad_layouts.h"
 #include "retropad.h"
+#include "settings_file.h"
 #include "touch_fingers.h"
 #include "touch_ui.h"
 #include "test_check.h"
@@ -142,6 +143,66 @@ static void slide_grace(PadLayout* layout, const PadFrame* frame)
     check(!pressed(&pad, RetroPadButton::left), "the finger lifted: LEFT let go");
 }
 
+// A controller's own arrangement: the second d-pad's arms play its own buttons,
+// two at once in a corner; a key of the keypad pushes the stick; between the
+// only two face buttons, both.
+static void arranged()
+{
+    PadLayouts* layouts = new PadLayouts{};
+    pad_layouts_init(layouts);
+    PadArrangement arrangement;
+    arrangement.edits = "test";
+    pad_arrangement_set(&arrangement, "face", "two");
+    pad_arrangement_set(&arrangement, "buttons", "y:1 r:2");
+    pad_arrangement_set(&arrangement, "dpad2", "right l2 l3 r2 r3");
+    pad_arrangement_set(&arrangement, "keypad", "x:2 ly:9");
+    SettingsFile none;
+    pad_layouts_arrange(layouts, &arrangement, &none);
+    PadLayout* layout = pad_layouts_get(layouts, PadLayoutId::arranged_overlay_landscape);
+    PadFrame frame = pad_frame_fit_into(layout->width, layout->height, 0.0f, 0.0f, 422.0f, 195.0f);
+    TouchFingers fingers;
+    RetroPad pad;
+    TouchUi ui;
+    ui.scale = 1;
+    ui.fingers = &fingers;
+    ui.pad = &pad;
+
+    float up_x = 0.0f;
+    float up_y = 0.0f;
+    float left_x = 0.0f;
+    float left_y = 0.0f;
+    part_middle(layout, &frame, find_part(layout, "##l2"), &up_x, &up_y);
+    part_middle(layout, &frame, find_part(layout, "##r2"), &left_x, &left_y);
+    put_finger(&fingers, 1, up_x, up_y);
+    pad_layout_play(&ui, &frame, layout);
+    check(pad.buttons == 1u << static_cast<uint32_t>(RetroPadButton::l2), "the second d-pad's up is L2, and no direction");
+    fingers.count = 0;
+    put_finger(&fingers, 2, left_x, up_y);
+    pad_layout_play(&ui, &frame, layout);
+    check(pressed(&pad, RetroPadButton::l2) && pressed(&pad, RetroPadButton::r2), "its corner: up and left");
+    check(pad_layout_part_at(&frame, layout, left_x, up_y), "its corner is the pad's");
+
+    float key_x = 0.0f;
+    float key_y = 0.0f;
+    part_middle(layout, &frame, find_part(layout, "##ly"), &key_x, &key_y);
+    fingers.count = 0;
+    put_finger(&fingers, 3, key_x, key_y);
+    pad_layout_play(&ui, &frame, layout);
+    check(pad.buttons == 0 && pad.analog[0][1] > 30000 && pad.analog[0][0] == 0, "the key 9 pushes the left stick");
+
+    float one_x = 0.0f;
+    float one_y = 0.0f;
+    float two_x = 0.0f;
+    float two_y = 0.0f;
+    part_middle(layout, &frame, find_part(layout, "##y"), &one_x, &one_y);
+    part_middle(layout, &frame, find_part(layout, "##r"), &two_x, &two_y);
+    fingers.count = 0;
+    put_finger(&fingers, 4, (one_x + two_x) * 0.5f, (one_y + two_y) * 0.5f);
+    pad_layout_play(&ui, &frame, layout);
+    check(pressed(&pad, RetroPadButton::y) && pressed(&pad, RetroPadButton::r), "between the only two buttons: both");
+    delete layouts;
+}
+
 int main()
 {
     PadLayouts* layouts = new PadLayouts{};
@@ -208,6 +269,7 @@ int main()
     check(layout->played, "the frame is marked played (the draw doesn't play it again)");
 
     slide_grace(layout, &frame);
+    arranged();
 
     delete layouts;
     return test_result("pad play");

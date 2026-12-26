@@ -6,6 +6,9 @@
 
 #include <cstdint>
 
+#include <string>
+
+#include "pad_arrangement.h"
 #include "pad_layout.h"
 
 struct SettingsFile;
@@ -17,11 +20,9 @@ enum class PadLayoutId
     remote_below,               // portrait, under the picture
     remote_overlay_portrait,    // portrait over a tall picture (the DS's bottom screen)
     remote_overlay_landscape,   // landscape, over the picture
-    // MINIMAL (PadMinimal): only a controller's own buttons, bigger; piccolo's.
-    two_below,                  // NES / Game Boy, portrait under the picture
-    two_overlay_landscape,      //   ...landscape over it
-    snes_below,                 // Super Nintendo, portrait under the picture
-    snes_overlay_landscape,     //   ...landscape over it
+    // One controller's own buttons, bigger (pad_arrangement.h); piccolo's.
+    arranged_below,               // portrait, under the picture
+    arranged_overlay_landscape,   // landscape, over it
     count,
 };
 constexpr int32_t PAD_LAYOUT_COUNT = static_cast<int32_t>(PadLayoutId::count);
@@ -31,12 +32,21 @@ struct PadLayouts
     PadLayout layouts[PAD_LAYOUT_COUNT];
     // Each group's corners, 0..1, the same in every layout (EDIT LAYOUT's ROUNDING; Andrés, 2026-12-26).
     float     rounding[PAD_GROUP_COUNT] = {};
+    // The controller's (pad_layouts_arrange): what it is, and the arranged_ layouts' parts and names from it.
+    PadArrangement arrangement;
+    PadPart        arranged_parts[2][PAD_MAX_PARTS] = {};
+    std::string    arranged_names[2];
 };
 
 // The defaults; then pad_layout_load() each one.
 void pad_layouts_init(PadLayouts* layouts);
 
 PadLayout* pad_layouts_get(PadLayouts* layouts, PadLayoutId id);
+
+// The arranged_ layouts are this controller's from now on, with the user's
+// changes to it from `file`; without a face, there is none and pad_layouts_place
+// gives the whole RetroPad.
+void pad_layouts_arrange(PadLayouts* layouts, const PadArrangement* arrangement, const SettingsFile* file);
 
 // Every layout's user changes from / to the frontend's layouts file (each in
 // its own section, the corners in [rounding]; the file's name and saving it stay the frontend's).
@@ -48,6 +58,8 @@ void pad_layouts_save_file(const PadLayouts* layouts, SettingsFile* file);
 //   portrait:  remote_below under the picture (which keeps the top, as wide
 //              as the screen) if the pad stays big enough for fingers there,
 //              else remote_overlay_portrait over a tall picture (the DS).
+// With a controller arranged (pad_layouts_arrange), its layouts in the first
+// two; a tall picture keeps the whole RetroPad.
 struct PadPlacement
 {
     PadLayoutId id             = PadLayoutId::remote_overlay_landscape;
@@ -60,18 +72,7 @@ struct PadPlacement
 // (retro pixels per dp; the mockups' size is 0.5).
 constexpr float PAD_MIN_BELOW_SCALE = 0.3f;
 
-// The touch pad's arrangement: the whole RetroPad (FULL, the remote_ layouts)
-// or MINIMAL, only one controller's buttons where it has them (the two_ and
-// snes_ layouts). A tall picture (the DS) keeps remote_overlay_portrait.
-enum class PadMinimal
-{
-    none,
-    two,    // NES / Game Boy: the d-pad, B and A on a slant, SELECT and START
-    snes,   // Super Nintendo: L, R, the d-pad, X Y A B as a cross, SELECT and START
-};
-
 // `width` x `height`: the screen in retro pixels; `aspect` the picture's
 // (width / height; 0 = unknown, square); `gap` retro pixels between the
 // picture and a pad below it (piccoletto puts its status line there).
-PadPlacement pad_layouts_place(PadLayouts* layouts, float width, float height, float aspect, float gap,
-                               PadMinimal minimal = PadMinimal::none);
+PadPlacement pad_layouts_place(PadLayouts* layouts, float width, float height, float aspect, float gap);

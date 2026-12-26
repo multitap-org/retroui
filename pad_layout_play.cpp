@@ -98,15 +98,15 @@ uint32_t pad_dpad_directions(float dx, float dy)
     return horizontal | vertical;
 }
 
-// The directions the fingers press on the d-pad: every free finger inside its
+// The directions the fingers press on a d-pad (`group`): every free finger inside its
 // square (the group's box: the arrows and the corners between them). Per
 // finger (fingers->fingers' order) too, for the slide grace: its directions
 // in `finger_directions`, whether it's in the square in `on_dpad`.
-static uint32_t dpad_held(const TouchUi* ui, const PadFrame* frame, const PadLayout* layout,
+static uint32_t dpad_held(const TouchUi* ui, const PadFrame* frame, const PadLayout* layout, PadGroup group,
                           uint32_t finger_directions[TOUCH_MAX_FINGERS], bool on_dpad[TOUCH_MAX_FINGERS])
 {
     TouchFingers* fingers = ui->fingers;
-    if (fingers == nullptr || !pad_layout_has_group(layout, PadGroup::dpad))
+    if (fingers == nullptr || !pad_layout_has_group(layout, group))
     {
         return 0;
     }
@@ -114,7 +114,7 @@ static uint32_t dpad_held(const TouchUi* ui, const PadFrame* frame, const PadLay
     float y = 0.0f;
     float width = 0.0f;
     float height = 0.0f;
-    pad_layout_group_rect(layout, PadGroup::dpad, &x, &y, &width, &height);
+    pad_layout_group_rect(layout, group, &x, &y, &width, &height);
     float screen_x = pad_x(frame, x);
     float screen_y = pad_y(frame, y);
     float half_width = pad_size(frame, width) * 0.5f;
@@ -164,19 +164,24 @@ bool pad_pair_zone(float x, float y, float a_x, float a_y, float b_x, float b_y)
     return to_a <= reach && to_b <= reach;
 }
 
-// Whether the layout's style has A and B and no other face button (NES /
-// Game Boy): only then does the space between them press both.
-static bool two_face_buttons(const PadLayout* layout)
+// Whether the layout shows two face buttons and no more (NES / Game Boy, PC
+// Engine): only then does the space between them press both. Which parts.
+static bool two_face_buttons(const PadLayout* layout, int32_t pair[2])
 {
-    const PadStyle* style = layout->style;
-    if (style == nullptr || style->six_face)
+    int32_t count = 0;
+    for (int32_t i = 0; i < layout->count; i++)
     {
-        return false;
+        PadPart shown;
+        if (pad_layout_shown_part(layout, i, &shown) && pad_layout_color_group(layout, &shown) == PadGroup::face)
+        {
+            if (count < 2)
+            {
+                pair[count] = i;
+            }
+            count++;
+        }
     }
-    return style->labels[static_cast<int32_t>(RetroPadButton::a)] != nullptr &&
-           style->labels[static_cast<int32_t>(RetroPadButton::b)] != nullptr &&
-           style->labels[static_cast<int32_t>(RetroPadButton::x)] == nullptr &&
-           style->labels[static_cast<int32_t>(RetroPadButton::y)] == nullptr;
+    return count == 2;
 }
 
 // A part's middle on the screen (retro pixels).
@@ -191,29 +196,17 @@ static void part_middle(const PadFrame* frame, const PadLayout* layout, int32_t 
     *y = pad_y(frame, top + height * 0.5f);
 }
 
-// A and B (their bits) when a free finger is between them on a two-button
-// style (pad_pair_zone), else 0. Per finger too, in `finger_pair`.
+// The two face buttons (their bits) when a free finger is between them where
+// there are only two (pad_pair_zone), else 0. Per finger too, in `finger_pair`.
 static uint32_t pair_held(const TouchUi* ui, const PadFrame* frame, const PadLayout* layout,
                           uint32_t finger_pair[TOUCH_MAX_FINGERS])
 {
     TouchFingers* fingers = ui->fingers;
-    if (fingers == nullptr || !two_face_buttons(layout))
-    {
-        return 0;
-    }
-    int32_t a_part = -1;
-    int32_t b_part = -1;
-    for (int32_t i = 0; i < layout->count; i++)
-    {
-        RetroPadButton button = RetroPadButton::up;
-        if (layout->parts[i].group != PadGroup::face || !retropad_button_for_part(layout->parts[i].id, &button))
-        {
-            continue;
-        }
-        a_part = button == RetroPadButton::a ? i : a_part;
-        b_part = button == RetroPadButton::b ? i : b_part;
-    }
-    if (a_part < 0 || b_part < 0)
+    int32_t parts[2] = {};
+    RetroPadButton a = RetroPadButton::a;
+    RetroPadButton b = RetroPadButton::b;
+    if (fingers == nullptr || !two_face_buttons(layout, parts) || !retropad_button_for_part(layout->parts[parts[0]].id, &a) ||
+        !retropad_button_for_part(layout->parts[parts[1]].id, &b))
     {
         return 0;
     }
@@ -221,8 +214,8 @@ static uint32_t pair_held(const TouchUi* ui, const PadFrame* frame, const PadLay
     float a_y = 0.0f;
     float b_x = 0.0f;
     float b_y = 0.0f;
-    part_middle(frame, layout, a_part, &a_x, &a_y);
-    part_middle(frame, layout, b_part, &b_x, &b_y);
+    part_middle(frame, layout, parts[0], &a_x, &a_y);
+    part_middle(frame, layout, parts[1], &b_x, &b_y);
     float scale = static_cast<float>(ui->scale);
     uint32_t pair = 0;
     for (int32_t i = 0; i < fingers->count; i++)
@@ -230,7 +223,7 @@ static uint32_t pair_held(const TouchUi* ui, const PadFrame* frame, const PadLay
         const TouchFinger* finger = &fingers->fingers[i];
         if (finger->owner == nullptr && pad_pair_zone(finger->x / scale, finger->y / scale, a_x, a_y, b_x, b_y))
         {
-            finger_pair[i] = direction_bit(RetroPadButton::a) | direction_bit(RetroPadButton::b);
+            finger_pair[i] = direction_bit(a) | direction_bit(b);
             pair = finger_pair[i];
         }
     }
@@ -259,7 +252,7 @@ static void play_grace(const TouchUi* ui, PadLayout* layout, const uint32_t fing
         }
         uint32_t bit = 1u << static_cast<uint32_t>(i);
         graceable |= bit;
-        dpad |= part->group == PadGroup::dpad ? bit : 0;
+        dpad |= part->group == PadGroup::dpad || part->group == PadGroup::second_dpad ? bit : 0;
     }
     PadGraceTouch touches[TOUCH_MAX_FINGERS] = {};
     int32_t count = 0;
@@ -333,14 +326,19 @@ static bool lit_part(const TouchUi* ui, const PadPart* part, float* stick_x, flo
 
 bool pad_layout_part_at(const PadFrame* frame, const PadLayout* layout, float x, float y)
 {
-    // The d-pad takes a finger anywhere in its group's box (dpad_held).
-    if (pad_layout_has_group(layout, PadGroup::dpad))
+    // A d-pad takes a finger anywhere in its group's box (dpad_held).
+    const PadGroup dpads[2] = {PadGroup::dpad, PadGroup::second_dpad};
+    for (int32_t d = 0; d < 2; d++)
     {
+        if (!pad_layout_has_group(layout, dpads[d]))
+        {
+            continue;
+        }
         float dpad_x = 0.0f;
         float dpad_y = 0.0f;
         float dpad_width = 0.0f;
         float dpad_height = 0.0f;
-        pad_layout_group_rect(layout, PadGroup::dpad, &dpad_x, &dpad_y, &dpad_width, &dpad_height);
+        pad_layout_group_rect(layout, dpads[d], &dpad_x, &dpad_y, &dpad_width, &dpad_height);
         if (inside(x, y, pad_x(frame, dpad_x), pad_y(frame, dpad_y), pad_size(frame, dpad_width), pad_size(frame, dpad_height)))
         {
             return true;
@@ -378,7 +376,7 @@ bool pad_layout_part_at(const PadFrame* frame, const PadLayout* layout, float x,
 // Which parts the fingers hold: d-pad parts from its area (dpad_held; its
 // middle presses nothing), the face buttons by a finger in their bigger zone
 // (pad_face_zone), every other part by a finger on it; A and B also from the
-// space between them on a two-button style (pair_held).
+// space between them where there are only two (pair_held).
 void pad_layout_play(const TouchUi* ui, const PadFrame* frame, PadLayout* layout)
 {
     uint32_t held_now = 0;
@@ -398,11 +396,12 @@ void pad_layout_play(const TouchUi* ui, const PadFrame* frame, PadLayout* layout
         *ui->pad = RetroPad{};
     }
     // Each finger's parts (fingers->fingers' order), for the slide grace.
-    uint32_t finger_directions[TOUCH_MAX_FINGERS] = {};
+    uint32_t finger_directions[2][TOUCH_MAX_FINGERS] = {};   // on the d-pad, on the second one
     bool on_dpad[TOUCH_MAX_FINGERS] = {};
     uint32_t finger_pair[TOUCH_MAX_FINGERS] = {};
     uint32_t finger_parts[TOUCH_MAX_FINGERS] = {};
-    uint32_t dpad = dpad_held(ui, frame, layout, finger_directions, on_dpad);
+    const uint32_t dpad[2] = {dpad_held(ui, frame, layout, PadGroup::dpad, finger_directions[0], on_dpad),
+                              dpad_held(ui, frame, layout, PadGroup::second_dpad, finger_directions[1], on_dpad)};
     uint32_t pair = pair_held(ui, frame, layout, finger_pair);
     for (int32_t i = 0; i < layout->count && i < PAD_MAX_PARTS; i++)
     {
@@ -434,9 +433,12 @@ void pad_layout_play(const TouchUi* ui, const PadFrame* frame, PadLayout* layout
         {
             pad_face_zone(screen_x, screen_y, screen_width, screen_height, &zone_x, &zone_y, &zone_width, &zone_height);
         }
-        if (part->group == PadGroup::dpad)
+        bool second = part->group == PadGroup::second_dpad;
+        bool arm = second || part->group == PadGroup::dpad;
+        uint32_t way = pad_layout_arm_way(layout, i);
+        if (arm)
         {
-            touched = is_button && (dpad & direction_bit(button)) != 0;
+            touched = (dpad[second ? 1 : 0] & way) != 0;
         }
         else
         {
@@ -453,9 +455,9 @@ void pad_layout_play(const TouchUi* ui, const PadFrame* frame, PadLayout* layout
             {
                 const TouchFinger* other = &ui->fingers->fingers[f];
                 bool holds = (finger_pair[f] & button_bit) != 0;
-                if (part->group == PadGroup::dpad)
+                if (arm)
                 {
-                    holds = (finger_directions[f] & button_bit) != 0;
+                    holds = (finger_directions[second ? 1 : 0][f] & way) != 0;
                 }
                 else if (other->owner == nullptr &&
                          inside(other->x / scale, other->y / scale, zone_x, zone_y, zone_width, zone_height))
@@ -484,6 +486,11 @@ void pad_layout_play(const TouchUi* ui, const PadFrame* frame, PadLayout* layout
             // What the pad gives: the parts fingers hold (a real gamepad's
             // presses are added from the gamepad itself).
             retropad_press(ui->pad, button);
+        }
+        int32_t axis = 0;
+        if (ui->pad != nullptr && retropad_axis_for_part(part->id, &axis))
+        {
+            ui->pad->analog[0][axis] = retropad_axis(1.0f);
         }
         uint32_t bit = 1u << static_cast<uint32_t>(i);
         held_now |= bit;
