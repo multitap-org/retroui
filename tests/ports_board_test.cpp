@@ -5,6 +5,7 @@
 // CYCLE LINKED PORT), each copy its own pick. LINK CABLE: the console
 // cards' row above the ports, reached with UP from a column's first chip;
 // LEFT / RIGHT go card to card there; the board's sheet makes room for it.
+// A tap over the sheet closes it; one on it, a drag or the press that opened it don't.
 
 #include <cstdint>
 
@@ -69,6 +70,52 @@ static float board_top(PortsView* view)
         ImGui::Render();
     }
     return highest;
+}
+
+// Some frames with the mouse at `y`, its button down or not; true: the board asked to close.
+static bool board_mouse(PortsView* view, uint64_t* now_ms, float y, bool down)
+{
+    ImGuiIO& io = ImGui::GetIO();
+    io.AddMousePosEvent(200.0f, y);
+    io.AddMouseButtonEvent(0, down);
+    bool done = false;
+    for (int frame = 0; frame < 4; frame++)   // (ImGui may take the move and the button in two)
+    {
+        *now_ms += 16;
+        io.DeltaTime = 0.016f;
+        ImGui::NewFrame();
+        PortsViewText text;
+        text.help = "";
+        PortsViewBoardInput input;
+        ports_view_draw_board(view, ImGui::GetFont(), 1, &text, *now_ms, &input);
+        ImGui::Render();
+        done = done || input.done;
+    }
+    return done;
+}
+
+static void test_tap_over()
+{
+    PortsView view;
+    view.port_count = 2;
+    view.ports[0].chips.push_back(chip(1));
+    ports_view_open_board(&view);
+    uint64_t now_ms = 1000;
+    bool early = board_mouse(&view, &now_ms, 20.0f, true);   // the press that opened it
+    for (int i = 0; i < 20; i++)
+    {
+        early = board_mouse(&view, &now_ms, 20.0f, true) || early;   // (it slides up meanwhile)
+    }
+    early = board_mouse(&view, &now_ms, 20.0f, false) || early;
+    check(!early, "tap over: the press that opened it closes nothing");
+    float on_it = view.sheet.top + 3.0f;
+    bool pressed = board_mouse(&view, &now_ms, on_it, true);
+    check(!board_mouse(&view, &now_ms, on_it, false) && !pressed, "tap over: not on the sheet");
+    pressed = board_mouse(&view, &now_ms, 20.0f, true);
+    pressed = board_mouse(&view, &now_ms, 60.0f, true) || pressed;
+    check(!board_mouse(&view, &now_ms, 60.0f, false) && !pressed, "tap over: a drag isn't one");
+    pressed = board_mouse(&view, &now_ms, 20.0f, true);
+    check(!pressed && board_mouse(&view, &now_ms, 20.0f, false), "tap over: closes on letting go");
 }
 
 int main()
@@ -203,6 +250,8 @@ int main()
     float without_row = board_top(&plain);
     check(with_row < without_row - 10.0f, "cards: the sheet makes room for their row");
     io.DisplaySize = ImVec2(480.0f, 270.0f);
+
+    test_tap_over();
 
     ImGui::DestroyContext();
     return test_result("ports board");

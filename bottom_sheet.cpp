@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "imgui.h"
+#include "imgui_internal.h"   // the window under the mouse
 #include "pixel_font_imgui.h"   // the hold ring
 #include "retro_ui.h"
 #include "retro_ui_internal.h"
@@ -20,6 +21,7 @@ void bottom_sheet_open(BottomSheet* sheet)
 {
     sheet->rise = 0.0f;
     sheet->last_ms = 0;
+    sheet->pressed_over = false;
 }
 
 void bottom_sheet_place(BottomSheet* sheet, float needed, float bottom_room, int32_t scale, uint64_t now_ms,
@@ -54,6 +56,21 @@ void bottom_sheet_place(BottomSheet* sheet, float needed, float bottom_room, int
     place->content_y = place->header_y + place->header_height + place->gap;
     place->content_height = place->top + height - place->content_y - place->margin;   // (down to the sheet's bottom)
     place->content_height = place->content_height < 0.0f ? 0.0f : place->content_height;
+}
+
+bool bottom_sheet_tapped_over(BottomSheet* sheet)
+{
+    const ImGuiIO& io = ImGui::GetIO();
+    if (io.MouseClicked[0])
+    {
+        const ImGuiWindow* under = ImGui::GetCurrentContext()->HoveredWindow;
+        bool menu = under != nullptr && (under->Flags & (ImGuiWindowFlags_MenuBar | ImGuiWindowFlags_Popup)) != 0;
+        sheet->pressed_over = sheet->rise >= 1.0f && io.MousePos.y < sheet->top && !menu;
+    }
+    bool tapped = sheet->pressed_over && io.MouseReleased[0] && io.MousePos.y < sheet->top &&
+                  io.MouseDragMaxDistanceSqr[0] < io.MouseDragThreshold * io.MouseDragThreshold;
+    sheet->pressed_over = sheet->pressed_over && io.MouseDown[0];
+    return tapped;
 }
 
 void bottom_sheet_draw_backdrop(const BottomSheetPlace* place)

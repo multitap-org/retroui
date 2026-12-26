@@ -29,6 +29,7 @@ enum class UiIcon : uint16_t
     save_state,
     screenshot,
     slow_motion,
+    states,
     swap_disc,
     turbo,
     // The squares over the game and the menus' tabs.
@@ -45,10 +46,9 @@ enum class UiIcon : uint16_t
     remote,
     rotate,
     settings,
-    states,
     toggle,
     tools,
 };
 
 constexpr uint32_t UI_ICON_COUNT = 40;         // with `none`
-constexpr uint32_t UI_ICON_ACTION_COUNT = 23;  // the actions', from 1 on
+constexpr uint32_t UI_ICON_ACTION_COUNT = 24;  // the actions', from 1 on

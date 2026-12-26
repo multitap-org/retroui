@@ -232,7 +232,7 @@ void ports_view_pick_next(PortsView* view, int32_t direction);
 // What a click / tap on the board asked for (drawn this frame).
 struct PortsViewBoardInput
 {
-    bool     done = false;
+    bool     done = false;     // DONE, or a tap over the sheet
     bool     remap = false;    // touch: REMAP for `key` (the picked chip)
     bool     move = false;     // move `key`'s copy on `from` to `port` (-1 = OUT)
     bool     link = false;     // touch: LINK (or ADD MAPPING) for `key` on `from`

@@ -37,6 +37,7 @@ struct BottomSheet
     float    rise = 0.0f;      // how far it has slid up (0..1; animated)
     float    top = 0.0f;       // its top edge as last placed (window pixels): what stays over the game goes above
     uint64_t last_ms = 0;
+    bool     pressed_over = false;   // a press over it, still down (bottom_sheet_tapped_over)
 };
 
 // It opens: it slides up from the bottom again.
@@ -63,6 +64,12 @@ struct BottomSheetPlace
 // under it (the button guide's line, retro pixels).
 void bottom_sheet_place(BottomSheet* sheet, float needed, float bottom_room, int32_t scale, uint64_t now_ms,
                         BottomSheetPlace* place);
+
+// A click or a tap over the sheet, on the game: the caller closes it (Andrés,
+// 2026-12-26). After bottom_sheet_place, once a frame. On letting go, so the
+// finger that closes it presses nothing under it; not while it slides up (the
+// tap that opened it), nor for a drag or the menu bar.
+bool bottom_sheet_tapped_over(BottomSheet* sheet);
 
 // Inside a layer or bottom_sheet_begin_window: the backdrop (every widget's).
 void bottom_sheet_draw_backdrop(const BottomSheetPlace* place);

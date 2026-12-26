@@ -1199,6 +1199,7 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
     float needed = 2.0f * BOARD_MARGIN + BOARD_HEADER + hint_room + BOARD_GAP + content_needed;
     BottomSheetPlace place;
     bottom_sheet_place(&view->sheet, needed, view->bottom_room, scale, now_ms, &place);
+    input->done = bottom_sheet_tapped_over(&view->sheet);
     retro_ui_begin_layer("##ports_board", pixel_font, scale, true);
     retro_ui_layer_is_popup();   // over the button guide
     bottom_sheet_draw_backdrop(&place);
@@ -1294,7 +1295,7 @@ void ports_view_draw_board(PortsView* view, ImFont* pixel_font, int32_t scale, c
         }
         retro_ui_layer_text(done_x + std::floor((done_width - retro_ui_layer_text_width(text->done)) * 0.5f),
                             header_y + text_offset - block, text->done, palette->text_highlight);
-        input->done = retro_ui_internal_clicked_in(done_x, header_y, done_width, header_height);
+        input->done = input->done || retro_ui_internal_clicked_in(done_x, header_y, done_width, header_height);
     }
     float hint_y = header_y + header_height + gap;
     float hint_height = hint_row ? BOARD_HINT * block : 0.0f;
