@@ -47,10 +47,20 @@ static void centered_text(const TouchUi* ui, const PadExtraRect* rect, float y, 
 
 // A button's face: its glyph with the label under it when both fit, else the one there is.
 static void draw_button(const TouchUi* ui, const PadExtraRect* rect, const PadExtraFace* face, const PadGlyphs* glyphs,
-                        bool held, const PadLook* look)
+                        bool held, float rounding, const PadLook* look)
 {
     PadPart part = {"##extra", "", 0.0f, 0.0f, 0.0f, 0.0f, PadPartKind::action, TouchText::normal, PadGroup::center};
-    pad_part_draw_open(ui, &part, rect->x, rect->y, rect->width, rect->height, 1.0f, held, true, 0.0f, 0.0f, look,
+    // The part's look, with the corners of its own.
+    float roundings[PAD_GROUP_COUNT] = {};
+    roundings[static_cast<int32_t>(part.group)] = rounding;
+    PadLook own;
+    if (look != nullptr)
+    {
+        own = *look;
+        own.rounding = roundings;
+    }
+    pad_part_draw_open(ui, &part, rect->x, rect->y, rect->width, rect->height, 1.0f, held, true, 0.0f, 0.0f,
+                       look != nullptr ? &own : nullptr,
                        PadSide::none);
     uint32_t color = retro_ui_color_with_alpha(ui->palette.pad_center_text, held || look == nullptr ? 1.0f : look->labels);
     const PadGlyph* glyph = pad_glyphs_find(glyphs, face->glyph);
@@ -142,7 +152,7 @@ void pad_extras_draw(const TouchUi* ui, const PadExtras* extras, const std::vect
         const PadExtra* extra = &extras->extras[i];
         PadExtraRect rect = pad_extra_rect(extra, width, height);
         bool held = play != nullptr && i < PAD_EXTRAS_MAX && play->plays[i].held;
-        draw_button(ui, &rect, &(*faces)[i].button, glyphs, held, look);
+        draw_button(ui, &rect, &(*faces)[i].button, glyphs, held, extra->rounding, look);
     }
     // The open menus over every button.
     for (size_t i = 0; play != nullptr && i < count && i < PAD_EXTRAS_MAX; i++)

@@ -71,6 +71,28 @@ static PadExtra* picked_extra(PadEditor* editor)
     return &editor->extras->extras[static_cast<size_t>(editor->picked)];
 }
 
+static bool on_block(PadEditor* editor)
+{
+    return editor->block != nullptr && editor->block_picked && picked_extra(editor) == nullptr;
+}
+
+// What is picked's corners; nullptr: it has none.
+static float* picked_rounding(PadEditor* editor, const PadLayout* layout)
+{
+    PadExtra* extra = picked_extra(editor);
+    if (extra != nullptr)
+    {
+        return &extra->rounding;
+    }
+    if (on_block(editor))
+    {
+        return editor->block->rounding;
+    }
+    return editor->rounding != nullptr && pad_layout_has_group(layout, editor->selected)
+               ? &editor->rounding[static_cast<int32_t>(editor->selected)]
+               : nullptr;
+}
+
 static void picked_outline(const TouchUi* ui, float x, float y, float width, float height)
 {
     touch_ui_outline(ui, x, y, width, height, 1.0f, PAD_PART_LIT);
@@ -117,7 +139,7 @@ struct EditedThings
 };
 
 // `areas`: the mouse areas too (a button may well be on one).
-static void edited_things(const PadEditor* editor, const TouchUi* ui, const PadFrame* frame, const PadLayout* layout, bool areas,
+static void edited_things(PadEditor* editor, const TouchUi* ui, const PadFrame* frame, const PadLayout* layout, bool areas,
                           EditedThings* things)
 {
     size_t extras = editor->extras != nullptr ? editor->extras->extras.size() : 0;
@@ -131,7 +153,7 @@ static void edited_things(const PadEditor* editor, const TouchUi* ui, const PadF
         }
         PadExtraRect* box = &things->rects[things->count];
         group_box(frame, layout, group, &box->x, &box->y, &box->width, &box->height);
-        things->picked = !extra_picked && group == editor->selected ? things->count : things->picked;
+        things->picked = !extra_picked && !on_block(editor) && group == editor->selected ? things->count : things->picked;
         things->count++;
     }
     for (size_t i = 0; i < extras && i < PAD_EXTRAS_MAX; i++)
@@ -150,6 +172,7 @@ static void edited_things(const PadEditor* editor, const TouchUi* ui, const PadF
     {
         things->rects[things->count] = editor->block->rect;
         things->block = things->count;
+        things->picked = on_block(editor) ? things->count : things->picked;
         things->count++;
     }
 }
@@ -166,6 +189,8 @@ static bool drag_block(PadEditor* editor, const TouchUi* ui, const PadFrame* fra
     touch_ui_area(ui, "##edit_block", rect->x, rect->y, rect->width, rect->height, &held, TouchNav::taps_only);
     if (held && !pinching)
     {
+        editor->block_picked = true;
+        editor->picked = -1;
         ImVec2 delta = ImGui::GetIO().MouseDelta;
         editor->block->dx = delta.x;
         editor->block->dy = delta.y;
@@ -228,6 +253,7 @@ static bool drag_extras(PadEditor* editor, const TouchUi* ui, const PadFrame* fr
         if (held && !pinching)
         {
             editor->picked = static_cast<int32_t>(i - 1);
+            editor->block_picked = false;
             ImVec2 delta = ImGui::GetIO().MouseDelta;
             float scale = static_cast<float>(ui->scale);
             extra->x[side] = clampf(extra->x[side] + delta.x / (width * scale), 0.0f, 1.0f);
@@ -315,7 +341,7 @@ static bool pinch(PadEditor* editor, const TouchUi* ui, PadLayout* layout)
             count++;
         }
     }
-    if (count != 2)
+    if (count != 2 || on_block(editor))   // (the block has one size)
     {
         editor->pinching = false;
         return false;
@@ -355,6 +381,15 @@ static uint32_t covered(const EditedThings* things, const PadExtraRect* bar)
     return count;
 }
 
+// "NAME  [====    ] 50%", the slider `name_width` from the left; true when it moved.
+static bool slider_row(const TouchUi* ui, const char* id, const char* name, float* share, float x, float y, float inner, float name_width)
+{
+    touch_ui_text(ui, x, touch_ui_centered_text_y(ui, y, BAR_SLIDER, TouchText::normal), name, ui->palette.text, TouchText::normal);
+    char value[16];
+    std::snprintf(value, sizeof(value), "%d%%", static_cast<int>(std::lround(*share * 100.0f)));
+    return touch_ui_slider(ui, id, share, value, x + name_width, y, inner - name_width, BAR_SLIDER);
+}
+
 // LOOK's rows, every layout's (instead of the others: they need the room).
 struct LookRow
 {
@@ -362,15 +397,14 @@ struct LookRow
     const char* name;
     float*      value;
 };
-constexpr size_t LOOK_ROWS = 5;
+constexpr size_t LOOK_ROWS = 4;
 
 static void look_rows(PadEditor* editor, const TouchUi* ui, float x, float y, float inner)
 {
     const LookRow looks[LOOK_ROWS] = {{"##fill", editor->text.fill, &editor->look->fill},
                                       {"##border", editor->text.border, &editor->look->border},
                                       {"##labels", editor->text.labels, &editor->look->labels},
-                                      {"##background", editor->text.background, &editor->look->background},
-                                      {"##rounding", editor->text.rounding, &editor->look->rounding}};
+                                      {"##background", editor->text.background, &editor->look->background}};
     // The sliders start after the widest name (in its language), and a gap.
     float name_width = 0.0f;
     for (size_t i = 0; i < LOOK_ROWS; i++)
@@ -381,14 +415,7 @@ static void look_rows(PadEditor* editor, const TouchUi* ui, float x, float y, fl
     for (size_t i = 0; i < LOOK_ROWS; i++)
     {
         const LookRow* row = &looks[i];
-        touch_ui_text(ui, x, touch_ui_centered_text_y(ui, y, BAR_SLIDER, TouchText::normal), row->name, ui->palette.text,
-                      TouchText::normal);
-        char value[16];
-        std::snprintf(value, sizeof(value), "%d%%", static_cast<int>(std::lround(*row->value * 100.0f)));
-        if (touch_ui_slider(ui, row->id, row->value, value, x + name_width, y, inner - name_width, BAR_SLIDER))
-        {
-            editor->look_changed = true;
-        }
+        editor->look_changed = slider_row(ui, row->id, row->name, row->value, x, y, inner, name_width) || editor->look_changed;
         y += BAR_SLIDER + BAR_GAP;
     }
 }
@@ -416,7 +443,9 @@ static bool toolbar_rows(PadEditor* editor, const TouchUi* ui, PadLayout* layout
     bool rows_shown = editor->opacities;   // (as the toolbar counted them: the button changes it for the next frame)
     char value[16];
     std::snprintf(value, sizeof(value), "%d%%", static_cast<int>(std::lround(*size * 100.0f)));
-    if (touch_ui_button(ui, "##opacities", x, y, inner - STEPPER_WIDTH - BAR_GAP, BAR_ROW,
+    bool sized = !on_block(editor);
+    float look_width = sized || rows_shown ? inner - STEPPER_WIDTH - BAR_GAP : inner;
+    if (touch_ui_button(ui, "##opacities", x, y, look_width, BAR_ROW,
                         editor->look != nullptr ? editor->text.look : editor->text.opacity,
                         editor->opacities ? TouchButton::primary : TouchButton::normal, TouchText::normal))
     {
@@ -433,15 +462,25 @@ static bool toolbar_rows(PadEditor* editor, const TouchUi* ui, PadLayout* layout
         look_rows(editor, ui, x, y + BAR_ROW + BAR_GAP, inner);
         return false;
     }
-    int32_t step = touch_ui_stepper(ui, "##size", value, x + inner - STEPPER_WIDTH, y, STEPPER_WIDTH, BAR_ROW);
-    *size = clampf(*size + static_cast<float>(step) * SIZE_STEP, PAD_SCALE_MIN, size_max);
+    if (sized)
+    {
+        int32_t step = touch_ui_stepper(ui, "##size", value, x + inner - STEPPER_WIDTH, y, STEPPER_WIDTH, BAR_ROW);
+        *size = clampf(*size + static_cast<float>(step) * SIZE_STEP, PAD_SCALE_MIN, size_max);
+    }
     y += BAR_ROW + BAR_GAP;
     if (rows_shown)
     {
         opacity_row(editor, ui, layout, x, y, inner);
         y += BAR_ROW + BAR_GAP;
     }
-    if (picked != nullptr || pad_layout_has_group(layout, editor->selected))
+    float* rounding = picked_rounding(editor, layout);
+    if (rounding != nullptr)
+    {
+        slider_row(ui, "##rounding", editor->text.rounding, rounding, x, y, inner,
+                   touch_ui_text_width(ui, editor->text.rounding, TouchText::normal) + BAR_GAP);
+        y += BAR_SLIDER + BAR_GAP;
+    }
+    if (sized && (picked != nullptr || pad_layout_has_group(layout, editor->selected)))
     {
         y = picked_row(editor, ui, layout, x, y, inner);
     }
@@ -480,7 +519,8 @@ static bool toolbar(PadEditor* editor, const TouchUi* ui, const PadFrame* frame,
     float screen_width = touch_ui_width(ui);
     float screen_height = touch_ui_height(ui);
     PadExtra* picked = picked_extra(editor);
-    bool any_picked = picked != nullptr || pad_layout_has_group(layout, editor->selected);   // (else every group is gone)
+    bool block = on_block(editor);
+    bool any_picked = picked != nullptr || (!block && pad_layout_has_group(layout, editor->selected));   // (else every group is gone)
     float rows = 1.0f;       // LOOK and SMOOTH
     float sliders = static_cast<float>(LOOK_ROWS);
     if (!editor->opacities || editor->look == nullptr)
@@ -489,7 +529,7 @@ static bool toolbar(PadEditor* editor, const TouchUi* ui, const PadFrame* frame,
         rows += editor->opacities ? 1.0f : 0.0f;   // the layout's own
         rows += any_picked ? 1.0f : 0.0f;
         rows += editor->extras != nullptr ? 1.0f : 0.0f;
-        sliders = 0.0f;
+        sliders = picked_rounding(editor, layout) != nullptr ? 1.0f : 0.0f;
     }
     PadExtraRect bar;
     bar.width = clampf(std::floor(screen_width * BAR_SHARE), BAR_WIDTH_MIN, BAR_WIDTH_MAX);
@@ -511,7 +551,7 @@ static bool toolbar(PadEditor* editor, const TouchUi* ui, const PadFrame* frame,
     float x = bar.x + BAR_PADDING;
     float inner = bar.width - 2.0f * BAR_PADDING;
     float y = bar.y + BAR_PADDING;
-    const char* name = any_picked ? editor->text.groups[static_cast<int32_t>(editor->selected)] : "";
+    const char* name = any_picked ? editor->text.groups[static_cast<int32_t>(editor->selected)] : block ? editor->text.block : "";
     if (picked != nullptr)
     {
         size_t index = static_cast<size_t>(editor->picked);
@@ -588,7 +628,7 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
         y -= 2.0f;
         width += 4.0f;
         height += 4.0f;
-        if (group == editor->selected && picked_extra(editor) == nullptr)
+        if (group == editor->selected && picked_extra(editor) == nullptr && !on_block(editor))
         {
             picked_outline(ui, x, y, width, height);
         }
@@ -602,8 +642,15 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
     if (editor->block != nullptr)
     {
         const PadExtraRect* rect = &editor->block->rect;
-        touch_ui_outline(ui, rect->x - 2.0f, rect->y - 2.0f, rect->width + 4.0f, rect->height + 4.0f, 1.0f,
-                         retro_ui_color_with_alpha(ui->palette.text_highlight, 0.5f));
+        if (on_block(editor))
+        {
+            picked_outline(ui, rect->x - 2.0f, rect->y - 2.0f, rect->width + 4.0f, rect->height + 4.0f);
+        }
+        else
+        {
+            touch_ui_outline(ui, rect->x - 2.0f, rect->y - 2.0f, rect->width + 4.0f, rect->height + 4.0f, 1.0f,
+                             retro_ui_color_with_alpha(ui->palette.text_highlight, 0.5f));
+        }
     }
 
     // The toolbar's buttons take the taps before what is under it.
@@ -634,6 +681,7 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
             // Dragging: the finger's movement this frame, in dp.
             editor->selected = group;
             editor->picked = -1;
+            editor->block_picked = false;
             ImVec2 delta = ImGui::GetIO().MouseDelta;
             group_edit->dx += delta.x / pixels_per_dp;
             group_edit->dy += delta.y / pixels_per_dp;

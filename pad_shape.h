@@ -6,7 +6,14 @@
 
 #include <cstdint>
 
-#include "pad_layout.h"   // PadLook, PadSide
+#include "pad_layout.h"   // PadSide
+
+// How a thing's corners are: its own ROUNDING, SMOOTH everything's.
+struct PadCorners
+{
+    float rounding = 0.0f;   // 0 square, 1 as round as they go: half its shorter side (a circle, a pill)
+    bool  smooth = false;    // soft edges, not steps of a retro pixel
+};
 
 struct PadShape
 {
@@ -20,9 +27,8 @@ struct PadShape
     PadSide open = PadSide::none;   // this side has no outline, and its two corners are square
 };
 
-// The box with the look's corners: its radius goes up to half its shorter side
-// (a circle, or a pill). nullptr: square.
-PadShape pad_shape(float x, float y, float width, float height, float pixel, const PadLook* look, PadSide open);
+// The box with those corners.
+PadShape pad_shape(float x, float y, float width, float height, float pixel, PadCorners corners, PadSide open);
 
 void pad_shape_fill(const PadShape* shape, uint32_t argb);
 // Inside its edges, a pixel thick; no pixel is drawn twice (it may be see-through).

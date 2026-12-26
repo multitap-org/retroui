@@ -112,6 +112,7 @@ void hud_squares_load(HudSquaresPlace* place, const SettingsFile* file)
     {
         place->moved[side] = read_share(file, KEYS[side][0], &place->x[side]) && read_share(file, KEYS[side][1], &place->y[side]);
     }
+    read_share(file, "rounding", &place->rounding);
 }
 
 void hud_squares_save(const HudSquaresPlace* place, SettingsFile* file)
@@ -128,4 +129,7 @@ void hud_squares_save(const HudSquaresPlace* place, SettingsFile* file)
         settings_file_set(file, SECTION, KEYS[side][0], x);
         settings_file_set(file, SECTION, KEYS[side][1], y);
     }
+    char rounding[16];
+    std::snprintf(rounding, sizeof(rounding), "%.2f", static_cast<double>(place->rounding));
+    settings_file_set(file, SECTION, "rounding", rounding);
 }

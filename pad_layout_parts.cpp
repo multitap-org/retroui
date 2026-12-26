@@ -255,8 +255,13 @@ void pad_part_draw_open(const TouchUi* ui, const PadPart* part, float x, float y
     // An open side (a d-pad arm's, toward the middle): neither face nor
     // outline on its last line, which is the middle's outline.
     float line = window_pixels(ui, 1.0f);
+    PadCorners corners;
+    if (look != nullptr && look->rounding != nullptr)
+    {
+        corners = PadCorners{look->rounding[static_cast<int32_t>(part->group)], look->smooth};
+    }
     PadShape shape = pad_shape(window_pixels(ui, x), window_pixels(ui, y), window_pixels(ui, width), window_pixels(ui, height), line,
-                               look, open);
+                               corners, open);
     PadShape inside = shape;
     inside.x += open == PadSide::left ? line : 0.0f;
     inside.y += open == PadSide::top ? line : 0.0f;
@@ -282,7 +287,7 @@ void pad_part_draw_open(const TouchUi* ui, const PadPart* part, float x, float y
         float travel_y = (block_height - nub_height) * 0.5f;
         float nub_x = window_pixels(ui, x) + std::floor(travel_x + stick_x * travel_x);
         float nub_y = window_pixels(ui, y) + std::floor(travel_y + stick_y * travel_y);
-        PadShape nub_shape = pad_shape(nub_x, nub_y, nub_width, nub_height, line, look, PadSide::none);
+        PadShape nub_shape = pad_shape(nub_x, nub_y, nub_width, nub_height, line, corners, PadSide::none);
         pad_shape_fill(&nub_shape, retro_ui_color_with_alpha(nub, nub_alpha));
     }
     if (part->label[0] != '\0')

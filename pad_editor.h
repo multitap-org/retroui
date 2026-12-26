@@ -3,8 +3,8 @@
 // EDIT LAYOUT: drag any group of the pad (d-pad, buttons, a stick...) to move
 // it, - / + resizes the picked group, OPACITY - / + the whole layout (for
 // overlays; with a frontend's PadLook, LOOK instead, which has the toolbar for
-// itself while it is on: FILL, BORDER, LABELS, BACKGROUND, ROUNDING and SMOOTH,
-// for every layout), DELETE takes the picked group away
+// itself while it is on: FILL, BORDER, LABELS, BACKGROUND and SMOOTH, for
+// every layout), ROUNDING the picked thing's corners (the same in every layout), DELETE takes the picked group away
 // (Andrés, 2026-12-26), SNAP keeps the groups' moves on an 8 dp grid and lines up a loose button, or
 // the frontend's block, with what it is let go near (pad_align.h), RESET puts everything
 // back, DONE leaves (the app saves). Two fingers anywhere pinch the picked
@@ -48,6 +48,7 @@ struct PadEditorText
     const char* add_area   = "+ MOUSE";
     const char* change     = "EDIT";
     const char* remove     = "DELETE";
+    const char* block      = "SHORTCUTS";   // the frontend's block (PadEditorBlock)
     const char* groups[PAD_GROUP_COUNT] = {"L SHOULDERS", "R SHOULDERS", "D-PAD",      "BUTTONS",
                                            "SELECT / START", "LEFT STICK", "RIGHT STICK"};
 };
@@ -60,6 +61,7 @@ struct PadEditorBlock
     float        dx = 0.0f;       // dragged this much this frame, window pixels
     float        dy = 0.0f;
     bool         reset = false;   // RESET: back to its own place
+    float*       rounding = nullptr;   // its corners, 0..1; nullptr: it has none
 };
 
 enum class PadEditorRequest
@@ -86,6 +88,7 @@ struct PadEditor
     // says so (the frontend keeps it and clears the flag). nullptr: OPACITY.
     PadLook* look         = nullptr;
     bool     look_changed = false;
+    float*   rounding     = nullptr;   // the groups' corners (PadLayouts::rounding), changed here; nullptr: none
     PadEditorText text;
     // The frontend's loose buttons; nullptr: it has none to edit.
     PadExtras*                        extras = nullptr;
@@ -94,6 +97,7 @@ struct PadEditor
     int32_t                           picked = -1;   // the extra picked; -1: a group of the pad is
     PadEditorRequest                  request = PadEditorRequest::none;   // this frame's
     PadEditorBlock*                   block = nullptr;   // nullptr: none
+    bool                              block_picked = false;   // it is picked (and no extra)
 };
 
 // Draws the layout being edited instead of playing it. True when DONE was tapped.

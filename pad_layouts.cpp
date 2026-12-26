@@ -1,8 +1,11 @@
 #include "pad_layouts.h"
 
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 
 #include "pixel_font_imgui.h"
+#include "settings_file.h"
 
 // Short names for the tables.
 constexpr PadPartKind BUTTON = PadPartKind::button;
@@ -252,11 +255,19 @@ PadLayout* pad_layouts_get(PadLayouts* layouts, PadLayoutId id)
     return &layouts->layouts[static_cast<int32_t>(id)];
 }
 
+static const char* const ROUNDING_SECTION = "rounding";
+
 void pad_layouts_load_file(PadLayouts* layouts, const SettingsFile* file)
 {
     for (int32_t i = 0; i < PAD_LAYOUT_COUNT; i++)
     {
         pad_layout_load(&layouts->layouts[i], file);
+    }
+    for (int32_t g = 0; g < PAD_GROUP_COUNT; g++)
+    {
+        const char* text = settings_file_get(file, ROUNDING_SECTION, pad_group_key(static_cast<PadGroup>(g)));
+        float rounding = text != nullptr ? std::strtof(text, nullptr) : 0.0f;
+        layouts->rounding[g] = rounding > 0.0f ? std::fmin(rounding, 1.0f) : 0.0f;
     }
 }
 
@@ -265,6 +276,12 @@ void pad_layouts_save_file(const PadLayouts* layouts, SettingsFile* file)
     for (int32_t i = 0; i < PAD_LAYOUT_COUNT; i++)
     {
         pad_layout_save(&layouts->layouts[i], file);
+    }
+    for (int32_t g = 0; g < PAD_GROUP_COUNT; g++)
+    {
+        char text[16];
+        std::snprintf(text, sizeof(text), "%.2f", static_cast<double>(layouts->rounding[g]));
+        settings_file_set(file, ROUNDING_SECTION, pad_group_key(static_cast<PadGroup>(g)), text);
     }
 }
 

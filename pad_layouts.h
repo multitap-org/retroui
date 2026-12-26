@@ -29,6 +29,8 @@ constexpr int32_t PAD_LAYOUT_COUNT = static_cast<int32_t>(PadLayoutId::count);
 struct PadLayouts
 {
     PadLayout layouts[PAD_LAYOUT_COUNT];
+    // Each group's corners, 0..1, the same in every layout (EDIT LAYOUT's ROUNDING; Andrés, 2026-12-26).
+    float     rounding[PAD_GROUP_COUNT] = {};
 };
 
 // The defaults; then pad_layout_load() each one.
@@ -37,7 +39,7 @@ void pad_layouts_init(PadLayouts* layouts);
 PadLayout* pad_layouts_get(PadLayouts* layouts, PadLayoutId id);
 
 // Every layout's user changes from / to the frontend's layouts file (each in
-// its own section; the file's name and saving it stay the frontend's).
+// its own section, the corners in [rounding]; the file's name and saving it stay the frontend's).
 void pad_layouts_load_file(PadLayouts* layouts, const SettingsFile* file);
 void pad_layouts_save_file(const PadLayouts* layouts, SettingsFile* file);
 
