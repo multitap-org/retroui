@@ -389,27 +389,14 @@ bool stats_hud_square(const TouchUi* ui, const char* id, const StatsHudRect* rec
 
 bool stats_hud_pad_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, bool lit)
 {
-    // A gamepad, a letter per retro pixel.
-    constexpr int32_t WIDTH = 13;
-    constexpr int32_t HEIGHT = 8;
-    static const char* const ROWS[HEIGHT] = {
-        "..##.....##..",
-        ".###########.",
-        "###.#####.###",
-        "##...###.#.##",
-        "###.#####.###",
-        "#############",
-        "####.....####",
-        ".##.......##.",
-    };
     bool tapped = square(ui, id, rect, lit);
-    float left = std::floor(rect->x + (rect->width - static_cast<float>(WIDTH)) * 0.5f);
-    float top = std::floor(rect->y + (rect->height - static_cast<float>(HEIGHT)) * 0.5f);
-    for (int32_t y = 0; y < HEIGHT; y++)
+    float left = std::floor(rect->x + (rect->width - static_cast<float>(STATS_HUD_PAD_ICON_WIDTH)) * 0.5f);
+    float top = std::floor(rect->y + (rect->height - static_cast<float>(STATS_HUD_PAD_ICON_HEIGHT)) * 0.5f);
+    for (uint32_t y = 0; y < STATS_HUD_PAD_ICON_HEIGHT; y++)
     {
-        for (int32_t x = 0; x < WIDTH; x++)
+        for (uint32_t x = 0; x < STATS_HUD_PAD_ICON_WIDTH; x++)
         {
-            if (ROWS[y][x] == '#')
+            if (STATS_HUD_PAD_ICON[y][x] == '#')
             {
                 touch_ui_rect(ui, left + static_cast<float>(x), top + static_cast<float>(y), 1.0f, 1.0f, SQUARE_TEXT);
             }

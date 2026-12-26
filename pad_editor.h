@@ -41,6 +41,16 @@ struct PadEditorText
                                            "SELECT / START", "LEFT STICK", "RIGHT STICK"};
 };
 
+// Something of the frontend's that moves too (piccolo's squares): drawn by it,
+// outlined and dragged here.
+struct PadEditorBlock
+{
+    PadExtraRect rect;            // retro pixels
+    float        dx = 0.0f;       // dragged this much this frame, window pixels
+    float        dy = 0.0f;
+    bool         reset = false;   // RESET: back to its own place
+};
+
 enum class PadEditorRequest
 {
     none,
@@ -69,6 +79,7 @@ struct PadEditor
     const PadGlyphs*                  glyphs = nullptr;
     int32_t                           picked = -1;   // the extra picked; -1: a group of the pad is
     PadEditorRequest                  request = PadEditorRequest::none;   // this frame's
+    PadEditorBlock*                   block = nullptr;   // nullptr: none
 };
 
 // Draws the layout being edited instead of playing it. True when DONE was tapped.

@@ -95,6 +95,23 @@ static void draw_extras(const PadEditor* editor, const TouchUi* ui)
     }
 }
 
+static void drag_block(PadEditor* editor, const TouchUi* ui, bool pinching)
+{
+    if (editor->block == nullptr)
+    {
+        return;
+    }
+    const PadExtraRect* rect = &editor->block->rect;
+    bool held = false;
+    touch_ui_area(ui, "##edit_block", rect->x, rect->y, rect->width, rect->height, &held, TouchNav::taps_only);
+    if (held && !pinching)
+    {
+        ImVec2 delta = ImGui::GetIO().MouseDelta;
+        editor->block->dx = delta.x;
+        editor->block->dy = delta.y;
+    }
+}
+
 // Dragging the loose buttons (over the pad's groups: the last added is on top).
 static void drag_extras(PadEditor* editor, const TouchUi* ui, bool pinching)
 {
@@ -262,6 +279,12 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
     }
 
     draw_extras(editor, ui);
+    if (editor->block != nullptr)
+    {
+        const PadExtraRect* rect = &editor->block->rect;
+        touch_ui_outline(ui, rect->x - 2.0f, rect->y - 2.0f, rect->width + 4.0f, rect->height + 4.0f, 1.0f,
+                         retro_ui_color_with_alpha(ui->palette.text_highlight, 0.5f));
+    }
 
     // The toolbar, away from the picked group: at the bottom when the group
     // is in the top half, else at the top.
@@ -376,6 +399,10 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
     if (touch_ui_button(ui, "##reset", x + third + BAR_GAP, y, third, BAR_ROW, editor->text.reset, TouchButton::normal, TouchText::normal))
     {
         pad_layout_reset(layout);
+        if (editor->block != nullptr)
+        {
+            editor->block->reset = true;
+        }
     }
     if (touch_ui_button(ui, "##done", x + 2.0f * (third + BAR_GAP), y, third, BAR_ROW, editor->text.done, TouchButton::primary,
                         TouchText::normal))
@@ -387,6 +414,7 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
     // the toolbar itself (so they don't reach a group under it), then the groups.
     bool held = false;
     touch_ui_area(ui, "##edit_bar", bar_x, bar_y, bar_width, bar_height, &held, TouchNav::taps_only);
+    drag_block(editor, ui, pinching);
     drag_extras(editor, ui, pinching);
     float pixels_per_dp = static_cast<float>(ui->scale) * frame->dp_scale;
     for (int32_t g = 0; g < PAD_GROUP_COUNT; g++)

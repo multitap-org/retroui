@@ -150,6 +150,20 @@ constexpr uint32_t STATS_HUD_BUTTON_LINES = 3;
 constexpr float    STATS_HUD_BUTTON_WIDTHS[STATS_HUD_BUTTON_LINES] = {9.0f, 5.0f, 7.0f};
 constexpr float    STATS_HUD_BUTTON_LINE_STEP = 3.0f;   // from a line's top to the next one's: one pixel each, two between them
 
+// The touch controls' square: a gamepad, a character per retro pixel.
+constexpr uint32_t STATS_HUD_PAD_ICON_WIDTH = 13;
+constexpr uint32_t STATS_HUD_PAD_ICON_HEIGHT = 8;
+constexpr const char* STATS_HUD_PAD_ICON[STATS_HUD_PAD_ICON_HEIGHT] = {
+    "..##.....##..",
+    ".###########.",
+    "###.#####.###",
+    "##...###.#.##",
+    "###.#####.###",
+    "#############",
+    "####.....####",
+    ".##.......##.",
+};
+
 constexpr uint32_t STATS_HUD_PORTS = 4;
 
 constexpr uint32_t STATS_HUD_MORE = 6;
