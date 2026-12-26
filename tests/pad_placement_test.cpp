@@ -3,6 +3,7 @@
 
 #include <cstdio>
 
+#include "hud_squares.h"
 #include "pad_layouts.h"
 
 static int g_failures = 0;
@@ -16,10 +17,56 @@ static void check(bool ok, const char* what)
     }
 }
 
+static bool near(float a, float b)
+{
+    return a - b < 0.51f && b - a < 0.51f;
+}
+
+// The row of squares: its own place, and where EDIT LAYOUT leaves it.
+static void test_squares(PadLayouts* layouts)
+{
+    HudSquaresPlace place;
+    HudSquaresRoom room;
+    room.row_width = 100.0f;   // four squares
+
+    room.width = 450.0f;
+    room.height = 210.0f;
+    PadPlacement side = pad_layouts_place(layouts, room.width, room.height, 4.0f / 3.0f, hud_squares_gap(&place));
+    room.frame = &side.frame;
+    room.layout = pad_layouts_get(layouts, side.id);
+    StatsHudRect row = hud_squares_rect(&place, &room);
+    check(near(row.x, 346.0f) && near(row.y, 184.0f), "squares: sideways, the bottom right");
+
+    hud_squares_move(&place, &row, -146.0f, -84.0f, room.width, room.height);
+    row = hud_squares_rect(&place, &room);
+    check(place.moved[1] && !place.moved[0] && near(row.x, 200.0f) && near(row.y, 100.0f), "squares: moved, only sideways");
+    SettingsFile file;
+    hud_squares_save(&place, &file);
+    HudSquaresPlace loaded;
+    hud_squares_load(&loaded, &file);
+    row = hud_squares_rect(&loaded, &room);
+    check(loaded.moved[1] && !loaded.moved[0] && near(row.x, 200.0f) && near(row.y, 100.0f), "squares: kept in the layouts' file");
+    hud_squares_reset(&place, room.width, room.height);
+    check(!place.moved[1], "squares: RESET");
+
+    room.width = 210.0f;
+    room.height = 450.0f;
+    PadPlacement upright = pad_layouts_place(layouts, room.width, room.height, 4.0f / 3.0f, hud_squares_gap(&place));
+    room.frame = &upright.frame;
+    room.layout = pad_layouts_get(layouts, upright.id);
+    room.pad_below = upright.below;
+    room.picture_height = upright.picture_height;
+    row = hud_squares_rect(&place, &room);
+    check(upright.below && near(row.x, 106.0f) && near(row.y, upright.picture_height + STATS_HUD_SQUARE_MARGIN),
+          "squares: upright, a row of their own under the picture");
+    check(upright.frame.y >= row.y + row.height, "squares: the pad starts under them");
+}
+
 int main()
 {
     PadLayouts* layouts = new PadLayouts{};
     pad_layouts_init(layouts);
+    test_squares(layouts);
 
     // A phone on its side (422 x 195 retro pixels): over the picture, at the bottom.
     PadPlacement side = pad_layouts_place(layouts, 422.0f, 195.0f, 4.0f / 3.0f, 4.0f);

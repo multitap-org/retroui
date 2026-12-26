@@ -374,7 +374,8 @@ static bool square(const TouchUi* ui, const char* id, const StatsHudRect* rect, 
 {
     touch_ui_rect(ui, rect->x, rect->y, rect->width, rect->height, lit ? SQUARE_LIT_FACE : SQUARE_FACE);
     touch_ui_outline(ui, rect->x, rect->y, rect->width, rect->height, 1.0f, lit ? ui->palette.highlight : SQUARE_EDGE);
-    return touch_ui_button(ui, id, rect->x, rect->y, rect->width, rect->height, "", TouchButton::plain, TouchText::normal);
+    return id != nullptr &&
+           touch_ui_button(ui, id, rect->x, rect->y, rect->width, rect->height, "", TouchButton::plain, TouchText::normal);
 }
 
 bool stats_hud_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, const StatsHudLevel* level, bool lit)

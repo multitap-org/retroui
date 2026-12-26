@@ -213,7 +213,7 @@ StatsHudRect stats_hud_squares_rect(const TouchUi* ui, uint32_t count, float y);
 // The row's square `index`, from the left.
 StatsHudRect stats_hud_square_of(const StatsHudRect* row, uint32_t index);
 
-// Each draws its square at `rect`; true when tapped. The HUD's: the level's
+// Each draws its square at `rect`; true when tapped (`id` nullptr: only drawn). The HUD's: the level's
 // bars, lit while the card shows.
 bool stats_hud_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, const StatsHudLevel* level, bool lit);
 // The touch controls' (a gamepad), lit while they show.
