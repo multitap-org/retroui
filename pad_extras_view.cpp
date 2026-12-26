@@ -7,7 +7,7 @@
 #include "ui_icons_imgui.h"
 
 constexpr float GLYPH_SIDE = 16.0f;      // a menu's, in retro pixels
-constexpr float GLYPH_SHARE = 0.65f;     // of a button's side, at most
+constexpr float GLYPH_SHARE = 0.73f;     // of a button's side, at most (16 of 22: as the squares')
 constexpr float EMPTY_FILL = 0.35f;
 constexpr float MENU_FILL = 0.85f;   // an open menu is read over the game whatever the pad's opacity
 
@@ -92,7 +92,7 @@ static void draw_linear(const TouchUi* ui, const PadExtra* extra, const PadExtra
         PadExtraRect rect = pad_extra_entry_rect(extra, e, width, height);
         const PadExtraFace* face = &faces->entries[e];
         const PadGlyph* glyph = pad_glyphs_find(glyphs, face->glyph.c_str());
-        bool lit = static_cast<int32_t>(e) == picked;
+        bool lit = static_cast<int32_t>(e) == picked || face->on;
         uint32_t color = lit ? palette->text_highlight : palette->text;
         touch_ui_face(ui, rect.x, rect.y, rect.width, rect.height,
                       lit ? palette->highlight : retro_ui_color_with_alpha(palette->panel_face, MENU_FILL));
@@ -114,7 +114,7 @@ static void draw_radial(const TouchUi* ui, const PadExtra* extra, const PadExtra
     size_t count = extra->entries.size() < faces->entries.size() ? extra->entries.size() : faces->entries.size();
     for (size_t s = 0; s < PAD_EXTRA_RING_MAX; s++)
     {
-        bool lit = static_cast<int32_t>(s) == picked;
+        bool lit = static_cast<int32_t>(s) == picked || (s < count && faces->entries[s].on);
         uint32_t face = lit ? palette->highlight : retro_ui_color_with_alpha(palette->panel_face, s < count ? MENU_FILL : EMPTY_FILL);
         for (float y = -hexagon.outer; y < hexagon.outer; y += 1.0f)
         {

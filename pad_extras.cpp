@@ -5,9 +5,9 @@
 #include <cstdlib>
 #include <cstring>
 
+#include "pad_align.h"
 #include "settings_file.h"
 
-constexpr float BUTTON_SIDE = 26.0f;
 constexpr float AREA_WIDTH = 90.0f;
 constexpr float AREA_HEIGHT = 60.0f;
 constexpr float ENTRY_SIDE = 24.0f;
@@ -167,11 +167,70 @@ PadExtraRect pad_extra_rect(const PadExtra* extra, float width, float height)
     int32_t side = width > height ? 1 : 0;
     bool area = extra->shape == PadExtraShape::mouse_area;
     PadExtraRect rect;
-    rect.width = std::floor(std::fmin((area ? AREA_WIDTH : BUTTON_SIDE) * extra->size, width));
-    rect.height = std::floor(std::fmin((area ? AREA_HEIGHT : BUTTON_SIDE) * extra->size, height));
+    rect.width = std::floor(std::fmin((area ? AREA_WIDTH : PAD_EXTRA_SIDE) * extra->size, width));
+    rect.height = std::floor(std::fmin((area ? AREA_HEIGHT : PAD_EXTRA_SIDE) * extra->size, height));
     rect.x = std::floor(clamped(extra->x[side] * width - rect.width * 0.5f, 0.0f, width - rect.width));
     rect.y = std::floor(clamped(extra->y[side] * height - rect.height * 0.5f, 0.0f, height - rect.height));
     return rect;
+}
+
+static bool on_another(const PadExtras* extras, size_t index, float width, float height)
+{
+    PadExtraRect rect = pad_extra_rect(&extras->extras[index], width, height);
+    for (size_t i = 0; i < extras->extras.size(); i++)
+    {
+        PadExtraRect other = pad_extra_rect(&extras->extras[i], width, height);
+        if (i != index && pad_rects_overlap(&rect, &other))
+        {
+            return true;
+        }
+    }
+    return false;
+}
+
+void pad_extras_find_place(PadExtras* extras, size_t index, float width, float height)
+{
+    constexpr int32_t ROWS = 4;
+    constexpr int32_t COLUMNS = 9;
+    constexpr float SIDEWAYS_Y = 0.72f;
+    PadExtra* extra = &extras->extras[index];
+    int32_t side = width > height ? 1 : 0;
+    PadExtraRect rect = pad_extra_rect(extra, width, height);
+    float middle_y = side == 1 ? SIDEWAYS_Y : 0.5f;
+    for (int32_t i = 0; i < ROWS * COLUMNS; i++)
+    {
+        // The middle, one to its right, one to its left, two...; then the row over it.
+        int32_t column = i % COLUMNS;
+        float steps = static_cast<float>((column + 1) / 2) * (column % 2 != 0 ? 1.0f : -1.0f);
+        extra->x[side] = clamped(0.5f + steps * (rect.width + PAD_ALIGN_GAP) / width, 0.0f, 1.0f);
+        extra->y[side] = clamped(middle_y - static_cast<float>(i / COLUMNS) * (rect.height + PAD_ALIGN_GAP) / height, 0.0f, 1.0f);
+        if (!on_another(extras, index, width, height))
+        {
+            return;
+        }
+    }
+    extra->x[side] = 0.5f;   // (no room at all)
+    extra->y[side] = middle_y;
+}
+
+void pad_extras_unstack(PadExtras* extras, float width, float height)
+{
+    constexpr float SAME = 0.0005f;
+    int32_t side = width > height ? 1 : 0;
+    for (size_t i = 1; i < extras->extras.size(); i++)
+    {
+        const PadExtra* extra = &extras->extras[i];
+        bool stacked = false;
+        for (size_t j = 0; j < i; j++)
+        {
+            const PadExtra* other = &extras->extras[j];
+            stacked = stacked || (std::fabs(extra->x[side] - other->x[side]) < SAME && std::fabs(extra->y[side] - other->y[side]) < SAME);
+        }
+        if (stacked)
+        {
+            pad_extras_find_place(extras, i, width, height);
+        }
+    }
 }
 
 PadExtraHexagon pad_extra_hexagon(const PadExtra* extra, float width, float height)

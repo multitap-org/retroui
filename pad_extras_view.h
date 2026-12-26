@@ -14,6 +14,7 @@ struct PadExtraFace
 {
     std::string label;
     std::string glyph;
+    bool        on = false;   // a menu's entry that goes on until it's picked again (FAST FORWARD): lit
 };
 
 struct PadExtraFaces

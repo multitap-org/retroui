@@ -4,7 +4,7 @@
 
 #include "pad_extras.h"
 
-
+#include "pad_align.h"
 #include "pad_glyphs.h"
 #include "settings_file.h"
 #include "test_check.h"
@@ -97,6 +97,35 @@ static void test_hexagon()
         }
     }
     check(apart, "the sectors don't overlap");
+}
+
+// Buttons added in the middle: each its own place, both ways up.
+static void test_find_place()
+{
+    PadExtras extras;
+    for (size_t i = 0; i < 12; i++)
+    {
+        extras.extras.emplace_back();
+    }
+    const float screens[][2] = {{195.0f, 420.0f}, {420.0f, 195.0f}};
+    for (size_t s = 0; s < 2; s++)
+    {
+        float width = screens[s][0];
+        float height = screens[s][1];
+        extras.extras[0].x[s] = 0.1f;   // moved by the user
+        pad_extras_unstack(&extras, width, height);
+        bool apart = true;
+        for (size_t i = 0; i < extras.extras.size(); i++)
+        {
+            PadExtraRect rect = pad_extra_rect(&extras.extras[i], width, height);
+            for (size_t j = 0; j < i; j++)
+            {
+                PadExtraRect other = pad_extra_rect(&extras.extras[j], width, height);
+                apart = apart && !pad_rects_overlap(&rect, &other);
+            }
+        }
+        check(apart && extras.extras[0].x[s] < 0.11f, "stacked buttons come apart, a moved one stays");
+    }
 }
 
 static void test_places()
@@ -209,6 +238,7 @@ int main()
 {
     test_file();
     test_places();
+    test_find_place();
     test_hexagon();
     test_play();
     PadGlyphs glyphs;

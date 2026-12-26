@@ -4,8 +4,12 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include "pad_align.h"
+
 constexpr float PROBE_STEP = STATS_HUD_SQUARE * 0.25f;   // between the points looked at for a pad button under the row
 constexpr float PAD_GAP = 4.0f;                          // between the picture and the pad when the row is elsewhere
+
+static_assert(PAD_EXTRA_SIDE == STATS_HUD_SQUARE && PAD_ALIGN_GAP == STATS_HUD_SQUARE_GAP, "the loose buttons are as the squares");
 
 static size_t side_of(float width, float height)
 {

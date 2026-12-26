@@ -65,6 +65,8 @@ constexpr size_t PAD_EXTRA_LIST_MAX = 12;
 constexpr float  PAD_EXTRA_SIZE_MIN = 0.5f;
 constexpr float  PAD_EXTRA_SIZE_MAX = 3.0f;
 
+constexpr float  PAD_EXTRA_SIDE = 22.0f;   // a button's at 100%: the squares' over the game (Andrés, 2026-12-26)
+
 struct PadExtras
 {
     std::vector<PadExtra> extras;
@@ -87,6 +89,13 @@ struct PadExtraRect
 
 // Where one is on a `width` x `height` screen, kept inside it.
 PadExtraRect pad_extra_rect(const PadExtra* extra, float width, float height);
+// A place for `index` on a `width` x `height` screen where it is on none of the
+// others: from the middle to the sides (sideways a little lower: EDIT LAYOUT's
+// toolbar has the middle). The screen's other way up keeps its own.
+void pad_extras_find_place(PadExtras* extras, size_t index, float width, float height);
+// Those exactly on an earlier one there get a place of their own (Andrés,
+// 2026-12-26: buttons added upright were one on another sideways).
+void pad_extras_unstack(PadExtras* extras, float width, float height);
 // A radial menu open: a hexagon flat at the top and bottom, its middle (x, y),
 // from `inner` to `outer` (to its sides, not its corners). The first entry has
 // the top sector, then clockwise; a sector with no entry is there too.

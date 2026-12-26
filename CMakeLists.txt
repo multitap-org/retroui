@@ -151,6 +151,12 @@ if(MULTITAP_BUILD_TESTS)
     set_tests_properties(retroui_ui_icons PROPERTIES PASS_REGULAR_EXPRESSION "ui icons: all checks passed")
 
     # The loose buttons and menus: the file, the places, a menu opened and picked, the mouse area.
+    add_executable(retroui_pad_align_test tests/pad_align_test.cpp)
+    target_link_libraries(retroui_pad_align_test PRIVATE host_test retroui_core)
+    multitap_set_project_flags(retroui_pad_align_test)
+    add_test(NAME retroui_pad_align COMMAND retroui_pad_align_test)
+    set_tests_properties(retroui_pad_align PROPERTIES PASS_REGULAR_EXPRESSION "pad align: all checks passed")
+
     add_executable(retroui_pad_extras_test tests/pad_extras_test.cpp)
     target_link_libraries(retroui_pad_extras_test PRIVATE host_test retroui_core)
     multitap_set_project_flags(retroui_pad_extras_test)
