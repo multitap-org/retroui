@@ -271,6 +271,18 @@ void pad_layouts_load_file(PadLayouts* layouts, const SettingsFile* file)
     }
 }
 
+void pad_layouts_reset(PadLayouts* layouts)
+{
+    for (int32_t i = 0; i < PAD_LAYOUT_COUNT; i++)
+    {
+        pad_layout_reset(&layouts->layouts[i]);
+    }
+    for (int32_t g = 0; g < PAD_GROUP_COUNT; g++)
+    {
+        layouts->rounding[g] = 0.0f;
+    }
+}
+
 void pad_layouts_save_file(const PadLayouts* layouts, SettingsFile* file)
 {
     for (int32_t i = 0; i < PAD_LAYOUT_COUNT; i++)
