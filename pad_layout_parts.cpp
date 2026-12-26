@@ -97,6 +97,16 @@ static void kind_colors(const RetroUiPalette* palette, const PadPart* part, uint
     }
 }
 
+PadLook pad_buttons_look(const PadButtonsLook* buttons, bool smooth)
+{
+    PadLook look;
+    look.fill = buttons->fill;
+    look.border = buttons->border;
+    look.labels = buttons->labels;
+    look.smooth = smooth;
+    return look;
+}
+
 // --- A part's place on whole window pixels ----------------------------------
 
 // Retro pixels to whole window pixels and back: everything a part draws

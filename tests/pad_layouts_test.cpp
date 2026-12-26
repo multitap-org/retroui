@@ -97,6 +97,12 @@ int main()
     pad_layout_load(edited, &file);
     check(!pad_layout_has_group(edited, PadGroup::left_stick) && pad_layout_has_group(edited, PadGroup::right_stick),
           "DELETE: the group is gone after a restart, the others stay");
+    check(pad_layout_offers_group(edited, PadGroup::left_stick), "ELEMENTS: a hidden group is still there to show");
+    PadStyle nes;
+    nes.sticks = false;
+    edited->style = &nes;
+    check(!pad_layout_offers_group(edited, PadGroup::right_stick), "ELEMENTS: not a stick on a pad without them");
+    edited->style = nullptr;
     check(pad_layout_has_group(pad_layouts_get(layouts, PadLayoutId::remote_below), PadGroup::left_stick),
           "DELETE: upright it is still there");
     pad_layout_reset(edited);

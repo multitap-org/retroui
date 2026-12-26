@@ -4,24 +4,30 @@
 #include <cstdio>
 #include <cstdlib>
 
-constexpr float PROBE_STEP = STATS_HUD_SQUARE * 0.25f;   // between the points looked at for a pad button under the row
-constexpr float PAD_GAP = 4.0f;                          // between the picture and the pad when the row is elsewhere
+constexpr float PROBE = 0.25f;     // of a square, between the points looked at for a pad button under the row
+constexpr float PAD_GAP = 4.0f;    // between the picture and the pad when the row is elsewhere
 
 static size_t side_of(float width, float height)
 {
     return width > height ? 1 : 0;
 }
 
-float hud_squares_gap(const HudSquaresPlace* place)
+static float square_side(const HudSquaresPlace* place)
 {
-    return place->moved[0] ? PAD_GAP : STATS_HUD_SQUARE + 2.0f * STATS_HUD_SQUARE_MARGIN;
+    return std::floor(STATS_HUD_SQUARE * place->size);
 }
 
-static bool on_pad_button(const HudSquaresRoom* room, float x, float y)
+float hud_squares_gap(const HudSquaresPlace* place)
 {
-    for (float at_y = y; at_y <= y + STATS_HUD_SQUARE; at_y += PROBE_STEP)
+    return place->moved[0] ? PAD_GAP : square_side(place) + 2.0f * STATS_HUD_SQUARE_MARGIN;
+}
+
+static bool on_pad_button(const HudSquaresRoom* room, const StatsHudRect* row)
+{
+    float step = row->height * PROBE;
+    for (float at_y = row->y; at_y <= row->y + row->height; at_y += step)
     {
-        for (float at_x = x; at_x <= x + room->row_width; at_x += PROBE_STEP)
+        for (float at_x = row->x; at_x <= row->x + row->width; at_x += step)
         {
             if (pad_layout_part_at(room->frame, room->layout, at_x, at_y) ||
                 (room->extras != nullptr && pad_extras_at(room->extras, at_x, at_y, room->width, room->height) >= 0))
@@ -37,8 +43,8 @@ StatsHudRect hud_squares_rect(const HudSquaresPlace* place, const HudSquaresRoom
 {
     size_t side = side_of(room->width, room->height);
     StatsHudRect row;
-    row.width = room->row_width;
-    row.height = STATS_HUD_SQUARE;
+    row.height = square_side(place);
+    row.width = static_cast<float>(room->count + 1) * (row.height + STATS_HUD_SQUARE_GAP) - STATS_HUD_SQUARE_GAP;
     if (place->moved[side])
     {
         // (To the nearest: a share read from the file is a little off, and would lose a pixel.)
@@ -58,12 +64,35 @@ StatsHudRect hud_squares_rect(const HudSquaresPlace* place, const HudSquaresRoom
     {
         row.y = room->height - row.height - STATS_HUD_SQUARE_MARGIN;
     }
-    while (row.x >= 0.0f && on_pad_button(room, row.x, row.y))
+    while (row.x >= 0.0f && on_pad_button(room, &row))
     {
-        row.x -= STATS_HUD_SQUARE + STATS_HUD_SQUARE_GAP;
+        row.x -= row.height + STATS_HUD_SQUARE_GAP;
     }
     row.x = row.x < 0.0f ? corner : row.x;   // the pad covers the whole row: the corner, where they are looked for
     return row;
+}
+
+bool hud_squares_left(const StatsHudRect* row, float width)
+{
+    return row->x + row->width * 0.5f < width * 0.5f;
+}
+
+StatsHudRect hud_squares_arrow(const StatsHudRect* row, float width)
+{
+    StatsHudRect arrow = *row;
+    arrow.width = row->height;
+    arrow.x += hud_squares_left(row, width) ? 0.0f : row->width - arrow.width;
+    return arrow;
+}
+
+StatsHudRect hud_squares_square(const StatsHudRect* row, float width, uint32_t index)
+{
+    return stats_hud_square_of(row, index + (hud_squares_left(row, width) ? 1u : 0u));
+}
+
+StatsHudRect hud_squares_shown(const HudSquaresPlace* place, const StatsHudRect* row, float width)
+{
+    return place->folded ? hud_squares_arrow(row, width) : *row;
 }
 
 static float share(float value, float room)
@@ -85,9 +114,10 @@ void hud_squares_move(HudSquaresPlace* place, const StatsHudRect* row, float dx,
     place->y[side] = share(y + dy, room_y);
 }
 
-void hud_squares_reset(HudSquaresPlace* place, float width, float height)
+void hud_squares_reset(HudSquaresPlace* place)
 {
-    place->moved[side_of(width, height)] = false;
+    place->moved[0] = false;
+    place->moved[1] = false;
 }
 
 static const char* const SECTION = "squares";
@@ -112,7 +142,6 @@ void hud_squares_load(HudSquaresPlace* place, const SettingsFile* file)
     {
         place->moved[side] = read_share(file, KEYS[side][0], &place->x[side]) && read_share(file, KEYS[side][1], &place->y[side]);
     }
-    read_share(file, "rounding", &place->rounding);
 }
 
 void hud_squares_save(const HudSquaresPlace* place, SettingsFile* file)
@@ -129,7 +158,4 @@ void hud_squares_save(const HudSquaresPlace* place, SettingsFile* file)
         settings_file_set(file, SECTION, KEYS[side][0], x);
         settings_file_set(file, SECTION, KEYS[side][1], y);
     }
-    char rounding[16];
-    std::snprintf(rounding, sizeof(rounding), "%.2f", static_cast<double>(place->rounding));
-    settings_file_set(file, SECTION, "rounding", rounding);
 }

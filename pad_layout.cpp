@@ -214,13 +214,10 @@ void pad_layout_part_rect(const PadLayout* layout, int32_t part, float* x, float
     *height = p->height * edit->scale;
 }
 
-bool pad_layout_shown_part(const PadLayout* layout, int32_t part, PadPart* shown)
+// pad_layout_shown_part, whether its group is hidden or not.
+static bool styled_part(const PadLayout* layout, int32_t part, PadPart* shown)
 {
     *shown = layout->parts[part];
-    if (layout->groups[static_cast<int32_t>(pad_layout_color_group(layout, shown))].hidden)
-    {
-        return false;
-    }
     if (shown->kind == PadPartKind::action || shown->kind == PadPartKind::menu)
     {
         const char* label = shown->kind == PadPartKind::action ? layout->action_label : layout->menu_label;
@@ -255,6 +252,24 @@ bool pad_layout_shown_part(const PadLayout* layout, int32_t part, PadPart* shown
         shown->label = label;
     }
     return true;
+}
+
+bool pad_layout_shown_part(const PadLayout* layout, int32_t part, PadPart* shown)
+{
+    return styled_part(layout, part, shown) && !layout->groups[static_cast<int32_t>(pad_layout_color_group(layout, shown))].hidden;
+}
+
+bool pad_layout_offers_group(const PadLayout* layout, PadGroup group)
+{
+    for (int32_t i = 0; i < layout->count; i++)
+    {
+        PadPart shown;
+        if (styled_part(layout, i, &shown) && pad_layout_color_group(layout, &shown) == group)
+        {
+            return true;
+        }
+    }
+    return false;
 }
 
 PadGroup pad_layout_color_group(const PadLayout* layout, const PadPart* part)

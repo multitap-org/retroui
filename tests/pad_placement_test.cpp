@@ -27,7 +27,7 @@ static void test_squares(PadLayouts* layouts)
 {
     HudSquaresPlace place;
     HudSquaresRoom room;
-    room.row_width = 100.0f;   // four squares
+    room.count = 4;   // and the arrow: 126 wide
 
     room.width = 450.0f;
     room.height = 210.0f;
@@ -35,9 +35,9 @@ static void test_squares(PadLayouts* layouts)
     room.frame = &side.frame;
     room.layout = pad_layouts_get(layouts, side.id);
     StatsHudRect row = hud_squares_rect(&place, &room);
-    check(near(row.x, 346.0f) && near(row.y, 184.0f), "squares: sideways, the bottom right");
+    check(near(row.x, 320.0f) && near(row.y, 184.0f), "squares: sideways, the bottom right");
 
-    hud_squares_move(&place, &row, -146.0f, -84.0f, room.width, room.height);
+    hud_squares_move(&place, &row, -120.0f, -84.0f, room.width, room.height);
     row = hud_squares_rect(&place, &room);
     check(place.moved[1] && !place.moved[0] && near(row.x, 200.0f) && near(row.y, 100.0f), "squares: moved, only sideways");
     SettingsFile file;
@@ -46,7 +46,7 @@ static void test_squares(PadLayouts* layouts)
     hud_squares_load(&loaded, &file);
     row = hud_squares_rect(&loaded, &room);
     check(loaded.moved[1] && !loaded.moved[0] && near(row.x, 200.0f) && near(row.y, 100.0f), "squares: kept in the layouts' file");
-    hud_squares_reset(&place, room.width, room.height);
+    hud_squares_reset(&place);
     check(!place.moved[1], "squares: RESET");
 
     room.width = 210.0f;
@@ -57,9 +57,26 @@ static void test_squares(PadLayouts* layouts)
     room.pad_below = upright.below;
     room.picture_height = upright.picture_height;
     row = hud_squares_rect(&place, &room);
-    check(upright.below && near(row.x, 106.0f) && near(row.y, upright.picture_height + STATS_HUD_SQUARE_MARGIN),
+    check(upright.below && near(row.x, 80.0f) && near(row.y, upright.picture_height + STATS_HUD_SQUARE_MARGIN),
           "squares: upright, a row of their own under the picture");
     check(upright.frame.y >= row.y + row.height, "squares: the pad starts under them");
+}
+
+// The arrow is at the end nearer the edge, and folded only it shows, where it was.
+static void test_fold()
+{
+    HudSquaresPlace place;
+    StatsHudRect right = {320.0f, 184.0f, 126.0f, 22.0f};
+    StatsHudRect left = {4.0f, 40.0f, 126.0f, 22.0f};
+    check(!hud_squares_left(&right, 450.0f) && hud_squares_left(&left, 450.0f), "fold: which edge is nearer");
+    check(near(hud_squares_square(&right, 450.0f, 0).x, 320.0f) && near(hud_squares_arrow(&right, 450.0f).x, 424.0f),
+          "fold: at the right, the arrow is last");
+    check(near(hud_squares_arrow(&left, 450.0f).x, 4.0f) && near(hud_squares_square(&left, 450.0f, 0).x, 30.0f),
+          "fold: at the left, first");
+    check(near(hud_squares_shown(&place, &right, 450.0f).width, 126.0f), "fold: open, the whole row");
+    place.folded = true;
+    StatsHudRect shown = hud_squares_shown(&place, &right, 450.0f);
+    check(near(shown.x, 424.0f) && near(shown.width, 22.0f), "fold: folded, only the arrow");
 }
 
 int main()
@@ -67,6 +84,7 @@ int main()
     PadLayouts* layouts = new PadLayouts{};
     pad_layouts_init(layouts);
     test_squares(layouts);
+    test_fold();
 
     // A phone on its side (422 x 195 retro pixels): over the picture, at the bottom.
     PadPlacement side = pad_layouts_place(layouts, 422.0f, 195.0f, 4.0f / 3.0f, 4.0f);
