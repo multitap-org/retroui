@@ -35,6 +35,7 @@ constexpr float BOTTOM_SHEET_CARD_PADDING = 5.0f;   // a card's contents from it
 struct BottomSheet
 {
     float    rise = 0.0f;      // how far it has slid up (0..1; animated)
+    float    top = 0.0f;       // its top edge as last placed (window pixels): what stays over the game goes above
     uint64_t last_ms = 0;
 };
 

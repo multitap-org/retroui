@@ -45,6 +45,7 @@ void bottom_sheet_place(BottomSheet* sheet, float needed, float bottom_room, int
     place->width = io.DisplaySize.x;
     place->height = height;
     place->top = std::floor(screen_height - height * sheet->rise);
+    sheet->top = place->top;
     place->margin = BOTTOM_SHEET_MARGIN * block;
     place->gap = BOTTOM_SHEET_GAP * block;
     place->inner_width = place->width - 2.0f * place->margin;
