@@ -162,6 +162,47 @@ void pad_extras_save(const PadExtras* extras, SettingsFile* file, const char* se
     }
 }
 
+static bool same_action(const PadExtraAction* a, const PadExtraAction* b)
+{
+    return a->kind == b->kind && a->id == b->id && a->label == b->label && a->glyph == b->glyph;
+}
+
+bool pad_extra_same(const PadExtra* a, const PadExtra* b)
+{
+    if (a->shape != b->shape || a->entries.size() != b->entries.size() || !same_action(&a->action, &b->action))
+    {
+        return false;
+    }
+    for (size_t e = 0; e < a->entries.size(); e++)
+    {
+        if (!same_action(&a->entries[e], &b->entries[e]))
+        {
+            return false;
+        }
+    }
+    return true;
+}
+
+size_t pad_extras_keep_index(const PadExtras* kept, const PadExtra* extra)
+{
+    for (size_t i = 0; i < kept->extras.size(); i++)
+    {
+        if (pad_extra_same(&kept->extras[i], extra))
+        {
+            return i;
+        }
+    }
+    for (size_t i = 0; i < kept->extras.size(); i++)
+    {
+        const PadExtra* other = &kept->extras[i];
+        if (!extra->action.label.empty() && other->action.label == extra->action.label && pad_extra_is_menu(other) == pad_extra_is_menu(extra))
+        {
+            return i;
+        }
+    }
+    return kept->extras.size() < PAD_EXTRAS_MAX ? kept->extras.size() : PAD_EXTRAS_MAX;
+}
+
 // ---------------------------------------------------------------------------
 // Places
 

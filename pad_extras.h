@@ -84,6 +84,13 @@ bool   pad_extra_is_menu(const PadExtra* extra);
 void pad_extras_load(PadExtras* extras, const SettingsFile* file, const char* section);
 void pad_extras_save(const PadExtras* extras, SettingsFile* file, const char* section);
 
+// A set to pick from later (piccolo's global elements): where `extra` goes in
+// `kept`: over the same one, wherever it is on the screen, or the one of its kind
+// with the label the user gave it; else after the last. PAD_EXTRAS_MAX: no room.
+size_t pad_extras_keep_index(const PadExtras* kept, const PadExtra* extra);
+// The same but for their places: what they are, play and look like.
+bool   pad_extra_same(const PadExtra* a, const PadExtra* b);
+
 struct PadExtraRect
 {
     float x = 0.0f;
