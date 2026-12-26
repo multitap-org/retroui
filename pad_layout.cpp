@@ -65,6 +65,8 @@ void pad_layout_load(PadLayout* layout, const SettingsFile* file)
         edit->dy = read_float(file, layout->name, key, 0.0f, -layout->height, layout->height);
         std::snprintf(key, sizeof(key), "%s.size", GROUP_KEYS[g]);
         edit->scale = read_float(file, layout->name, key, 1.0f, PAD_SCALE_MIN, PAD_SCALE_MAX);
+        std::snprintf(key, sizeof(key), "%s.hidden", GROUP_KEYS[g]);
+        edit->hidden = read_float(file, layout->name, key, 0.0f, 0.0f, 1.0f) > 0.5f;
     }
     // An empty alpha = not set here (the default, which SETTINGS may change).
     const char* alpha = settings_file_get(file, layout->name, "alpha");
@@ -88,6 +90,8 @@ void pad_layout_save(const PadLayout* layout, SettingsFile* file)
         std::snprintf(key, sizeof(key), "%s.size", GROUP_KEYS[g]);
         std::snprintf(value, sizeof(value), "%.2f", static_cast<double>(edit->scale));
         settings_file_set(file, layout->name, key, value);
+        std::snprintf(key, sizeof(key), "%s.hidden", GROUP_KEYS[g]);
+        settings_file_set(file, layout->name, key, edit->hidden ? "1" : "0");
     }
     std::snprintf(value, sizeof(value), "%.2f", static_cast<double>(layout->alpha));
     settings_file_set(file, layout->name, "alpha", layout->alpha_set ? value : "");
@@ -208,6 +212,10 @@ void pad_layout_part_rect(const PadLayout* layout, int32_t part, float* x, float
 bool pad_layout_shown_part(const PadLayout* layout, int32_t part, PadPart* shown)
 {
     *shown = layout->parts[part];
+    if (layout->groups[static_cast<int32_t>(pad_layout_color_group(layout, shown))].hidden)
+    {
+        return false;
+    }
     if (shown->kind == PadPartKind::action || shown->kind == PadPartKind::menu)
     {
         const char* label = shown->kind == PadPartKind::action ? layout->action_label : layout->menu_label;

@@ -1,18 +1,18 @@
 #pragma once
 
 // EDIT LAYOUT: drag any group of the pad (d-pad, buttons, a stick...) to move
-// it, - / + resizes the picked group, OPACITY - / + the whole layout
-// (for overlays; with a frontend's PadLook, four sliders instead: FILL,
-// BORDER, LABELS and BACKGROUND, for every layout), SNAP keeps moves on an 8 dp
-// grid, RESET puts everything back, DONE leaves (the app saves). Two fingers
-// anywhere pinch the picked group's size (dragging stops while they're down).
+// it, - / + resizes the picked group, OPACITY - / + the whole layout (for
+// overlays; with a frontend's PadLook, four sliders instead: FILL, BORDER,
+// LABELS and BACKGROUND, for every layout), DELETE takes the picked group away
+// (Andrés, 2026-12-26), SNAP keeps moves on an 8 dp grid, RESET puts everything
+// back, DONE leaves (the app saves). Two fingers anywhere pinch the picked
+// group's size (dragging stops while they're down).
 //
 // The toolbar covers as little of the pad as it can (Andrés, 2026-12-26: "el
-// editor tapa el overlay"): as small as the menus'
-// rows let it be, the opacities only while OPACITY is on; at
-// the top, between the shoulders or over the picture, or at the bottom when
-// that covers less, never on the picked group if it can; and away while
-// something is dragged or pinched.
+// editor tapa el overlay"): it has the menus' rows, the opacities only while
+// OPACITY is on; it goes at the top, between the shoulders or over the
+// picture, or at the bottom when that covers less, never on the picked group
+// if it can; and it is away while something is dragged or pinched.
 //
 // With a frontend's PadExtras it also moves, sizes and deletes the loose
 // buttons, menus and mouse areas, and asks the frontend for a new one or for
@@ -40,7 +40,7 @@ struct PadEditorText
     const char* add_button = "+ BUTTON";
     const char* add_menu   = "+ MENU";
     const char* add_area   = "+ MOUSE";
-    const char* change     = "CHANGE";
+    const char* change     = "EDIT";
     const char* remove     = "DELETE";
     const char* groups[PAD_GROUP_COUNT] = {"L SHOULDERS", "R SHOULDERS", "D-PAD",      "BUTTONS",
                                            "SELECT / START", "LEFT STICK", "RIGHT STICK"};
