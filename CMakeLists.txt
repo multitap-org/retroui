@@ -36,6 +36,7 @@ add_library(retroui_core STATIC
     pad_grace.cpp
     pad_glyphs.cpp
     pad_extras.cpp
+    pad_align.cpp
     ui_icons.cpp
     ui_icons_list.cpp
 )
