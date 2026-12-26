@@ -49,6 +49,7 @@
 #include "touch_list.h"   // TouchDrag
 #include "touch_sidebar.h"
 #include "touch_ui.h"
+#include "ui_icons.h"
 
 constexpr float SIDE_PANEL_WIDTH_WANTED   = 230.0f;   // retro pixels: every label of the QUICK MENU fits
 constexpr float SIDE_PANEL_SHARE_PORTRAIT = 0.9f;
@@ -249,11 +250,11 @@ struct SidePanelItem
 bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, const char* id, float x, float y,
                      float width, float height, const SidePanelItem* item);
 
-// A tab of the strip (or of its foot): a glyph (9 rows of 9, '#' lit), drawn
+// A tab of the strip (or of its foot): an icon (ui_icons.h), drawn
 // with retro_ui_glyph_tab_*, the open one lit.
 // `item`: its name and help (its label stays empty). True when it acts.
 bool side_panel_glyph_tab(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, const char* id, float x, float y,
-                          float width, float height, const char* const* glyph, const SidePanelItem* item);
+                          float width, float height, UiIcon glyph, const SidePanelItem* item);
 
 // A slider: its name and value, a bar under them. With the focus, LEFT and
 // RIGHT move it a step (*steps -1 / +1); the mouse or a finger drags the bar

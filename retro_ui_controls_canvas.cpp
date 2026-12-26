@@ -13,6 +13,7 @@
 #include "retro_ui.h"
 #include "retro_ui_context.h"
 #include "retro_ui_internal.h"
+#include "ui_icons_imgui.h"
 
 void retro_ui_canvas(float width, float height)
 {
@@ -35,43 +36,9 @@ void retro_ui_canvas_rect(float x, float y, float width, float height, uint32_t 
                                               retro_ui_color_imgui(argb));
 }
 
-void retro_ui_internal_icon(ImDrawList* draw_list, float x, float y, float side, const uint32_t* rows, uint32_t argb)
+void retro_ui_canvas_picture(float x, float y, float side, const UiPicture* picture, uint32_t argb)
 {
-    ImU32 color = retro_ui_color_imgui(argb);
-    float pixel = side / static_cast<float>(RETRO_UI_ICON_SIDE);
-    uint32_t row = 0;
-    while (row < RETRO_UI_ICON_SIDE)
-    {
-        // Equal rows together: the shipped icons are 16 x 16 doubled.
-        uint32_t end = row + 1;
-        while (end < RETRO_UI_ICON_SIDE && rows[end] == rows[row])
-        {
-            end++;
-        }
-        float top = std::floor(y + static_cast<float>(row) * pixel);
-        float bottom = std::floor(y + static_cast<float>(end) * pixel);
-        uint32_t column = 0;
-        while (column < RETRO_UI_ICON_SIDE)
-        {
-            uint32_t first = column;
-            while (column < RETRO_UI_ICON_SIDE && (rows[row] & (0x80000000u >> column)) != 0)
-            {
-                column++;
-            }
-            if (column > first)
-            {
-                draw_list->AddRectFilled(ImVec2(std::floor(x + static_cast<float>(first) * pixel), top),
-                                         ImVec2(std::floor(x + static_cast<float>(column) * pixel), bottom), color);
-            }
-            column++;
-        }
-        row = end;
-    }
-}
-
-void retro_ui_canvas_icon(float x, float y, float side, const uint32_t* rows, uint32_t argb)
-{
-    retro_ui_internal_icon(ImGui::GetWindowDrawList(), g_retro_ui.canvas_corner.x + x, g_retro_ui.canvas_corner.y + y, side, rows, argb);
+    ui_picture_draw(picture, g_retro_ui.canvas_corner.x + x, g_retro_ui.canvas_corner.y + y, side, argb);
 }
 
 void retro_ui_canvas_outline(float x, float y, float width, float height, uint32_t argb, float thickness)

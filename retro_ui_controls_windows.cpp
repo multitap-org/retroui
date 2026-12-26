@@ -17,6 +17,7 @@
 #include "retro_ui_internal.h"
 #include "side_panel.h"   // a panel's level: the side panel's header height
 #include "touch_list.h"   // TouchDrag
+#include "ui_icons_imgui.h"
 
 // --- The focus on the first entry ---------------------------------------------
 
@@ -691,7 +692,7 @@ void retro_ui_window_end()
 
 // --- A strip's glyph tabs (the side panel's) -----------------------------------
 
-constexpr int GLYPH_SIZE = 9;   // a glyph is 9 x 9 retro pixels
+constexpr float GLYPH_SIDE = 16.0f;   // retro pixels
 
 void retro_ui_glyph_tab_back(float x, float y, float width, float height, float block, bool open)
 {
@@ -705,31 +706,14 @@ void retro_ui_glyph_tab_back(float x, float y, float width, float height, float 
     draw->AddRectFilled(ImVec2(x, y), ImVec2(x + 2.0f * block, y + height), retro_ui_color_imgui(palette->highlight));
 }
 
-void retro_ui_glyph_tab_glyph(float x, float y, float width, float height, float block, const char* const* glyph,
-                              bool open, bool enabled)
+void retro_ui_glyph_tab_glyph(float x, float y, float width, float height, float block, UiIcon glyph, bool open, bool enabled)
 {
-    if (glyph == nullptr)
-    {
-        return;
-    }
     const RetroUiPalette* palette = retro_ui_palette();
     uint32_t argb = !enabled ? palette->text_disabled : open ? palette->text_highlight : palette->text;
-    ImU32 color = retro_ui_color_imgui(argb);
-    ImDrawList* draw = ImGui::GetWindowDrawList();
-    float size = static_cast<float>(GLYPH_SIZE) * block;
-    float left = x + std::floor((width - size) * 0.5f / block) * block;
-    float up = y + std::floor((height - size) * 0.5f / block) * block;
-    for (int row = 0; row < GLYPH_SIZE; row++)
-    {
-        for (int column = 0; column < GLYPH_SIZE; column++)
-        {
-            if (glyph[row][column] == '#')
-            {
-                ImVec2 at(left + static_cast<float>(column) * block, up + static_cast<float>(row) * block);
-                draw->AddRectFilled(at, ImVec2(at.x + block, at.y + block), color);
-            }
-        }
-    }
+    float side = GLYPH_SIDE * block;
+    float left = x + std::floor((width - side) * 0.5f / block) * block;
+    float up = y + std::floor((height - side) * 0.5f / block) * block;
+    ui_icon_draw(glyph, left, up, side, argb);
 }
 
 float retro_ui_strip_foot_height(float tab_height, int count)

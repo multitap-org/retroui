@@ -1,29 +1,20 @@
 #pragma once
 
-// The glyphs of the overlay's actions (pad_extras.h): 32 x 32, one color, a
-// bit per pixel, drawn in the theme's (Andrés, 2026-12-18). The shipped ones
-// come from glyphs/actions/*.png; the user's own are PNGs like those (32 x 32
-// or 16 x 16, only their alpha counts) in a folder the frontend names.
+// The glyphs of the overlay's actions (pad_extras.h), in one color, the
+// theme's (Andrés, 2026-12-18): the shipped ones (icons/actions, ui_icons.h)
+// and the user's own, PNGs (32 x 32 or 16 x 16, only their alpha counts) in a
+// folder the frontend names.
 
 #include <cstdint>
 #include <string>
 #include <vector>
 
-constexpr uint32_t PAD_GLYPH_SIDE = 32;
-
-struct PadGlyphBits
-{
-    const char* id;
-    uint32_t    rows[PAD_GLYPH_SIDE];   // the leftmost pixel is the highest bit
-};
-
-extern const PadGlyphBits PAD_GLYPHS_BUILTIN[];
-extern const uint32_t     PAD_GLYPHS_BUILTIN_COUNT;
+#include "ui_icons.h"
 
 struct PadGlyph
 {
     std::string id;         // the file's name without .png
-    uint32_t    rows[PAD_GLYPH_SIDE] = {};
+    UiPicture   picture;
     bool        own = false;   // the user's
 };
 

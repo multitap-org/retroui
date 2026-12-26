@@ -536,7 +536,7 @@ void side_panel_strip_foot_end(SidePanelFrame* frame)
 }
 
 bool side_panel_glyph_tab(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, const char* id, float x, float y,
-                          float width, float height, const char* const* glyph, const SidePanelItem* item)
+                          float width, float height, UiIcon glyph, const SidePanelItem* item)
 {
     float block = static_cast<float>(ui->scale);
     float left = std::floor(x * block);

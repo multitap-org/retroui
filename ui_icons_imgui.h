@@ -11,7 +11,10 @@
 // Adds the icons to ImGui's atlas; pixel_font_imgui_add calls it.
 void ui_icons_imgui_add();
 
-// `icon` in the square of `side` window pixels (whole) at (x, y), in the window
+// `icon` in the square of `side` window pixels at (x, y), in the window
 // being drawn, as the theme's font asks: whole pixels or smooth edges.
 // Nothing for UiIcon::none.
 void ui_icon_draw(UiIcon icon, float x, float y, float side, uint32_t argb);
+
+// The same for an icon or the user's own picture, which is always in whole pixels.
+void ui_picture_draw(const UiPicture* picture, float x, float y, float side, uint32_t argb);

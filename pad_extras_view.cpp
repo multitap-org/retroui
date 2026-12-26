@@ -3,11 +3,10 @@
 #include <cmath>
 
 #include "pad_layout.h"
-#include "imgui.h"
 #include "retro_ui.h"
-#include "retro_ui_internal.h"   // retro_ui_internal_icon
+#include "ui_icons_imgui.h"
 
-constexpr float GLYPH_SIDE = 16.0f;      // the shipped ones' pixels: 16 x 16, doubled in their 32
+constexpr float GLYPH_SIDE = 16.0f;      // a menu's, in retro pixels
 constexpr float GLYPH_SHARE = 0.65f;     // of a button's side, at most
 constexpr float EMPTY_FILL = 0.35f;
 constexpr float MENU_FILL = 0.85f;   // an open menu is read over the game whatever the pad's opacity
@@ -15,7 +14,7 @@ constexpr float MENU_FILL = 0.85f;   // an open menu is read over the game whate
 void pad_glyph_draw(const TouchUi* ui, const PadGlyph* glyph, float x, float y, float side, uint32_t argb)
 {
     float scale = static_cast<float>(ui->scale);
-    retro_ui_internal_icon(ImGui::GetWindowDrawList(), std::floor(x * scale), std::floor(y * scale), side * scale, glyph->rows, argb);
+    ui_picture_draw(&glyph->picture, std::floor(x * scale), std::floor(y * scale), side * scale, argb);
 }
 
 static void centered_text(const TouchUi* ui, const PadExtraRect* rect, float y, const char* text, uint32_t argb)
@@ -25,7 +24,8 @@ static void centered_text(const TouchUi* ui, const PadExtraRect* rect, float y, 
 }
 
 // A glyph's side on a button `width` wide (Andrés, 2026-12-26: it shrinks and
-// grows with its button): whole window pixels for each of its own.
+// grows with its button), by steps an icon's pixels, or a 16 x 16 picture's,
+// always fit whole (ui_icon_pixel).
 static float glyph_side(const TouchUi* ui, float width)
 {
     float scale = static_cast<float>(ui->scale);

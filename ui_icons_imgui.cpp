@@ -102,6 +102,7 @@ static ImFont* icons_font()
 
 void ui_icon_draw(UiIcon icon, float x, float y, float side, uint32_t argb)
 {
+    side = std::round(side);
     ImFont* font = icon != UiIcon::none && side >= 1.0f ? icons_font() : nullptr;
     if (font == nullptr)
     {
@@ -122,4 +123,52 @@ void ui_icon_draw(UiIcon icon, float x, float y, float side, uint32_t argb)
     draw_list->PrimQuadUV(ImVec2(left, top), ImVec2(left, top + side), ImVec2(left + side, top + side), ImVec2(left + side, top),
                           ImVec2(glyph->U0, glyph->V0), ImVec2(glyph->U0, glyph->V1), ImVec2(glyph->U1, glyph->V1),
                           ImVec2(glyph->U1, glyph->V0), retro_ui_color_imgui(argb));
+}
+
+// The user's picture, a rectangle for each run of pixels.
+static void draw_rows(const uint32_t* rows, float x, float y, float side, uint32_t argb)
+{
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    ImU32 color = retro_ui_color_imgui(argb);
+    float pixel = side / static_cast<float>(UI_PICTURE_SIDE);
+    uint32_t row = 0;
+    while (row < UI_PICTURE_SIDE)
+    {
+        // Equal rows together: a 16 x 16 picture is doubled.
+        uint32_t end = row + 1;
+        while (end < UI_PICTURE_SIDE && rows[end] == rows[row])
+        {
+            end++;
+        }
+        float top = std::floor(y + static_cast<float>(row) * pixel);
+        float bottom = std::floor(y + static_cast<float>(end) * pixel);
+        uint32_t column = 0;
+        while (column < UI_PICTURE_SIDE)
+        {
+            uint32_t first = column;
+            while (column < UI_PICTURE_SIDE && (rows[row] & (0x80000000u >> column)) != 0)
+            {
+                column++;
+            }
+            if (column > first)
+            {
+                draw_list->AddRectFilled(ImVec2(std::floor(x + static_cast<float>(first) * pixel), top),
+                                         ImVec2(std::floor(x + static_cast<float>(column) * pixel), bottom), color);
+            }
+            column++;
+        }
+        row = end;
+    }
+}
+
+void ui_picture_draw(const UiPicture* picture, float x, float y, float side, uint32_t argb)
+{
+    if (picture->icon != UiIcon::none)
+    {
+        ui_icon_draw(picture->icon, x, y, side, argb);
+    }
+    else
+    {
+        draw_rows(picture->rows, x, y, side, argb);
+    }
 }

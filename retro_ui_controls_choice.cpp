@@ -17,6 +17,7 @@
 #include "retro_ui_internal.h"
 #include "side_panel.h"   // a page's row is the panel's item
 #include "touch_ui.h"     // TOUCH_UI_BUTTON_LIP
+#include "ui_icons_imgui.h"
 
 // The arrows of the next page's choice (retro_ui_next_choice_arrows), and what one of them did.
 void retro_ui_next_choice_arrows(bool less, bool more)
@@ -122,7 +123,7 @@ static bool begin_page_choice(const char* preview)
 
 constexpr float SWATCH_WIDTH = RETRO_UI_SWATCH_WIDTH;   // retro pixels each, as tall as the text
 constexpr float SWATCH_GAP = 5.0f;     // ... between them and the name
-constexpr float ICON_SIDE = 16.0f;     // an icon's (retro_ui_next_choice_icon)
+constexpr float ICON_SIDE = 16.0f;     // an icon's (retro_ui_next_choice_picture)
 
 void retro_ui_next_choice_swatches(const uint32_t* colors, uint32_t count)
 {
@@ -142,10 +143,10 @@ void retro_ui_next_choice_led(bool lit)
     choice->swatch_led = true;
 }
 
-void retro_ui_next_choice_icon(const uint32_t* rows)
+void retro_ui_next_choice_picture(const UiPicture* picture)
 {
     g_retro_ui.choice.icon_next = true;
-    g_retro_ui.choice.icon = rows;
+    g_retro_ui.choice.icon = picture;
 }
 
 // The room they, or the icon, take before the name (0: none for this item).
@@ -176,7 +177,7 @@ static void draw_swatches(ImDrawList* draw_list, ImVec2 corner, uint32_t text)
         float side = ICON_SIDE * block;
         if (choice->icon != nullptr)
         {
-            retro_ui_internal_icon(draw_list, corner.x, corner.y + std::floor((ImGui::GetFontSize() - side) * 0.5f), side, choice->icon, text);
+            ui_picture_draw(choice->icon, corner.x, corner.y + std::floor((ImGui::GetFontSize() - side) * 0.5f), side, text);
         }
         return;
     }

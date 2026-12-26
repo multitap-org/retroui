@@ -42,6 +42,9 @@ comment says what its files draw and for whom.
   `touch_fingers`: every finger on the screen.
 - `touch_header`, `touch_list`, `touch_sidebar`, `touch_columns`: a screen's
   header, a list a finger scrolls, the sidebar from the right, a screen of two columns.
+- `ui_icons`, `ui_icons_imgui`: the icons of the overlay, the squares over the
+  game and the menus' tabs. Their drawings are `icons/*/*.png`; after changing
+  one, `python3 -I tools/make_ui_icons.py`.
 - `side_panel`: the panel from the right edge over the game, for every input
   (piccolo's QUICK MENU). `bottom_sheet`: a sheet from the bottom.
 
@@ -52,7 +55,7 @@ comment says what its files draw and for whom.
   pads of both frontends (the data, the look, the play, every layout).
 - `pad_editor`: EDIT LAYOUT. `pad_grace`: SLIDE GRACE.
 - `pad_extras`, `pad_extras_view`: the loose buttons, menus and mouse areas the
-  user adds. `pad_glyphs`, `pad_glyphs_builtin`: the glyphs of their actions.
+  user adds. `pad_glyphs`: the glyphs of their actions.
 - `pad_picture`: a controller drawn as blocks, some parts lit.
 
 ## The views

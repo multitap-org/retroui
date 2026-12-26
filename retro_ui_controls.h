@@ -41,6 +41,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#include "ui_icons.h"
+
 struct ImGuiInputTextCallbackData;   // (imgui.h: retro_ui_max_characters_callback)
 
 // --- retro_ui_controls_fields.cpp: a row and the controls that fill it ------
@@ -225,9 +227,9 @@ void retro_ui_next_choice_swatches(const uint32_t* colors, uint32_t count);
 // look: port_indicators.h), lit while its device is used (Andrés,
 // 2026-12-15: which mouse is which).
 void retro_ui_next_choice_led(bool lit);
-// The next choice item has this icon before its name (retro_ui_canvas_icon's
-// rows, kept until it's drawn), 16 retro pixels a side; nullptr: its room only.
-void retro_ui_next_choice_icon(const uint32_t* rows);
+// The next choice item has this icon before its name (kept until it's drawn),
+// 16 retro pixels a side; nullptr: its room only.
+void retro_ui_next_choice_picture(const UiPicture* picture);
 // Inside a choice: its list opened this frame (read what it lists afresh).
 bool retro_ui_choice_opened();
 // The next choice opens its list now, as if its field were pressed (MENU >
@@ -467,7 +469,7 @@ constexpr float RETRO_UI_STRIP_FOOT_PAD  = 4.0f;   // between that line and the 
 // (nothing otherwise: the strip's own shows). Before the tab's item.
 void  retro_ui_glyph_tab_back(float x, float y, float width, float height, float block, bool open);
 // Its glyph, centered in it. After the tab's item.
-void  retro_ui_glyph_tab_glyph(float x, float y, float width, float height, float block, const char* const* glyph,
+void  retro_ui_glyph_tab_glyph(float x, float y, float width, float height, float block, UiIcon glyph,
                                bool open, bool enabled);
 // The foot's height for `count` tabs `tab_height` tall, retro pixels: its line, the pad under it, the tabs.
 float retro_ui_strip_foot_height(float tab_height, int count);
@@ -766,10 +768,8 @@ void retro_ui_canvas(float width, float height);
 // The canvas over the last item instead (a button with a picture drawn over it), taking no room.
 void retro_ui_canvas_on_item();
 void retro_ui_canvas_rect(float x, float y, float width, float height, uint32_t argb);
-// A one-color icon in a `side` square: RETRO_UI_ICON_SIDE rows of as many bits,
-// the leftmost the highest (PadGlyph's).
-constexpr uint32_t RETRO_UI_ICON_SIDE = 32;
-void retro_ui_canvas_icon(float x, float y, float side, const uint32_t* rows, uint32_t argb);
+// An icon or the user's own picture (ui_icons.h) in a `side` square.
+void retro_ui_canvas_picture(float x, float y, float side, const UiPicture* picture, uint32_t argb);
 // A rectangle's outline, `thickness` pixels wide.
 void retro_ui_canvas_outline(float x, float y, float width, float height, uint32_t argb, float thickness);
 // A texture (as retro_ui_layer_image: the toolkit's texture id, e.g.

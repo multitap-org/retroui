@@ -110,8 +110,6 @@ void retro_ui_internal_choice_header(bool panel, bool* back, bool* close_all);
 void retro_ui_internal_forget_picked_card();
 // ... the width the next control fills (retro_ui_next_width and a reserved button are used up)
 float retro_ui_internal_take_control_width();
-// retro_ui_controls_canvas.cpp: retro_ui_canvas_icon anywhere, in window pixels
-void retro_ui_internal_icon(ImDrawList* draw_list, float x, float y, float side, const uint32_t* rows, uint32_t argb);
 // retro_ui_controls_fields.cpp: LEFT / RIGHT on a control that has the focus and owns them: -1, 0 or 1, repeating while held
 int retro_ui_internal_arrow_slide(ImGuiID control);
 

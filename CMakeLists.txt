@@ -35,7 +35,6 @@ add_library(retroui_core STATIC
     touch_fingers.cpp
     pad_grace.cpp
     pad_glyphs.cpp
-    pad_glyphs_builtin.cpp
     pad_extras.cpp
     ui_icons.cpp
     ui_icons_list.cpp
@@ -142,6 +141,13 @@ if(MULTITAP_BUILD_TESTS)
     multitap_set_project_flags(retroui_pad_grace_test)
     add_test(NAME retroui_pad_grace COMMAND retroui_pad_grace_test)
     set_tests_properties(retroui_pad_grace PROPERTIES PASS_REGULAR_EXPRESSION "pad grace: all checks passed")
+
+    # The icons: every drawing read, whole pixels and smooth edges at the sizes shown.
+    add_executable(retroui_ui_icons_test tests/ui_icons_test.cpp)
+    target_link_libraries(retroui_ui_icons_test PRIVATE host_test retroui_core)
+    multitap_set_project_flags(retroui_ui_icons_test)
+    add_test(NAME retroui_ui_icons COMMAND retroui_ui_icons_test)
+    set_tests_properties(retroui_ui_icons PROPERTIES PASS_REGULAR_EXPRESSION "ui icons: all checks passed")
 
     # The loose buttons and menus: the file, the places, a menu opened and picked, the mouse area.
     add_executable(retroui_pad_extras_test tests/pad_extras_test.cpp)

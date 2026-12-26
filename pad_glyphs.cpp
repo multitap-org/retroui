@@ -9,7 +9,7 @@ static bool read_png(const char* path, uint32_t* rows)
 {
     SDL_Surface* png = SDL_LoadPNG(path);
     SDL_Surface* pixels = png != nullptr ? SDL_ConvertSurface(png, SDL_PIXELFORMAT_ARGB8888) : nullptr;
-    int side = static_cast<int>(PAD_GLYPH_SIDE);
+    int side = static_cast<int>(UI_PICTURE_SIDE);
     bool ok = pixels != nullptr && pixels->w == pixels->h && (pixels->w == side || pixels->w == side / 2);
     for (int y = 0; ok && y < side; y++)
     {
@@ -44,11 +44,11 @@ static int32_t index_of(const PadGlyphs* glyphs, const char* id)
 void pad_glyphs_load(PadGlyphs* glyphs, const char* folder)
 {
     glyphs->glyphs.clear();
-    for (uint32_t i = 0; i < PAD_GLYPHS_BUILTIN_COUNT; i++)
+    for (uint32_t i = 1; i <= UI_ICON_ACTION_COUNT; i++)
     {
         PadGlyph glyph;
-        glyph.id = PAD_GLYPHS_BUILTIN[i].id;
-        std::memcpy(glyph.rows, PAD_GLYPHS_BUILTIN[i].rows, sizeof(glyph.rows));
+        glyph.id = UI_ICON_FILES[i].name;
+        glyph.picture.icon = static_cast<UiIcon>(i);
         glyphs->glyphs.push_back(glyph);
     }
     if (folder[0] == '\0')
@@ -63,7 +63,7 @@ void pad_glyphs_load(PadGlyphs* glyphs, const char* folder)
         glyph.own = true;
         glyph.id = std::string(files[i], std::strlen(files[i]) - 4);
         std::string path = std::string(folder) + "/" + files[i];
-        if (!read_png(path.c_str(), glyph.rows))
+        if (!read_png(path.c_str(), glyph.picture.rows))
         {
             SDL_LogWarn(SDL_LOG_CATEGORY_APPLICATION, "glyphs: %s isn't a 32 x 32 or 16 x 16 PNG", path.c_str());
             continue;

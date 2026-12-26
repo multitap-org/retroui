@@ -136,10 +136,10 @@ static const GlyphPicture GLYPHS[] = {
     // A chain link: two rings side by side sharing their inner edge (piccolo's hand-drawn 8x4 link
     // in the font's 5 columns), on the letter's top 4 rows as piccolo drew it.
     { PIXEL_FONT_LINK,        { ".#.#.", "#.#.#", "#.#.#", ".#.#.", "....." } },
-    // A file browser's rows: a folder with its tab, a page with its corner turned, a box with a strap.
+    // A file browser's rows: a folder with its tab, a page with its corner turned, a box with its lid.
     { PIXEL_FONT_FOLDER,      { "##...", "#####", "#...#", "#...#", "#####" } },
     { PIXEL_FONT_FILE,        { "###..", "#..#.", "#...#", "#...#", "#####" } },
-    { PIXEL_FONT_ARCHIVE,     { "#####", "#.#.#", "#####", "#...#", "#####" } },
+    { PIXEL_FONT_ARCHIVE,     { "#####", ".....", "#####", "##.##", "#####" } },
     // PlayStation's buttons ✕ ○ □ △: cross and circle bold (thin they would be X and O).
     { PIXEL_FONT_PS_CROSS,    { "##.##", "#####", ".###.", "#####", "##.##" } },
     { PIXEL_FONT_PS_CIRCLE,   { ".###.", "##.##", "#...#", "##.##", ".###." } },
