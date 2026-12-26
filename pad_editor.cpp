@@ -606,6 +606,7 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
         {
             continue;   // (not shown in play either)
         }
+        part.label_pixel = pad_layout_label_pixel(ui, frame, layout, &part);
         PadSide open = PadSide::none;   // drawn where play draws it
         pad_layout_part_screen_rect(ui, frame, layout, i, &part, &x, &y, &width, &height, &open);
         part.group = pad_layout_color_group(layout, &part);   // (a six-face style's L / R: the face colors)

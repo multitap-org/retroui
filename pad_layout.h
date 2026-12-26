@@ -75,6 +75,7 @@ struct PadPart
     PadPartKind kind;
     TouchText   size;
     PadGroup    group;
+    float       label_pixel = 0.0f;   // to draw it: pad_layout_label_pixel (0: `size`'s own)
 };
 
 // A group's change from the default: moved by (dx, dy) dp, resized around
@@ -235,6 +236,11 @@ enum class PadSide
 // six-face style's L / R. `open`: a side left open (see PadSide).
 void pad_part_draw_open(const TouchUi* ui, const PadPart* part, float x, float y, float width, float height, float alpha,
                         bool held, bool overlay, float stick_x, float stick_y, const PadLook* look, PadSide open);
+
+// The label's font pixel (window pixels) for a shown part: its `size`'s, or the
+// biggest one that keeps every label of its group inside its button (Andrés,
+// 2026-12-26: SELECT and START at 50% ran past theirs). Goes in PadPart::label_pixel.
+float pad_layout_label_pixel(const TouchUi* ui, const PadFrame* frame, const PadLayout* layout, const PadPart* shown);
 
 // Where part `index` (as shown: `shown`, its label) is drawn, in retro
 // pixels on whole window pixels: the d-pad's five squares all one size laid

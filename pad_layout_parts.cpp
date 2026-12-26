@@ -122,11 +122,46 @@ static float font_pixel(const TouchUi* ui, TouchText size)
 // A label's inked width (window pixels): the measured width without the
 // gap after its last letter (each glyph advances PIXEL_FONT_ADVANCE, one
 // more than its width), which would push it half a pixel left of center.
-static float label_width(const TouchUi* ui, const char* label, TouchText size)
+// At `pixel` window pixels to the font's pixel.
+static float label_width(const TouchUi* ui, const char* label, TouchText size, float pixel)
 {
-    float measured = window_pixels(ui, touch_ui_text_width(ui, label, size));
-    float gap = static_cast<float>(PIXEL_FONT_ADVANCE - PIXEL_FONT_GLYPH_WIDTH) * font_pixel(ui, size);
+    float measured = std::floor(window_pixels(ui, touch_ui_text_width(ui, label, size)) * pixel / font_pixel(ui, size) + 0.5f);
+    float gap = static_cast<float>(PIXEL_FONT_ADVANCE - PIXEL_FONT_GLYPH_WIDTH) * pixel;
     return measured > gap ? measured - gap : measured;
+}
+
+// The font pixel a part's label is drawn with.
+static float part_pixel(const TouchUi* ui, const PadPart* part)
+{
+    return part->label_pixel > 0.0f ? part->label_pixel : font_pixel(ui, part->size);
+}
+
+float pad_layout_label_pixel(const TouchUi* ui, const PadFrame* frame, const PadLayout* layout, const PadPart* shown)
+{
+    float pixel = font_pixel(ui, shown->size);
+    PadGroup group = pad_layout_color_group(layout, shown);
+    float edges = 3.0f * window_pixels(ui, 1.0f);   // the outline on both sides and a line's room
+    for (int32_t i = 0; i < layout->count; i++)
+    {
+        PadPart part;
+        if (!pad_layout_shown_part(layout, i, &part) || part.label[0] == '\0' || pad_layout_color_group(layout, &part) != group)
+        {
+            continue;
+        }
+        float x = 0.0f;
+        float y = 0.0f;
+        float width = 0.0f;
+        float height = 0.0f;
+        pad_layout_part_rect(layout, i, &x, &y, &width, &height);
+        float room_x = window_pixels(ui, pad_size(frame, width)) - edges;
+        float room_y = window_pixels(ui, pad_size(frame, height)) - edges;
+        while (pixel > 1.0f && (label_width(ui, part.label, part.size, pixel) > room_x ||
+                                static_cast<float>(PIXEL_FONT_GLYPH_HEIGHT) * pixel > room_y))
+        {
+            pixel = std::ceil(pixel) - 1.0f;   // whole pixels
+        }
+    }
+    return pixel;
 }
 
 // `length` (window pixels) grown by one if needed so that `content` fits
@@ -217,10 +252,9 @@ void pad_layout_part_screen_rect(const TouchUi* ui, const PadFrame* frame, const
         float cw = window_pixels(ui, pad_size(frame, mw));
         float ch = window_pixels(ui, pad_size(frame, mh));
         // Room for an arrow in the middle of each (they're all one glyph wide).
-        TouchText size = layout->parts[index].size;
-        float glyph = static_cast<float>(PIXEL_FONT_GLYPH_WIDTH) * font_pixel(ui, size);
+        float glyph = static_cast<float>(PIXEL_FONT_GLYPH_WIDTH) * part_pixel(ui, shown);
         cw = even_room(cw, glyph);
-        ch = even_room(ch, static_cast<float>(PIXEL_FONT_GLYPH_HEIGHT) * font_pixel(ui, size));
+        ch = even_room(ch, static_cast<float>(PIXEL_FONT_GLYPH_HEIGHT) * part_pixel(ui, shown));
         // With a look the arms sit on the middle's edge, one line of the
         // outline over the other (Andrés, 2026-11-27: two outlines side by
         // side made the d-pad's lines twice as thick): the side toward the
@@ -267,9 +301,10 @@ void pad_layout_part_screen_rect(const TouchUi* ui, const PadFrame* frame, const
     int32_t down = 0;
     if (face_cross(layout, index, &cross_x, &cross_y, &across, &down))
     {
-        float cell_width = even_room(window_pixels(ui, pad_size(frame, rw)), label_width(ui, "A", layout->parts[index].size));
+        float glyph = static_cast<float>(PIXEL_FONT_GLYPH_WIDTH) * part_pixel(ui, shown);   // (a letter each)
+        float cell_width = even_room(window_pixels(ui, pad_size(frame, rw)), glyph);
         float cell_height = even_room(window_pixels(ui, pad_size(frame, rh)),
-                                      static_cast<float>(PIXEL_FONT_GLYPH_HEIGHT) * font_pixel(ui, layout->parts[index].size));
+                                      static_cast<float>(PIXEL_FONT_GLYPH_HEIGHT) * part_pixel(ui, shown));
         float overlap = layout->look != nullptr ? window_pixels(ui, 1.0f) : 0.0f;
         *x = retro_pixels(ui, window_pixels(ui, pad_x(frame, cross_x)) + static_cast<float>(across) * (cell_width - overlap));
         *y = retro_pixels(ui, window_pixels(ui, pad_y(frame, cross_y)) + static_cast<float>(down) * (cell_height - overlap));
@@ -286,8 +321,8 @@ void pad_layout_part_screen_rect(const TouchUi* ui, const PadFrame* frame, const
     float h = window_pixels(ui, pad_y(frame, ry + rh)) - top;
     if (shown->label[0] != '\0')
     {
-        w = even_room(w, label_width(ui, shown->label, shown->size));
-        h = even_room(h, static_cast<float>(PIXEL_FONT_GLYPH_HEIGHT) * font_pixel(ui, shown->size));
+        w = even_room(w, label_width(ui, shown->label, shown->size, part_pixel(ui, shown)));
+        h = even_room(h, static_cast<float>(PIXEL_FONT_GLYPH_HEIGHT) * part_pixel(ui, shown));
     }
     *x = retro_pixels(ui, left);
     *y = retro_pixels(ui, top);
@@ -362,13 +397,13 @@ void pad_part_draw_open(const TouchUi* ui, const PadPart* part, float x, float y
         // In the middle to the window pixel: the label's width, and its
         // letters' height (the cell has PIXEL_FONT_MARK_ROWS above them for
         // accents), in the room pad_layout_part_screen_rect left even.
-        float text_width = label_width(ui, part->label, part->size);
-        float pixel = font_pixel(ui, part->size);
+        float pixel = part_pixel(ui, part);
+        float text_width = label_width(ui, part->label, part->size, pixel);
         float letters = static_cast<float>(PIXEL_FONT_GLYPH_HEIGHT) * pixel;
         float text_x = window_pixels(ui, x) + std::floor((window_pixels(ui, width) - text_width) * 0.5f);
         float text_y = window_pixels(ui, y) + std::floor((window_pixels(ui, height) - letters) * 0.5f) -
                        static_cast<float>(PIXEL_FONT_MARK_ROWS) * pixel;
-        touch_ui_text(ui, retro_pixels(ui, text_x), retro_pixels(ui, text_y), part->label,
-                      retro_ui_color_with_alpha(held ? lit_text : text, text_alpha), part->size);
+        touch_ui_text_pixels(ui, retro_pixels(ui, text_x), retro_pixels(ui, text_y), part->label,
+                             retro_ui_color_with_alpha(held ? lit_text : text, text_alpha), pixel);
     }
 }
