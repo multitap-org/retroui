@@ -185,6 +185,12 @@ float touch_ui_text(const TouchUi* ui, float x, float y, const char* text, uint3
     return touch_ui_text_width(ui, text, size);
 }
 
+void touch_ui_text_pixels(const TouchUi* ui, float x, float y, const char* text, uint32_t argb, float pixel)
+{
+    ImGui::GetWindowDrawList()->AddText(retro_ui_internal_font(ui->font), pixel * PIXEL_FONT_IMGUI_UNIT, ImVec2(px(ui, x), px(ui, y)),
+                                        retro_ui_color_imgui(argb), text);
+}
+
 void touch_ui_text_fit(const TouchUi* ui, float x, float y, float width, const char* text, uint32_t argb, TouchText size)
 {
     char shown[512] = {};

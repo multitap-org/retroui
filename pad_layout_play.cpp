@@ -532,6 +532,7 @@ void pad_layout_draw(const TouchUi* ui, const PadFrame* frame, PadLayout* layout
         {
             continue;
         }
+        shown.label_pixel = pad_layout_label_pixel(ui, frame, layout, &shown);
         const PadPart* part = &shown;
         // Where it's drawn: the part's place on whole pixels (the fingers
         // keep the exact rectangle: pad_layout_play).

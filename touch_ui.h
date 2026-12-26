@@ -110,6 +110,9 @@ enum class TouchText
 // Text with its top left at (x, y). Returns its width in retro pixels.
 float touch_ui_text(const TouchUi* ui, float x, float y, const char* text, uint32_t argb, TouchText size);
 float touch_ui_text_width(const TouchUi* ui, const char* text, TouchText size);
+// The same text at a size of its own: `pixel` window pixels to the font's pixel
+// (a pad button's label that has to fit in it).
+void touch_ui_text_pixels(const TouchUi* ui, float x, float y, const char* text, uint32_t argb, float pixel);
 // The line's height in retro pixels.
 float touch_ui_text_height(const TouchUi* ui, TouchText size);
 
