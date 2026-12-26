@@ -3,46 +3,34 @@
 #include <cmath>
 
 #include "pad_layout.h"
+#include "imgui.h"
 #include "retro_ui.h"
+#include "retro_ui_internal.h"   // retro_ui_internal_icon
 
-constexpr float GLYPH_SIDE = 16.0f;
+constexpr float GLYPH_SIDE = 16.0f;      // the shipped ones' pixels: 16 x 16, doubled in their 32
+constexpr float GLYPH_SHARE = 0.65f;     // of a button's side, at most
+constexpr float EMPTY_FILL = 0.35f;
 constexpr float MENU_FILL = 0.85f;   // an open menu is read over the game whatever the pad's opacity
 
 void pad_glyph_draw(const TouchUi* ui, const PadGlyph* glyph, float x, float y, float side, uint32_t argb)
 {
-    float pixel = side / static_cast<float>(PAD_GLYPH_SIDE);
-    uint32_t row = 0;
-    while (row < PAD_GLYPH_SIDE)
-    {
-        // Equal rows together: the shipped glyphs are 16 x 16 doubled.
-        uint32_t end = row + 1;
-        while (end < PAD_GLYPH_SIDE && glyph->rows[end] == glyph->rows[row])
-        {
-            end++;
-        }
-        uint32_t column = 0;
-        while (column < PAD_GLYPH_SIDE)
-        {
-            uint32_t first = column;
-            while (column < PAD_GLYPH_SIDE && (glyph->rows[row] & (0x80000000u >> column)) != 0)
-            {
-                column++;
-            }
-            if (column > first)
-            {
-                touch_ui_rect(ui, x + static_cast<float>(first) * pixel, y + static_cast<float>(row) * pixel,
-                              static_cast<float>(column - first) * pixel, static_cast<float>(end - row) * pixel, argb);
-            }
-            column++;
-        }
-        row = end;
-    }
+    float scale = static_cast<float>(ui->scale);
+    retro_ui_internal_icon(ImGui::GetWindowDrawList(), std::floor(x * scale), std::floor(y * scale), side * scale, glyph->rows, argb);
 }
 
 static void centered_text(const TouchUi* ui, const PadExtraRect* rect, float y, const char* text, uint32_t argb)
 {
     float wide = touch_ui_text_width(ui, text, TouchText::smaller);
     touch_ui_text(ui, std::floor(rect->x + (rect->width - wide) * 0.5f), y, text, argb, TouchText::smaller);
+}
+
+// A glyph's side on a button `width` wide (Andrés, 2026-12-26: it shrinks and
+// grows with its button): whole window pixels for each of its own.
+static float glyph_side(const TouchUi* ui, float width)
+{
+    float scale = static_cast<float>(ui->scale);
+    float pixel = std::floor(width * GLYPH_SHARE * scale / GLYPH_SIDE);
+    return pixel >= 1.0f ? pixel * GLYPH_SIDE / scale : width * GLYPH_SHARE;
 }
 
 // A button's face: its glyph with the label under it when both fit, else the one there is.
@@ -57,10 +45,18 @@ static void draw_button(const TouchUi* ui, const PadExtraRect* rect, const PadEx
     float line = touch_ui_text_height(ui, TouchText::smaller);
     if (glyph == nullptr)
     {
-        centered_text(ui, rect, std::floor(rect->y + (rect->height - line) * 0.5f), face->label.c_str(), color);
+        float y = std::floor(rect->y + (rect->height - line) * 0.5f);
+        if (touch_ui_text_width(ui, face->label.c_str(), TouchText::smaller) <= rect->width)
+        {
+            centered_text(ui, rect, y, face->label.c_str(), color);
+        }
+        else
+        {
+            touch_ui_text_fit(ui, rect->x + 1.0f, y, rect->width - 2.0f, face->label.c_str(), color, TouchText::smaller);
+        }
         return;
     }
-    float side = rect->width >= 2.0f * GLYPH_SIDE + 4.0f ? 2.0f * GLYPH_SIDE : GLYPH_SIDE;
+    float side = glyph_side(ui, rect->width);
     bool both = !face->label.empty() && rect->height >= side + line + 2.0f &&
                 touch_ui_text_width(ui, face->label.c_str(), TouchText::smaller) <= rect->width - 2.0f;
     float tall = both ? side + line : side;
@@ -72,10 +68,25 @@ static void draw_button(const TouchUi* ui, const PadExtraRect* rect, const PadEx
     }
 }
 
-static void draw_menu(const TouchUi* ui, const PadExtra* extra, const PadExtraFaces* faces, const PadGlyphs* glyphs,
-                      int32_t picked, float width, float height)
+// A menu's entry on its face: the glyph, or the label where there is none.
+static void draw_entry(const TouchUi* ui, const PadExtraRect* rect, const PadExtraFace* face, const PadGlyphs* glyphs, uint32_t color)
+{
+    const PadGlyph* glyph = pad_glyphs_find(glyphs, face->glyph.c_str());
+    if (glyph != nullptr)
+    {
+        pad_glyph_draw(ui, glyph, rect->x + (rect->width - GLYPH_SIDE) * 0.5f, rect->y + (rect->height - GLYPH_SIDE) * 0.5f, GLYPH_SIDE, color);
+        return;
+    }
+    float line = touch_ui_text_height(ui, TouchText::smaller);
+    touch_ui_text_fit(ui, rect->x + 1.0f, std::floor(rect->y + (rect->height - line) * 0.5f), rect->width - 2.0f, face->label.c_str(),
+                      color, TouchText::smaller);
+}
+
+static void draw_linear(const TouchUi* ui, const PadExtra* extra, const PadExtraFaces* faces, const PadGlyphs* glyphs,
+                        int32_t picked, float width, float height)
 {
     const RetroUiPalette* palette = &ui->palette;
+    float line = touch_ui_text_height(ui, TouchText::smaller);
     for (size_t e = 0; e < extra->entries.size() && e < faces->entries.size(); e++)
     {
         PadExtraRect rect = pad_extra_entry_rect(extra, e, width, height);
@@ -85,47 +96,60 @@ static void draw_menu(const TouchUi* ui, const PadExtra* extra, const PadExtraFa
         uint32_t color = lit ? palette->text_highlight : palette->text;
         touch_ui_face(ui, rect.x, rect.y, rect.width, rect.height,
                       lit ? palette->highlight : retro_ui_color_with_alpha(palette->panel_face, MENU_FILL));
-        float line = touch_ui_text_height(ui, TouchText::smaller);
-        if (extra->shape == PadExtraShape::list)
+        if (glyph != nullptr)
         {
-            if (glyph != nullptr)
+            pad_glyph_draw(ui, glyph, rect.x + 2.0f, rect.y, GLYPH_SIDE, color);
+        }
+        touch_ui_text_fit(ui, rect.x + GLYPH_SIDE + 6.0f, std::floor(rect.y + (rect.height - line) * 0.5f),
+                          rect.width - GLYPH_SIDE - 8.0f, face->label.c_str(), color, TouchText::smaller);
+    }
+}
+
+// The hexagon, a line of retro pixels at a time; the sectors with no entry fainter.
+static void draw_radial(const TouchUi* ui, const PadExtra* extra, const PadExtraFaces* faces, const PadGlyphs* glyphs,
+                        int32_t picked, float width, float height)
+{
+    const RetroUiPalette* palette = &ui->palette;
+    PadExtraHexagon hexagon = pad_extra_hexagon(extra, width, height);
+    size_t count = extra->entries.size() < faces->entries.size() ? extra->entries.size() : faces->entries.size();
+    for (size_t s = 0; s < PAD_EXTRA_RING_MAX; s++)
+    {
+        bool lit = static_cast<int32_t>(s) == picked;
+        uint32_t face = lit ? palette->highlight : retro_ui_color_with_alpha(palette->panel_face, s < count ? MENU_FILL : EMPTY_FILL);
+        for (float y = -hexagon.outer; y < hexagon.outer; y += 1.0f)
+        {
+            float left = 0.0f;
+            float right = 0.0f;
+            if (!pad_extra_sector_line(&hexagon, s, y + 0.5f, &left, &right))
             {
-                pad_glyph_draw(ui, glyph, rect.x + 2.0f, rect.y, GLYPH_SIDE, color);
+                continue;
             }
-            touch_ui_text_fit(ui, rect.x + GLYPH_SIDE + 6.0f, std::floor(rect.y + (rect.height - line) * 0.5f),
-                              rect.width - GLYPH_SIDE - 8.0f, face->label.c_str(), color, TouchText::smaller);
+            left = std::round(left);
+            right = std::round(right);
+            if (right > left)
+            {
+                touch_ui_rect(ui, hexagon.x + left, hexagon.y + y, right - left, 1.0f, face);
+            }
         }
-        else if (glyph != nullptr)
+        if (s < count)
         {
-            pad_glyph_draw(ui, glyph, rect.x + (rect.width - GLYPH_SIDE) * 0.5f, rect.y + (rect.height - GLYPH_SIDE) * 0.5f,
-                           GLYPH_SIDE, color);
-        }
-        else
-        {
-            touch_ui_text_fit(ui, rect.x + 1.0f, std::floor(rect.y + (rect.height - line) * 0.5f), rect.width - 2.0f,
-                              face->label.c_str(), color, TouchText::smaller);
+            PadExtraRect rect = pad_extra_entry_rect(extra, s, width, height);
+            draw_entry(ui, &rect, &faces->entries[s], glyphs, lit ? palette->text_highlight : palette->text);
         }
     }
-    // A ring's entries are glyphs: the lit one's name goes over the ring (under it without room).
-    if (extra->shape != PadExtraShape::ring || picked < 0 || static_cast<size_t>(picked) >= faces->entries.size())
+    if (picked < 0 || static_cast<size_t>(picked) >= count)
     {
         return;
     }
-    PadExtraRect top = pad_extra_entry_rect(extra, 0, width, height);
+    // Its entries are glyphs: the lit one's name goes over it (under it without room).
     const char* name = faces->entries[static_cast<size_t>(picked)].label.c_str();
     float line = touch_ui_text_height(ui, TouchText::normal);
     float wide = touch_ui_text_width(ui, name, TouchText::normal) + 8.0f;
-    float x = std::floor(std::fmax(0.0f, std::fmin(top.x + (top.width - wide) * 0.5f, width - wide)));
-    float y = top.y - line - 8.0f;
+    float x = std::floor(std::fmax(0.0f, std::fmin(hexagon.x - wide * 0.5f, width - wide)));
+    float y = hexagon.y - hexagon.outer - line - 8.0f;
     if (y < 0.0f)
     {
-        float lowest = 0.0f;
-        for (size_t e = 0; e < extra->entries.size(); e++)
-        {
-            PadExtraRect rect = pad_extra_entry_rect(extra, e, width, height);
-            lowest = std::fmax(lowest, rect.y + rect.height);
-        }
-        y = std::fmin(lowest + 4.0f, height - line - 4.0f);
+        y = std::fmin(hexagon.y + hexagon.outer + 4.0f, height - line - 4.0f);
     }
     touch_ui_face(ui, x, y, wide, line + 4.0f, palette->panel_face);
     touch_ui_text(ui, x + 4.0f, y + 2.0f, name, palette->text_highlight, TouchText::normal);
@@ -147,9 +171,14 @@ void pad_extras_draw(const TouchUi* ui, const PadExtras* extras, const std::vect
     // The open menus over every button.
     for (size_t i = 0; play != nullptr && i < count && i < PAD_EXTRAS_MAX; i++)
     {
-        if (play->plays[i].held && pad_extra_is_menu(&extras->extras[i]))
+        const PadExtra* extra = &extras->extras[i];
+        if (play->plays[i].held && extra->shape == PadExtraShape::ring)
         {
-            draw_menu(ui, &extras->extras[i], &(*faces)[i], glyphs, play->plays[i].entry, width, height);
+            draw_radial(ui, extra, &(*faces)[i], glyphs, play->plays[i].entry, width, height);
+        }
+        else if (play->plays[i].held && extra->shape == PadExtraShape::list)
+        {
+            draw_linear(ui, extra, &(*faces)[i], glyphs, play->plays[i].entry, width, height);
         }
     }
 }

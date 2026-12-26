@@ -122,6 +122,7 @@ static bool begin_page_choice(const char* preview)
 
 constexpr float SWATCH_WIDTH = RETRO_UI_SWATCH_WIDTH;   // retro pixels each, as tall as the text
 constexpr float SWATCH_GAP = 5.0f;     // ... between them and the name
+constexpr float ICON_SIDE = 16.0f;     // an icon's (retro_ui_next_choice_icon)
 
 void retro_ui_next_choice_swatches(const uint32_t* colors, uint32_t count)
 {
@@ -141,11 +142,21 @@ void retro_ui_next_choice_led(bool lit)
     choice->swatch_led = true;
 }
 
-// The room they take before the name (0: none for this item).
+void retro_ui_next_choice_icon(const uint32_t* rows)
+{
+    g_retro_ui.choice.icon_next = true;
+    g_retro_ui.choice.icon = rows;
+}
+
+// The room they, or the icon, take before the name (0: none for this item).
 static float swatches_room()
 {
     const RetroUiChoiceState* choice = &g_retro_ui.choice;
     float block = retro_ui_internal_block();
+    if (choice->icon_next)
+    {
+        return (ICON_SIDE + SWATCH_GAP) * block;
+    }
     if (choice->swatch_count > 0 && choice->swatch_led)
     {
         return (PORT_LED_SIZE + SWATCH_GAP) * block;
@@ -156,10 +167,19 @@ static float swatches_room()
 // Side by side from `corner` (the text's top left), with a one-pixel edge
 // around them in the disabled text's color so a color like the window's own
 // still shows.
-static void draw_swatches(ImDrawList* draw_list, ImVec2 corner)
+static void draw_swatches(ImDrawList* draw_list, ImVec2 corner, uint32_t text)
 {
     const RetroUiChoiceState* choice = &g_retro_ui.choice;
     float block = retro_ui_internal_block();
+    if (choice->icon_next)
+    {
+        float side = ICON_SIDE * block;
+        if (choice->icon != nullptr)
+        {
+            retro_ui_internal_icon(draw_list, corner.x, corner.y + std::floor((ImGui::GetFontSize() - side) * 0.5f), side, choice->icon, text);
+        }
+        return;
+    }
     if (choice->swatch_led)
     {
         // A port LED: a square as tall as a letter, no edge (port_indicators_draw_leds).
@@ -194,11 +214,13 @@ static bool swatch_selectable(const char* label, bool selected)
     ImVec2 corner = ImGui::GetCursorScreenPos();
     ImU32 text = ImGui::GetColorU32(ImGuiCol_Text);
     ImVec2 size = ImGui::CalcTextSize(label, nullptr, true);
+    float tall = g_retro_ui.choice.icon_next ? ICON_SIDE * retro_ui_internal_block() : 0.0f;   // (0: the text's)
     ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
-    bool picked = ImGui::Selectable(label, selected, 0, ImVec2(size.x + room, 0.0f));
+    bool picked = ImGui::Selectable(label, selected, 0, ImVec2(size.x + room, tall));
     ImGui::PopStyleColor();
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
-    draw_swatches(draw_list, corner);
+    corner.y += tall > 0.0f ? std::floor((tall - ImGui::GetFontSize()) * 0.5f) : 0.0f;
+    draw_swatches(draw_list, corner, retro_ui_palette()->text);
     draw_list->AddText(ImVec2(corner.x + room, corner.y), text, label, ImGui::FindRenderedTextEnd(label));
     return picked;
 }
@@ -245,11 +267,11 @@ static bool page_choice_item(const char* label, bool selected)
     const char* text_end = ImGui::FindRenderedTextEnd(label);
     float y = std::floor(corner.y + (height - lip - ImGui::GetFontSize()) * 0.5f) + (held ? lip : 0.0f);
     float inset = SIDE_PANEL_TEXT_INSET * block;
-    if (g_retro_ui.choice.swatch_count > 0)
-    {
-        draw_swatches(draw_list, ImVec2(corner.x + inset, y));
-    }
     uint32_t text = retro_ui_rest_text(palette, held);
+    if (g_retro_ui.choice.swatch_count > 0 || g_retro_ui.choice.icon_next)
+    {
+        draw_swatches(draw_list, ImVec2(corner.x + inset, y), text);
+    }
     draw_list->AddText(ImVec2(corner.x + inset + swatches_room(), y), retro_ui_color_imgui(text), label, text_end);
     return picked;
 }
@@ -279,9 +301,10 @@ bool retro_ui_begin_choice(const char* id, const char* preview)
 // One item of a choice, in a page's list or a combo; its swatches, if any, are used up.
 static bool choice_row(const char* shown, bool selected)
 {
-    bool picked = retro_ui_page_mode()                 ? page_choice_item(shown, selected)
-                  : g_retro_ui.choice.swatch_count > 0 ? swatch_selectable(shown, selected)
-                                                       : ImGui::Selectable(shown, selected);
+    bool before_name = g_retro_ui.choice.swatch_count > 0 || g_retro_ui.choice.icon_next;
+    bool picked = retro_ui_page_mode() ? page_choice_item(shown, selected)
+                  : before_name        ? swatch_selectable(shown, selected)
+                                       : ImGui::Selectable(shown, selected);
     if (selected && !retro_ui_page_mode())
     {
         // A combo opened with a pad starts on the current value, as a page's list does.
@@ -289,6 +312,7 @@ static bool choice_row(const char* shown, bool selected)
     }
     g_retro_ui.choice.swatch_count = 0;
     g_retro_ui.choice.swatch_led = false;
+    g_retro_ui.choice.icon_next = false;
     return picked;
 }
 

@@ -59,8 +59,44 @@ static void test_file()
     pad_extras_save(&extras, &again, "buttons:snes9x");
     pad_extras_load(&read, &again, "buttons:snes9x");
     check(read.extras.size() == 1 && read.extras[0].entries.empty(), "a deleted one leaves nothing behind");
+    // A ring of 8, from when it could have them: a linear menu with all of them.
+    settings_file_set(&again, "buttons:old", "1.shape", "ring");
+    for (int e = 1; e <= 8; e++)
+    {
+        settings_file_set(&again, "buttons:old", ("1.entry" + std::to_string(e) + ".plays").c_str(), "key:F1");
+    }
+    pad_extras_load(&read, &again, "buttons:old");
+    check(read.extras.size() == 1 && read.extras[0].shape == PadExtraShape::list && read.extras[0].entries.size() == 8, "a ring too big is a list");
     pad_extras_load(&read, &again, "buttons:other");
     check(read.extras.empty(), "another core has its own");
+}
+
+// The hexagon: its middle and its empty sectors pick nothing, and its sectors don't overlap.
+static void test_hexagon()
+{
+    PadExtra extra = menu_of(PadExtraShape::ring, 4, 0.5f, 0.5f);
+    PadExtraHexagon hexagon = pad_extra_hexagon(&extra, 420.0f, 195.0f);
+    check(pad_extra_entry_at(&extra, hexagon.x, hexagon.y, 420.0f, 195.0f) == -1, "the middle picks nothing");
+    check(pad_extra_entry_at(&extra, hexagon.x, hexagon.y - 80.0f, 420.0f, 195.0f) == 0, "far up: the first one");
+    PadExtraRect empty = pad_extra_entry_rect(&extra, 5, 420.0f, 195.0f);
+    check(pad_extra_entry_at(&extra, empty.x + 12.0f, empty.y + 12.0f, 420.0f, 195.0f) == -1, "an empty sector picks nothing");
+    bool apart = true;
+    for (float y = -hexagon.outer + 0.5f; y < hexagon.outer; y += 1.0f)
+    {
+        for (size_t s = 0; s < PAD_EXTRA_RING_MAX; s++)
+        {
+            float left = 0.0f;
+            float right = 0.0f;
+            float other_left = 0.0f;
+            float other_right = 0.0f;
+            bool here = pad_extra_sector_line(&hexagon, s, y, &left, &right);
+            for (size_t o = s + 1; here && o < PAD_EXTRA_RING_MAX; o++)
+            {
+                apart = apart && (!pad_extra_sector_line(&hexagon, o, y, &other_left, &other_right) || other_right <= left || other_left >= right);
+            }
+        }
+    }
+    check(apart, "the sectors don't overlap");
 }
 
 static void test_places()
@@ -173,6 +209,7 @@ int main()
 {
     test_file();
     test_places();
+    test_hexagon();
     test_play();
     PadGlyphs glyphs;
     pad_glyphs_load(&glyphs, "");
