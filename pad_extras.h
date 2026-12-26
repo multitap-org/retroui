@@ -1,7 +1,7 @@
 #pragma once
 
 // What the user adds to the touch pad in EDIT LAYOUT (Andrés, 2026-12-18):
-// loose buttons that play an action, menus of actions (a ring or a list) and
+// loose buttons that play an action, menus of actions (radial or linear) and
 // areas that move the mouse. One set per core (or per game); each one keeps a
 // place for the screen upright and one for it sideways.
 //
@@ -43,8 +43,8 @@ struct PadExtraAction
 enum class PadExtraShape
 {
     button,
-    ring,
-    list,
+    ring,         // RADIAL: a hexagon, a sector for each entry
+    list,         // LINEAR: a column
     mouse_area,
     count,
 };
@@ -60,7 +60,7 @@ struct PadExtra
 };
 
 constexpr size_t PAD_EXTRAS_MAX = 16;
-constexpr size_t PAD_EXTRA_RING_MAX = 8;
+constexpr size_t PAD_EXTRA_RING_MAX = 6;   // a hexagon's sectors (Andrés, 2026-12-26: a circle of pixels looked bad)
 constexpr size_t PAD_EXTRA_LIST_MAX = 12;
 constexpr float  PAD_EXTRA_SIZE_MIN = 0.5f;
 constexpr float  PAD_EXTRA_SIZE_MAX = 3.0f;
@@ -87,9 +87,23 @@ struct PadExtraRect
 
 // Where one is on a `width` x `height` screen, kept inside it.
 PadExtraRect pad_extra_rect(const PadExtra* extra, float width, float height);
-// Where an entry of its open menu is: round the button, or in a column beside it.
+// A radial menu open: a hexagon flat at the top and bottom, its middle (x, y),
+// from `inner` to `outer` (to its sides, not its corners). The first entry has
+// the top sector, then clockwise; a sector with no entry is there too.
+struct PadExtraHexagon
+{
+    float x = 0.0f;
+    float y = 0.0f;
+    float inner = 0.0f;
+    float outer = 0.0f;
+};
+PadExtraHexagon pad_extra_hexagon(const PadExtra* extra, float width, float height);
+// The part of `sector` on the line `y` (from the hexagon's middle), from its middle too; false: none.
+bool pad_extra_sector_line(const PadExtraHexagon* hexagon, size_t sector, float y, float* left, float* right);
+// Where an entry of its open menu is: a square in the middle of its sector, or a row in a column beside the button.
 PadExtraRect pad_extra_entry_rect(const PadExtra* extra, size_t entry, float width, float height);
-// The entry under a finger at (x, y); -1: none (the finger is still on the button).
+// The entry under a finger at (x, y), or the one that way; -1: none (a
+// hexagon's middle or an empty sector, a column's button).
 int32_t pad_extra_entry_at(const PadExtra* extra, float x, float y, float width, float height);
 
 // One of them this frame.
@@ -97,6 +111,7 @@ struct PadExtraPlay
 {
     uint64_t finger = 0;
     bool     held = false;     // a finger is on it (the one that went down there)
+    bool     left = false;     // a menu's: that finger has left the button (near an edge the menu opens under it)
     int32_t  entry = -1;       // a menu's entry under that finger
     int32_t  picked = -1;      // a menu let go on this entry, this frame only
     float    last_x = 0.0f;    // the finger's, window pixels
