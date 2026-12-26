@@ -229,7 +229,7 @@ void retro_ui_next_choice_swatches(const uint32_t* colors, uint32_t count);
 void retro_ui_next_choice_led(bool lit);
 // The next choice item has this icon before its name (kept until it's drawn),
 // 16 retro pixels a side; nullptr: its room only.
-void retro_ui_next_choice_picture(const UiPicture* picture);
+void retro_ui_next_choice_picture(const UiIconPicture* picture);
 // Inside a choice: its list opened this frame (read what it lists afresh).
 bool retro_ui_choice_opened();
 // The next choice opens its list now, as if its field were pressed (MENU >
@@ -769,7 +769,7 @@ void retro_ui_canvas(float width, float height);
 void retro_ui_canvas_on_item();
 void retro_ui_canvas_rect(float x, float y, float width, float height, uint32_t argb);
 // An icon or the user's own picture (ui_icons.h) in a `side` square.
-void retro_ui_canvas_picture(float x, float y, float side, const UiPicture* picture, uint32_t argb);
+void retro_ui_canvas_picture(float x, float y, float side, const UiIconPicture* picture, uint32_t argb);
 // A rectangle's outline, `thickness` pixels wide.
 void retro_ui_canvas_outline(float x, float y, float width, float height, uint32_t argb, float thickness);
 // A texture (as retro_ui_layer_image: the toolkit's texture id, e.g.

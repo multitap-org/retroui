@@ -36,9 +36,9 @@ void retro_ui_canvas_rect(float x, float y, float width, float height, uint32_t 
                                               retro_ui_color_imgui(argb));
 }
 
-void retro_ui_canvas_picture(float x, float y, float side, const UiPicture* picture, uint32_t argb)
+void retro_ui_canvas_picture(float x, float y, float side, const UiIconPicture* picture, uint32_t argb)
 {
-    ui_picture_draw(picture, g_retro_ui.canvas_corner.x + x, g_retro_ui.canvas_corner.y + y, side, argb);
+    ui_icon_picture_draw(picture, g_retro_ui.canvas_corner.x + x, g_retro_ui.canvas_corner.y + y, side, argb);
 }
 
 void retro_ui_canvas_outline(float x, float y, float width, float height, uint32_t argb, float thickness)

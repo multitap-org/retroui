@@ -9,7 +9,7 @@ static bool read_png(const char* path, uint32_t* rows)
 {
     SDL_Surface* png = SDL_LoadPNG(path);
     SDL_Surface* pixels = png != nullptr ? SDL_ConvertSurface(png, SDL_PIXELFORMAT_ARGB8888) : nullptr;
-    int side = static_cast<int>(UI_PICTURE_SIDE);
+    int side = static_cast<int>(UI_ICON_PICTURE_SIDE);
     bool ok = pixels != nullptr && pixels->w == pixels->h && (pixels->w == side || pixels->w == side / 2);
     for (int y = 0; ok && y < side; y++)
     {

@@ -143,7 +143,7 @@ void retro_ui_next_choice_led(bool lit)
     choice->swatch_led = true;
 }
 
-void retro_ui_next_choice_picture(const UiPicture* picture)
+void retro_ui_next_choice_picture(const UiIconPicture* picture)
 {
     g_retro_ui.choice.icon_next = true;
     g_retro_ui.choice.icon = picture;
@@ -177,7 +177,7 @@ static void draw_swatches(ImDrawList* draw_list, ImVec2 corner, uint32_t text)
         float side = ICON_SIDE * block;
         if (choice->icon != nullptr)
         {
-            ui_picture_draw(choice->icon, corner.x, corner.y + std::floor((ImGui::GetFontSize() - side) * 0.5f), side, text);
+            ui_icon_picture_draw(choice->icon, corner.x, corner.y + std::floor((ImGui::GetFontSize() - side) * 0.5f), side, text);
         }
         return;
     }

@@ -234,7 +234,7 @@ struct RetroUiChoiceState
     uint32_t swatch_count = 0;
     bool     swatch_led = false;                // the one swatch is an activity LED (retro_ui_next_choice_led)
     bool     icon_next = false;                 // retro_ui_next_choice_picture
-    const UiPicture* icon = nullptr;            // ... nullptr: only its room
+    const UiIconPicture* icon = nullptr;        // ... nullptr: only its room
 };
 
 // retro_ui_widgets.cpp: how the button being drawn looks.

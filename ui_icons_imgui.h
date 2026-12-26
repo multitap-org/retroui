@@ -17,4 +17,4 @@ void ui_icons_imgui_add();
 void ui_icon_draw(UiIcon icon, float x, float y, float side, uint32_t argb);
 
 // The same for an icon or the user's own picture, which is always in whole pixels.
-void ui_picture_draw(const UiPicture* picture, float x, float y, float side, uint32_t argb);
+void ui_icon_picture_draw(const UiIconPicture* picture, float x, float y, float side, uint32_t argb);

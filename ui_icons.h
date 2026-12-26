@@ -24,11 +24,11 @@ extern const UiIconFile UI_ICON_FILES[UI_ICON_COUNT];   // by UiIcon; `none` has
 
 // An icon, or a picture of the user's own (icon `none`): 32 rows of 32 bits, the
 // leftmost the highest.
-constexpr uint32_t UI_PICTURE_SIDE = 32;
-struct UiPicture
+constexpr uint32_t UI_ICON_PICTURE_SIDE = 32;
+struct UiIconPicture
 {
     UiIcon   icon = UiIcon::none;
-    uint32_t rows[UI_PICTURE_SIDE] = {};
+    uint32_t rows[UI_ICON_PICTURE_SIDE] = {};
 };
 
 // The size of an icon's pixels, in screen pixels, with the pixel font: the

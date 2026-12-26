@@ -14,7 +14,7 @@ constexpr float MENU_FILL = 0.85f;   // an open menu is read over the game whate
 void pad_glyph_draw(const TouchUi* ui, const PadGlyph* glyph, float x, float y, float side, uint32_t argb)
 {
     float scale = static_cast<float>(ui->scale);
-    ui_picture_draw(&glyph->picture, std::floor(x * scale), std::floor(y * scale), side * scale, argb);
+    ui_icon_picture_draw(&glyph->picture, std::floor(x * scale), std::floor(y * scale), side * scale, argb);
 }
 
 static void centered_text(const TouchUi* ui, const PadExtraRect* rect, float y, const char* text, uint32_t argb)

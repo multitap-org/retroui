@@ -13,9 +13,9 @@
 
 struct PadGlyph
 {
-    std::string id;         // the file's name without .png
-    UiPicture   picture;
-    bool        own = false;   // the user's
+    std::string   id;   // the file's name without .png
+    UiIconPicture picture;
+    bool          own = false;   // the user's
 };
 
 struct PadGlyphs

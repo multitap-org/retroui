@@ -130,23 +130,23 @@ static void draw_rows(const uint32_t* rows, float x, float y, float side, uint32
 {
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     ImU32 color = retro_ui_color_imgui(argb);
-    float pixel = side / static_cast<float>(UI_PICTURE_SIDE);
+    float pixel = side / static_cast<float>(UI_ICON_PICTURE_SIDE);
     uint32_t row = 0;
-    while (row < UI_PICTURE_SIDE)
+    while (row < UI_ICON_PICTURE_SIDE)
     {
         // Equal rows together: a 16 x 16 picture is doubled.
         uint32_t end = row + 1;
-        while (end < UI_PICTURE_SIDE && rows[end] == rows[row])
+        while (end < UI_ICON_PICTURE_SIDE && rows[end] == rows[row])
         {
             end++;
         }
         float top = std::floor(y + static_cast<float>(row) * pixel);
         float bottom = std::floor(y + static_cast<float>(end) * pixel);
         uint32_t column = 0;
-        while (column < UI_PICTURE_SIDE)
+        while (column < UI_ICON_PICTURE_SIDE)
         {
             uint32_t first = column;
-            while (column < UI_PICTURE_SIDE && (rows[row] & (0x80000000u >> column)) != 0)
+            while (column < UI_ICON_PICTURE_SIDE && (rows[row] & (0x80000000u >> column)) != 0)
             {
                 column++;
             }
@@ -161,7 +161,7 @@ static void draw_rows(const uint32_t* rows, float x, float y, float side, uint32
     }
 }
 
-void ui_picture_draw(const UiPicture* picture, float x, float y, float side, uint32_t argb)
+void ui_icon_picture_draw(const UiIconPicture* picture, float x, float y, float side, uint32_t argb)
 {
     if (picture->icon != UiIcon::none)
     {
