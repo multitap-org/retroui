@@ -141,6 +141,54 @@ static float even_room(float length, float content)
     return std::fmod(room, 2.0f) != 0.0f ? length + 1.0f : length;
 }
 
+// Whether face button `index` is one of four around an empty middle, each as
+// big as it (Y X B A; not a slant, a row or a square): that middle's place, and
+// the button's step from it, across and down.
+static bool face_cross(const PadLayout* layout, int32_t index, float* middle_x, float* middle_y, int32_t* across, int32_t* down)
+{
+    if (layout->parts[index].group != PadGroup::face)
+    {
+        return false;
+    }
+    float x = 0.0f;
+    float y = 0.0f;
+    float width = 0.0f;
+    float height = 0.0f;
+    pad_layout_part_rect(layout, index, &x, &y, &width, &height);
+    float left = x;
+    float top = y;
+    float right = x + width;
+    float bottom = y + height;
+    int32_t count = 0;
+    for (int32_t i = 0; i < layout->count; i++)   // (the ones a style hides too: they keep the middle)
+    {
+        if (layout->parts[i].group != PadGroup::face)
+        {
+            continue;
+        }
+        float px = 0.0f;
+        float py = 0.0f;
+        float pw = 0.0f;
+        float ph = 0.0f;
+        pad_layout_part_rect(layout, i, &px, &py, &pw, &ph);
+        left = std::fmin(left, px);
+        top = std::fmin(top, py);
+        right = std::fmax(right, px + pw);
+        bottom = std::fmax(bottom, py + ph);
+        count++;
+    }
+    float slack = width * 0.02f;
+    if (count != 4 || std::fabs(right - left - 3.0f * width) > slack || std::fabs(bottom - top - 3.0f * height) > slack)
+    {
+        return false;
+    }
+    *middle_x = left + width;
+    *middle_y = top + height;
+    *across = static_cast<int32_t>(std::lround((x - *middle_x) / width));
+    *down = static_cast<int32_t>(std::lround((y - *middle_y) / height));
+    return (*across == 0) != (*down == 0);
+}
+
 void pad_layout_part_screen_rect(const TouchUi* ui, const PadFrame* frame, const PadLayout* layout, int32_t index,
                                  const PadPart* shown, float* x, float* y, float* width, float* height, PadSide* open)
 {
@@ -212,6 +260,25 @@ void pad_layout_part_screen_rect(const TouchUi* ui, const PadFrame* frame, const
         *y = retro_pixels(ui, top);
         *width = retro_pixels(ui, cw);
         *height = retro_pixels(ui, ch);
+        return;
+    }
+    // The face buttons in a cross, as the d-pad: one size for the four, laid out
+    // from the empty middle, each corner toward it one pixel shared with the
+    // button beside it (Andrés, 2026-12-26: without a fill they were seen apart).
+    float cross_x = 0.0f;
+    float cross_y = 0.0f;
+    int32_t across = 0;
+    int32_t down = 0;
+    if (face_cross(layout, index, &cross_x, &cross_y, &across, &down))
+    {
+        float cell_width = even_room(window_pixels(ui, pad_size(frame, rw)), label_width(ui, "A", layout->parts[index].size));
+        float cell_height = even_room(window_pixels(ui, pad_size(frame, rh)),
+                                      static_cast<float>(PIXEL_FONT_GLYPH_HEIGHT) * font_pixel(ui, layout->parts[index].size));
+        float overlap = layout->look != nullptr ? window_pixels(ui, 1.0f) : 0.0f;
+        *x = retro_pixels(ui, window_pixels(ui, pad_x(frame, cross_x)) + static_cast<float>(across) * (cell_width - overlap));
+        *y = retro_pixels(ui, window_pixels(ui, pad_y(frame, cross_y)) + static_cast<float>(down) * (cell_height - overlap));
+        *width = retro_pixels(ui, cell_width);
+        *height = retro_pixels(ui, cell_height);
         return;
     }
     // Any other part: its edges on the window's pixels, grown by a pixel
