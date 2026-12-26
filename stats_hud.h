@@ -1,10 +1,11 @@
 #pragma once
 
 // The connection HUD over a streamed game (Andrés, 2026-12-18; the mockup:
-// piccolo-agents docs/mockups/piccoletto-hud): two see-through squares at the
-// top right of the picture and a card that one of them shows and hides.
+// piccolo-agents docs/mockups/piccoletto-hud): see-through squares at the top
+// right of the picture, or under it on a screen held upright (Andrés,
+// 2026-12-25), and a card that one of them shows and hides.
 //
-//   +--------------------------------------- [▂▄▆█] [☰] +
+//   +--------------------------------- [pad] [▂▄▆█] [☰] +
 //   | +--------------------------+                       |
 //   | | ■□□□ GUEST · PORT 1      |                       |
 //   | | ▂▄▆█ 20 MS · 0% LOSS     |    (the game)         |
@@ -14,7 +15,9 @@
 // The HUD square is also the basic indicator: its four bars are white while
 // all is well, amber then red with fewer bars as the connection gets worse
 // (stats_hud_level: one table for piccoletto's app and its web page). The
-// menu square shows ☰ and opens the frontend's menu. The card reads top to
+// menu square shows ☰ and opens the frontend's menu; the pad's, a gamepad,
+// shows and hides the touch controls. The card has a small button for its next
+// level, as piccolo's STATISTICS (fps_meter.h). It reads top to
 // bottom in a fixed order: the port's LEDs and who this device is, the ping
 // with its bars and loss, the frame rate and bitrate, then a line of losses
 // only while there are any. It stays in a corner of the picture, the one the
@@ -125,6 +128,14 @@ constexpr uint32_t STATS_HUD_CARD_EXTRA = 0xFFB8C4DCu;
 constexpr float    STATS_HUD_CARD_PAD = 4.0f;           // inside the card
 constexpr float    STATS_HUD_CARD_LINE_GAP = 3.0f;
 
+// The button that changes a card's level, at its bottom left (beside the text
+// on a card of one line). It draws the card's lines, more at each level: bars
+// looked like a phone's signal (Andrés, 2026-12-20).
+constexpr float    STATS_HUD_BUTTON = 13.0f;      // its side
+constexpr float    STATS_HUD_BUTTON_GAP = 3.0f;   // to what is beside it
+constexpr uint32_t STATS_HUD_BUTTON_LINES = 5;
+constexpr float    STATS_HUD_BUTTON_WIDTHS[STATS_HUD_BUTTON_LINES] = {9.0f, 5.0f, 7.0f, 9.0f, 9.0f};
+
 constexpr uint32_t STATS_HUD_PORTS = 4;
 
 constexpr uint32_t STATS_HUD_MORE = 6;
@@ -149,6 +160,8 @@ struct StatsHudCard
     uint32_t      graph_after = 0;
     float         graph_usual_ms = 0.0f;
     float         graph_ms[STATS_HUD_COLUMNS] = {};   // oldest first; 0: nothing there
+    uint32_t      button_lines = 0;                   // the level's button: the lines it draws, 1..STATS_HUD_BUTTON_LINES (0: no button)
+    bool          button_held = false;                // a finger is on it
 };
 
 // A graph's column against the usual time: amber past 1.3 times, red past 2.5
@@ -162,15 +175,20 @@ void stats_hud_card_size(const TouchUi* ui, const StatsHudCard* card, float* wid
 // The card with its top left at (x, y).
 void stats_hud_card_draw(const TouchUi* ui, const StatsHudCard* card, float x, float y);
 
-// Where the squares go: the HUD square left of the menu square, at the
-// screen's top right.
-StatsHudRect stats_hud_square_rect(const TouchUi* ui);
-StatsHudRect stats_hud_menu_rect(const TouchUi* ui);
-// Both, for stats_hud_place's keep_out.
-StatsHudRect stats_hud_squares_rect(const TouchUi* ui);
+// Where a finger presses the level's button of a card at (x, y): the card's
+// whole corner, since the button alone is small for one. Empty without a button.
+StatsHudRect stats_hud_card_button(const TouchUi* ui, const StatsHudCard* card, float x, float y);
 
-// The HUD square: the level's bars, lit while the card shows. True when tapped.
-bool stats_hud_square(const TouchUi* ui, const char* id, const StatsHudLevel* level, bool lit);
+// A row of `count` squares, its right end STATS_HUD_SQUARE_MARGIN from the
+// screen's right edge and its top at `y`; stats_hud_place's keep_out too.
+StatsHudRect stats_hud_squares_rect(const TouchUi* ui, uint32_t count, float y);
+// The row's square `index`, from the left.
+StatsHudRect stats_hud_square_of(const StatsHudRect* row, uint32_t index);
 
-// The menu square (☰). True when tapped.
-bool stats_hud_menu_square(const TouchUi* ui, const char* id);
+// Each draws its square at `rect`; true when tapped. The HUD's: the level's
+// bars, lit while the card shows.
+bool stats_hud_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, const StatsHudLevel* level, bool lit);
+// The touch controls' (a gamepad), lit while they show.
+bool stats_hud_pad_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, bool lit);
+// The menu's (☰).
+bool stats_hud_menu_square(const TouchUi* ui, const char* id, const StatsHudRect* rect);
