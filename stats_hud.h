@@ -87,6 +87,14 @@ constexpr float STATS_HUD_SQUARE_MARGIN = 4.0f;  // from the screen's top right
 constexpr float STATS_HUD_SQUARE_GAP = 4.0f;     // between two of them
 constexpr float STATS_HUD_MARGIN = 4.0f;         // the card from the picture's edges
 
+// The HUD square's four bars (piccolo's overlay draws them too).
+constexpr float STATS_HUD_BAR_WIDTH = 2.0f;
+constexpr float STATS_HUD_BAR_GAP = 1.0f;
+constexpr float STATS_HUD_BARS_WIDTH = static_cast<float>(STATS_HUD_BARS) * (STATS_HUD_BAR_WIDTH + STATS_HUD_BAR_GAP) - STATS_HUD_BAR_GAP;
+constexpr float STATS_HUD_BAR_LOWEST = 3.0f;     // the first one's height...
+constexpr float STATS_HUD_BAR_STEP = 2.0f;       // ...and what each adds
+constexpr float STATS_HUD_BARS_HEIGHT = STATS_HUD_BAR_LOWEST + static_cast<float>(STATS_HUD_BARS - 1) * STATS_HUD_BAR_STEP;
+
 struct StatsHudRect
 {
     float x = 0.0f;
@@ -134,12 +142,13 @@ constexpr float    STATS_HUD_CARD_PAD = 4.0f;           // inside the card
 constexpr float    STATS_HUD_CARD_LINE_GAP = 3.0f;
 
 // The button that changes a card's level, at its bottom left (beside the text
-// on a card of one line). It draws the card's lines, more at each level: bars
-// looked like a phone's signal (Andrés, 2026-12-20).
+// on a card of one line). It draws a line for each level: one, two and three
+// (Andrés, 2026-12-26). Bars looked like a phone's signal there (Andrés, 2026-12-20).
 constexpr float    STATS_HUD_BUTTON = 13.0f;      // its side
 constexpr float    STATS_HUD_BUTTON_GAP = 3.0f;   // to what is beside it
-constexpr uint32_t STATS_HUD_BUTTON_LINES = 5;
-constexpr float    STATS_HUD_BUTTON_WIDTHS[STATS_HUD_BUTTON_LINES] = {9.0f, 5.0f, 7.0f, 9.0f, 9.0f};
+constexpr uint32_t STATS_HUD_BUTTON_LINES = 3;
+constexpr float    STATS_HUD_BUTTON_WIDTHS[STATS_HUD_BUTTON_LINES] = {9.0f, 5.0f, 7.0f};
+constexpr float    STATS_HUD_BUTTON_LINE_STEP = 3.0f;   // from a line's top to the next one's: one pixel each, two between them
 
 // The touch controls' square: a gamepad, a character per retro pixel.
 constexpr uint32_t STATS_HUD_PAD_ICON_WIDTH = 13;
