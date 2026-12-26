@@ -29,9 +29,40 @@ static bool overlap(const PadPart* a, const PadPart* b)
     return a->x < b->x + b->width && b->x < a->x + a->width && a->y < b->y + b->height && b->y < a->y + a->height;
 }
 
+// Four face buttons touch at their corners, as the d-pad's arms: they are
+// drawn around an empty middle of their size (pad_layout_part_screen_rect).
+static void check_face_cross(const PadLayout* layout)
+{
+    const PadPart* face[4] = {};
+    int32_t count = 0;
+    for (int32_t i = 0; i < layout->count; i++)
+    {
+        if (layout->parts[i].group == PadGroup::face)
+        {
+            face[count % 4] = &layout->parts[i];
+            count++;
+        }
+    }
+    if (count != 4)
+    {
+        return;
+    }
+    float x = 0.0f;
+    float y = 0.0f;
+    float width = 0.0f;
+    float height = 0.0f;
+    pad_layout_group_rect(layout, PadGroup::face, &x, &y, &width, &height);
+    char what[160];
+    std::snprintf(what, sizeof(what), "%s: the face buttons in a 3 x 3 cross", layout->name);
+    check(width > face[0]->width * 2.99f && width < face[0]->width * 3.01f && height > face[0]->height * 2.99f &&
+              height < face[0]->height * 3.01f,
+          what);
+}
+
 static void check_layout(const PadLayout* layout)
 {
     char what[160];
+    check_face_cross(layout);
     for (int32_t i = 0; i < layout->count; i++)
     {
         const PadPart* part = &layout->parts[i];
