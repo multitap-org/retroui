@@ -48,6 +48,9 @@ struct PadLook
     float border     = 0.5f;
     float labels     = 0.7f;
     float background = 1.0f;   // the frontend draws that layer; the editor's slider sets it
+    // The shapes (pad_shape.h; Andrés, 2026-12-26), the user's in every theme.
+    float rounding   = 0.0f;   // the corners: 0 square, 1 as round as they go (a circle, a pill)
+    bool  smooth     = false;  // round corners with soft edges, not in steps of a retro pixel
 };
 
 // What moves together in EDIT LAYOUT.

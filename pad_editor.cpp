@@ -355,56 +355,55 @@ static uint32_t covered(const EditedThings* things, const PadExtraRect* bar)
     return count;
 }
 
-// OPACITY's rows; returns the y under them.
-static float opacity_rows(PadEditor* editor, const TouchUi* ui, PadLayout* layout, float x, float y, float inner)
+// LOOK's rows, every layout's (instead of the others: they need the room).
+struct LookRow
+{
+    const char* id;
+    const char* name;
+    float*      value;
+};
+constexpr size_t LOOK_ROWS = 5;
+
+static void look_rows(PadEditor* editor, const TouchUi* ui, float x, float y, float inner)
+{
+    const LookRow looks[LOOK_ROWS] = {{"##fill", editor->text.fill, &editor->look->fill},
+                                      {"##border", editor->text.border, &editor->look->border},
+                                      {"##labels", editor->text.labels, &editor->look->labels},
+                                      {"##background", editor->text.background, &editor->look->background},
+                                      {"##rounding", editor->text.rounding, &editor->look->rounding}};
+    // The sliders start after the widest name (in its language), and a gap.
+    float name_width = 0.0f;
+    for (size_t i = 0; i < LOOK_ROWS; i++)
+    {
+        float wide = touch_ui_text_width(ui, looks[i].name, TouchText::normal) + BAR_GAP;
+        name_width = wide > name_width ? wide : name_width;
+    }
+    for (size_t i = 0; i < LOOK_ROWS; i++)
+    {
+        const LookRow* row = &looks[i];
+        touch_ui_text(ui, x, touch_ui_centered_text_y(ui, y, BAR_SLIDER, TouchText::normal), row->name, ui->palette.text,
+                      TouchText::normal);
+        char value[16];
+        std::snprintf(value, sizeof(value), "%d%%", static_cast<int>(std::lround(*row->value * 100.0f)));
+        if (touch_ui_slider(ui, row->id, row->value, value, x + name_width, y, inner - name_width, BAR_SLIDER))
+        {
+            editor->look_changed = true;
+        }
+        y += BAR_SLIDER + BAR_GAP;
+    }
+}
+
+// Without a look, the layout's own opacity.
+static void opacity_row(PadEditor* editor, const TouchUi* ui, PadLayout* layout, float x, float y, float inner)
 {
     char value[16];
-    if (editor->look != nullptr)
+    std::snprintf(value, sizeof(value), "%d%%", static_cast<int>(std::lround(layout->alpha * 100.0f)));
+    int32_t step = stepper(ui, "##opacity", editor->text.opacity, value, x, y, inner);
+    if (step != 0)
     {
-        // FILL / BORDER / LABELS / BACKGROUND: the look's opacities, every layout's.
-        struct Row
-        {
-            const char* id;
-            const char* name;
-            float*      value;
-        };
-        Row looks[] = {{"##fill", editor->text.fill, &editor->look->fill},
-                       {"##border", editor->text.border, &editor->look->border},
-                       {"##labels", editor->text.labels, &editor->look->labels},
-                       {"##background", editor->text.background, &editor->look->background}};
-        // The sliders start after the widest name (in its language), and a gap.
-        float name_width = 0.0f;
-        constexpr size_t LOOK_ROWS = sizeof(looks) / sizeof(looks[0]);
-        for (size_t i = 0; i < LOOK_ROWS; i++)
-        {
-            float wide = touch_ui_text_width(ui, looks[i].name, TouchText::normal) + BAR_GAP;
-            name_width = wide > name_width ? wide : name_width;
-        }
-        for (size_t i = 0; i < LOOK_ROWS; i++)
-        {
-            const Row* row = &looks[i];
-            touch_ui_text(ui, x, touch_ui_centered_text_y(ui, y, BAR_SLIDER, TouchText::normal), row->name, ui->palette.text,
-                          TouchText::normal);
-            std::snprintf(value, sizeof(value), "%d%%", static_cast<int>(std::lround(*row->value * 100.0f)));
-            if (touch_ui_slider(ui, row->id, row->value, value, x + name_width, y, inner - name_width, BAR_SLIDER))
-            {
-                editor->look_changed = true;
-            }
-            y += BAR_SLIDER + BAR_GAP;
-        }
+        layout->alpha = clampf(layout->alpha + static_cast<float>(step) * OPACITY_STEP, PAD_ALPHA_MIN, 1.0f);
+        layout->alpha_set = true;
     }
-    else
-    {
-        std::snprintf(value, sizeof(value), "%d%%", static_cast<int>(std::lround(layout->alpha * 100.0f)));
-        int32_t step = stepper(ui, "##opacity", editor->text.opacity, value, x, y, inner);
-        if (step != 0)
-        {
-            layout->alpha = clampf(layout->alpha + static_cast<float>(step) * OPACITY_STEP, PAD_ALPHA_MIN, 1.0f);
-            layout->alpha_set = true;
-        }
-        y += BAR_ROW + BAR_GAP;
-    }
-    return y;
 }
 
 // The rows under the title, from (x, y); `picked`: the loose button picked.
@@ -413,21 +412,34 @@ static bool toolbar_rows(PadEditor* editor, const TouchUi* ui, PadLayout* layout
 {
     float* size = picked != nullptr ? &picked->size : &layout->groups[static_cast<int32_t>(editor->selected)].scale;
     float size_max = picked != nullptr ? PAD_EXTRA_SIZE_MAX : PAD_SCALE_MAX;
-    // OPACITY (shows its rows) and the picked thing's size.
+    // LOOK or OPACITY (its rows) and the picked thing's size; on LOOK, SMOOTH there.
     bool rows_shown = editor->opacities;   // (as the toolbar counted them: the button changes it for the next frame)
     char value[16];
     std::snprintf(value, sizeof(value), "%d%%", static_cast<int>(std::lround(*size * 100.0f)));
-    if (touch_ui_button(ui, "##opacities", x, y, inner - STEPPER_WIDTH - BAR_GAP, BAR_ROW, editor->text.opacity,
+    if (touch_ui_button(ui, "##opacities", x, y, inner - STEPPER_WIDTH - BAR_GAP, BAR_ROW,
+                        editor->look != nullptr ? editor->text.look : editor->text.opacity,
                         editor->opacities ? TouchButton::primary : TouchButton::normal, TouchText::normal))
     {
         editor->opacities = !editor->opacities;
+    }
+    if (rows_shown && editor->look != nullptr)
+    {
+        if (touch_ui_button(ui, "##smooth", x + inner - STEPPER_WIDTH, y, STEPPER_WIDTH, BAR_ROW, editor->text.smooth,
+                            editor->look->smooth ? TouchButton::primary : TouchButton::normal, TouchText::normal))
+        {
+            editor->look->smooth = !editor->look->smooth;
+            editor->look_changed = true;
+        }
+        look_rows(editor, ui, x, y + BAR_ROW + BAR_GAP, inner);
+        return false;
     }
     int32_t step = touch_ui_stepper(ui, "##size", value, x + inner - STEPPER_WIDTH, y, STEPPER_WIDTH, BAR_ROW);
     *size = clampf(*size + static_cast<float>(step) * SIZE_STEP, PAD_SCALE_MIN, size_max);
     y += BAR_ROW + BAR_GAP;
     if (rows_shown)
     {
-        y = opacity_rows(editor, ui, layout, x, y, inner);
+        opacity_row(editor, ui, layout, x, y, inner);
+        y += BAR_ROW + BAR_GAP;
     }
     if (picked != nullptr || pad_layout_has_group(layout, editor->selected))
     {
@@ -468,19 +480,17 @@ static bool toolbar(PadEditor* editor, const TouchUi* ui, const PadFrame* frame,
     float screen_width = touch_ui_width(ui);
     float screen_height = touch_ui_height(ui);
     PadExtra* picked = picked_extra(editor);
-    float rows = 2.0f;       // OPACITY and the size, SNAP / RESET / DONE
-    float sliders = 0.0f;
-    if (editor->opacities && editor->look != nullptr)
-    {
-        sliders = 4.0f;      // FILL / BORDER / LABELS / BACKGROUND
-    }
-    else if (editor->opacities)
-    {
-        rows += 1.0f;        // the layout's own
-    }
     bool any_picked = picked != nullptr || pad_layout_has_group(layout, editor->selected);   // (else every group is gone)
-    rows += any_picked ? 1.0f : 0.0f;
-    rows += editor->extras != nullptr ? 1.0f : 0.0f;
+    float rows = 1.0f;       // LOOK and SMOOTH
+    float sliders = static_cast<float>(LOOK_ROWS);
+    if (!editor->opacities || editor->look == nullptr)
+    {
+        rows = 2.0f;         // OPACITY and the size, SNAP / RESET / DONE
+        rows += editor->opacities ? 1.0f : 0.0f;   // the layout's own
+        rows += any_picked ? 1.0f : 0.0f;
+        rows += editor->extras != nullptr ? 1.0f : 0.0f;
+        sliders = 0.0f;
+    }
     PadExtraRect bar;
     bar.width = clampf(std::floor(screen_width * BAR_SHARE), BAR_WIDTH_MIN, BAR_WIDTH_MAX);
     bar.width = bar.width < screen_width - 2.0f * BAR_MARGIN ? bar.width : screen_width - 2.0f * BAR_MARGIN;

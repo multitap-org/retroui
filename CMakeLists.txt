@@ -87,6 +87,7 @@ add_library(retroui STATIC
     touch_ui.cpp
     pad_layout.cpp
     pad_layout_parts.cpp
+    pad_shape.cpp
     pad_layout_play.cpp
     pad_layouts.cpp
     pad_editor.cpp

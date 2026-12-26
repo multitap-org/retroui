@@ -2,16 +2,17 @@
 
 // EDIT LAYOUT: drag any group of the pad (d-pad, buttons, a stick...) to move
 // it, - / + resizes the picked group, OPACITY - / + the whole layout (for
-// overlays; with a frontend's PadLook, four sliders instead: FILL, BORDER,
-// LABELS and BACKGROUND, for every layout), DELETE takes the picked group away
+// overlays; with a frontend's PadLook, LOOK instead, which has the toolbar for
+// itself while it is on: FILL, BORDER, LABELS, BACKGROUND, ROUNDING and SMOOTH,
+// for every layout), DELETE takes the picked group away
 // (Andrés, 2026-12-26), SNAP keeps the groups' moves on an 8 dp grid and lines up a loose button, or
 // the frontend's block, with what it is let go near (pad_align.h), RESET puts everything
 // back, DONE leaves (the app saves). Two fingers anywhere pinch the picked
 // group's size (dragging stops while they're down).
 //
 // The toolbar covers as little of the pad as it can (Andrés, 2026-12-26: "el
-// editor tapa el overlay"): it has the menus' rows, the opacities only while
-// OPACITY is on; it goes at the top, between the shoulders or over the
+// editor tapa el overlay"): it has the menus' rows, the look's only while
+// LOOK is on; it goes at the top, between the shoulders or over the
 // picture, or at the bottom when that covers less, never on the picked group
 // if it can; it is away while something is dragged or pinched; and its arrow
 // leaves only its title, to reach what is under it (Andrés, 2026-12-26).
@@ -32,10 +33,13 @@ struct PadEditorText
 {
     const char* title      = "EDIT LAYOUT";
     const char* opacity    = "OPACITY";
+    const char* look       = "LOOK";       // OPACITY's button with a PadLook
     const char* fill       = "FILL";
     const char* border     = "BORDER";
     const char* labels     = "LABELS";
     const char* background = "BACKGROUND";
+    const char* rounding   = "ROUNDING";
+    const char* smooth     = "SMOOTH";
     const char* snap       = "SNAP";
     const char* reset      = "RESET";
     const char* done       = "DONE";
@@ -76,7 +80,7 @@ struct PadEditor
     float    pinch_distance = 0.0f;   // between the two fingers when the pinch began
     float    pinch_scale    = 1.0f;   // the group's size then
     bool     dragging       = false;  // something was moving last frame: no toolbar
-    bool     opacities      = false;  // OPACITY is on: its rows show
+    bool     opacities      = false;  // OPACITY (LOOK) is on: its rows show
     bool     collapsed      = false;  // only the toolbar's title shows
     // The frontend's look (PadLook): its sliders change it; `look_changed`
     // says so (the frontend keeps it and clears the flag). nullptr: OPACITY.

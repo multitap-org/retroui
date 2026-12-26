@@ -7,6 +7,7 @@
 #include <cmath>
 #include <cstring>
 
+#include "pad_shape.h"
 #include "pixel_font.h"
 #include "retropad.h"
 
@@ -253,34 +254,18 @@ void pad_part_draw_open(const TouchUi* ui, const PadPart* part, float x, float y
     }
     // An open side (a d-pad arm's, toward the middle): neither face nor
     // outline on its last line, which is the middle's outline.
-    float line = 1.0f;
-    float fill_x = open == PadSide::right || open == PadSide::left ? x + (open == PadSide::left ? line : 0.0f) : x;
-    float fill_y = open == PadSide::bottom || open == PadSide::top ? y + (open == PadSide::top ? line : 0.0f) : y;
-    float fill_width = open == PadSide::right || open == PadSide::left ? width - line : width;
-    float fill_height = open == PadSide::bottom || open == PadSide::top ? height - line : height;
-    touch_ui_rect(ui, fill_x, fill_y, fill_width, fill_height, retro_ui_color_with_alpha(held ? lit : face, face_alpha));
+    float line = window_pixels(ui, 1.0f);
+    PadShape shape = pad_shape(window_pixels(ui, x), window_pixels(ui, y), window_pixels(ui, width), window_pixels(ui, height), line,
+                               look, open);
+    PadShape inside = shape;
+    inside.x += open == PadSide::left ? line : 0.0f;
+    inside.y += open == PadSide::top ? line : 0.0f;
+    inside.width -= open == PadSide::left || open == PadSide::right ? line : 0.0f;
+    inside.height -= open == PadSide::top || open == PadSide::bottom ? line : 0.0f;
+    pad_shape_fill(&inside, retro_ui_color_with_alpha(held ? lit : face, face_alpha));
     if (look != nullptr && look->border > 0.0f)
     {
-        uint32_t ink = retro_ui_color_with_alpha(palette->pad_border, look->border);
-        if (open != PadSide::top)
-        {
-            touch_ui_rect(ui, x, y, width, line, ink);
-        }
-        if (open != PadSide::bottom)
-        {
-            touch_ui_rect(ui, x, y + height - line, width, line, ink);
-        }
-        // The sides between them, so the corners aren't drawn twice.
-        float side_y = open == PadSide::top ? y : y + line;
-        float side_bottom = open == PadSide::bottom ? y + height : y + height - line;
-        if (open != PadSide::left)
-        {
-            touch_ui_rect(ui, x, side_y, line, side_bottom - side_y, ink);
-        }
-        if (open != PadSide::right)
-        {
-            touch_ui_rect(ui, x + width - line, side_y, line, side_bottom - side_y, ink);
-        }
+        pad_shape_outline(&shape, retro_ui_color_with_alpha(palette->pad_border, look->border));
     }
     if (part->kind == PadPartKind::stick)
     {
@@ -297,8 +282,8 @@ void pad_part_draw_open(const TouchUi* ui, const PadPart* part, float x, float y
         float travel_y = (block_height - nub_height) * 0.5f;
         float nub_x = window_pixels(ui, x) + std::floor(travel_x + stick_x * travel_x);
         float nub_y = window_pixels(ui, y) + std::floor(travel_y + stick_y * travel_y);
-        touch_ui_rect(ui, retro_pixels(ui, nub_x), retro_pixels(ui, nub_y), retro_pixels(ui, nub_width),
-                      retro_pixels(ui, nub_height), retro_ui_color_with_alpha(nub, nub_alpha));
+        PadShape nub_shape = pad_shape(nub_x, nub_y, nub_width, nub_height, line, look, PadSide::none);
+        pad_shape_fill(&nub_shape, retro_ui_color_with_alpha(nub, nub_alpha));
     }
     if (part->label[0] != '\0')
     {
