@@ -60,6 +60,27 @@ static int mouse_parts_in(const PadPictureMouseLit* mouse, ImU32 color)
     return count / 4;
 }
 
+// ...and by the DS.
+static int ds_parts_in(const PadPictureLit* set, ImU32 color)
+{
+    ImGui::GetIO().DeltaTime = 0.016f;
+    ImGui::NewFrame();
+    ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
+    ImGui::SetNextWindowSize(ImVec2(400.0f, 300.0f));
+    ImGui::Begin("ds", nullptr, ImGuiWindowFlags_NoDecoration);
+    ImDrawList* list = ImGui::GetWindowDrawList();
+    int before = list->VtxBuffer.Size;
+    pad_picture_draw_ds_on_dark(set, 2.0f, 200.0f);
+    int count = 0;
+    for (int v = before; v < list->VtxBuffer.Size; v++)
+    {
+        count += list->VtxBuffer[v].col == color ? 1 : 0;
+    }
+    ImGui::End();
+    ImGui::Render();
+    return count / 4;
+}
+
 int main()
 {
     headless_imgui_begin(400.0f, 300.0f);
@@ -92,6 +113,14 @@ int main()
     check(mouse_parts_in(&mouse, done) == 3, "mouse: right button and the cross (two rectangles) done");
     PadPictureMouseLit idle;
     check(mouse_parts_in(&idle, lit) == 0 && mouse_parts_in(&idle, done) == 0, "mouse: idle: nothing lit or done");
+
+    // The DS: its buttons like a pad's; the right stick lights the touch screen.
+    PadPictureLit ds;
+    check(ds_parts_in(&ds, lit) == 0 && ds_parts_in(&ds, done) == 0, "DS: idle: nothing lit or done");
+    pad_picture_lit_add(&ds, InputMapControl::left_shoulder, false);
+    pad_picture_lit_add(&ds, InputMapControl::right_x, true);
+    pad_picture_done_add(&ds, InputMapControl::south);
+    check(ds_parts_in(&ds, lit) == 2 && ds_parts_in(&ds, done) == 1, "DS: L and the touch screen lit, B done");
 
     ImGui::DestroyContext();
     return test_result("pad picture set");

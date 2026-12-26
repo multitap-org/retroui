@@ -321,3 +321,84 @@ void pad_picture_draw_mouse_on_dark(const PadPictureMouseLit* lit, float unit, f
     mouse_rect(draw_list, origin, unit, 49.0f, 26.0f, 51.0f, 40.0f, move);
     ImGui::Dummy(ImVec2(width, 46.0f * unit));
 }
+
+// The DS's buttons, in its 100 x 60 box.
+static const PadPicturePart DS_PARTS[] = {
+    {InputMapControl::dpad_up, 19, 36, 25, 42},
+    {InputMapControl::dpad_down, 19, 48, 25, 54},
+    {InputMapControl::dpad_left, 13, 42, 19, 48},
+    {InputMapControl::dpad_right, 25, 42, 31, 48},
+    {InputMapControl::north, 75, 34, 81, 40},
+    {InputMapControl::south, 75, 46, 81, 52},
+    {InputMapControl::west, 68, 40, 74, 46},
+    {InputMapControl::east, 82, 40, 88, 46},
+    {InputMapControl::back, 69, 55, 76, 58},
+    {InputMapControl::start, 80, 55, 87, 58},
+};
+constexpr size_t DS_PART_COUNT = sizeof(DS_PARTS) / sizeof(DS_PARTS[0]);
+
+// L and R, out of the body: in its color (the parts' can't be seen on the dark).
+static const PadPicturePart DS_SHOULDERS[] = {
+    {InputMapControl::left_shoulder, 8, 27, 24, 31},
+    {InputMapControl::right_shoulder, 76, 27, 92, 31},
+};
+constexpr size_t DS_SHOULDER_COUNT = sizeof(DS_SHOULDERS) / sizeof(DS_SHOULDERS[0]);
+
+// What plays the stylus on a pad: any of them lights the touch screen.
+static const InputMapControl DS_STYLUS[] = {InputMapControl::right_stick, InputMapControl::right_x, InputMapControl::right_y,
+                                            InputMapControl::right_trigger};
+constexpr size_t DS_STYLUS_COUNT = sizeof(DS_STYLUS) / sizeof(DS_STYLUS[0]);
+
+static void box_rect(ImDrawList* draw_list, ImVec2 origin, float unit, float x0, float y0, float x1, float y1, ImU32 color)
+{
+    PadPicturePart part = {InputMapControl::count, x0, y0, x1, y1};
+    draw_part(draw_list, origin, unit, &part, color);
+}
+
+void pad_picture_draw_ds_on_dark(const PadPictureLit* set, float unit, float width)
+{
+    ImVec2 origin = ImGui::GetCursorScreenPos();
+    origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    ImU32 body = retro_ui_color_imgui(retro_ui_palette()->button_face);
+    ImU32 part = ImGui::GetColorU32(ImGuiCol_FrameBg);
+    ImU32 light = retro_ui_color_imgui(retro_ui_palette()->lit);
+    ImU32 done = retro_ui_color_imgui(retro_ui_palette()->lit_done);
+
+    // The lid with the top screen and its two speakers; the hinge; the lower half.
+    box_rect(draw_list, origin, unit, 8.0f, 0.0f, 92.0f, 26.0f, body);
+    box_rect(draw_list, origin, unit, 34.0f, 2.0f, 66.0f, 24.0f, part);
+    for (uint32_t d = 0; d < 4; d++)
+    {
+        float dx = (d % 2) == 0 ? 0.0f : 4.0f;
+        float dy = d < 2 ? 0.0f : 4.0f;
+        box_rect(draw_list, origin, unit, 18.0f + dx, 10.0f + dy, 20.0f + dx, 12.0f + dy, part);
+        box_rect(draw_list, origin, unit, 76.0f + dx, 10.0f + dy, 78.0f + dx, 12.0f + dy, part);
+    }
+    box_rect(draw_list, origin, unit, 26.0f, 26.0f, 74.0f, 32.0f, body);
+    box_rect(draw_list, origin, unit, 8.0f, 32.0f, 92.0f, 60.0f, body);
+
+    // The touch screen.
+    bool stylus_lit = false;
+    bool stylus_done = false;
+    for (size_t i = 0; i < DS_STYLUS_COUNT; i++)
+    {
+        stylus_lit = stylus_lit || in_set(set->lit, DS_STYLUS[i]);
+        stylus_done = stylus_done || in_set(set->done, DS_STYLUS[i]);
+    }
+    box_rect(draw_list, origin, unit, 34.0f, 35.0f, 66.0f, 57.0f, stylus_lit ? light : (stylus_done ? done : part));
+
+    box_rect(draw_list, origin, unit, 19.0f, 42.0f, 25.0f, 48.0f, part);   // the D-pad's middle
+    for (size_t p = 0; p < DS_PART_COUNT; p++)
+    {
+        InputMapControl control = DS_PARTS[p].control;
+        draw_part(draw_list, origin, unit, &DS_PARTS[p], in_set(set->lit, control) ? light : (in_set(set->done, control) ? done : part));
+    }
+    for (size_t p = 0; p < DS_SHOULDER_COUNT; p++)
+    {
+        InputMapControl control = DS_SHOULDERS[p].control;
+        draw_part(draw_list, origin, unit, &DS_SHOULDERS[p],
+                  in_set(set->lit, control) ? light : (in_set(set->done, control) ? done : body));
+    }
+    ImGui::Dummy(ImVec2(width, PAD_PICTURE_DS_HEIGHT * unit));
+}
