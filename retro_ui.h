@@ -14,6 +14,7 @@
 // retro_ui_menu_bar.cpp, retro_ui_layer.cpp, retro_ui_window.cpp,
 // retro_ui_widgets.cpp and retro_ui_frame_end.cpp.
 
+#include <cstddef>
 #include <cstdint>
 
 #include "retro_ui_font.h"
