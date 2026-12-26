@@ -108,6 +108,11 @@ float retro_ui_layer_text_width(const char* text)
     return ImGui::CalcTextSize(text).x;
 }
 
+void retro_ui_layer_text_fit(const char* text, float width, char* out, size_t out_size)
+{
+    retro_ui_internal_fit(text, width, out, out_size);
+}
+
 void retro_ui_layer_image(uint64_t texture, float x, float y, float width, float height, float u_max, float v_max,
                           uint32_t argb)
 {

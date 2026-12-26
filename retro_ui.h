@@ -397,6 +397,8 @@ void  retro_ui_layer_outline(float x, float y, float width, float height, float 
 bool  retro_ui_rounded();   // the palette's corner_radius is above 0
 void  retro_ui_layer_text(float x, float y, const char* text, uint32_t argb);
 float retro_ui_layer_text_width(const char* text);
+// `text` cut to `width` with an ellipsis, whole characters at a time, in `out`; as it is when it fits.
+void  retro_ui_layer_text_fit(const char* text, float width, char* out, size_t out_size);
 // A texture (the GUI's handle, e.g. VideoTexture::ui_texture) stretched over the
 // rectangle; [0, u_max] x [0, v_max] of it is drawn, tinted by `argb`
 // (0xFFFFFFFF: as it is).
