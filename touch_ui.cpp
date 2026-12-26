@@ -507,7 +507,7 @@ int32_t touch_ui_stepper(const TouchUi* ui, const char* id, const char* value, f
 }
 
 bool touch_ui_slider(const TouchUi* ui, const char* id, float* value, const char* text, float x, float y, float width,
-                     float height)
+                     float height, const char* name)
 {
     const RetroUiPalette* palette = &ui->palette;
     bool held = false;
@@ -523,9 +523,19 @@ bool touch_ui_slider(const TouchUi* ui, const char* id, float* value, const char
         *value = wanted;
     }
     touch_ui_rect(ui, x, y, width, height, palette->field_face);
-    touch_ui_rect(ui, x, y, std::floor(width * *value), height, held ? palette->highlight : palette->control);   // (a control, r2a077)
+    uint32_t fill = held ? palette->highlight : palette->control;   // (a control, r2a077)
+    constexpr float NAMED_FILL = 0.45f;   // the field's text is read on it too
+    touch_ui_rect(ui, x, y, std::floor(width * *value), height, name != nullptr ? retro_ui_color_with_alpha(fill, NAMED_FILL) : fill);
     outline_square(ui, x, y, width, height, 1.0f, palette->button_light);
     float text_width = touch_ui_text_width(ui, text, TouchText::normal);
+    if (name != nullptr)
+    {
+        constexpr float SIDE = 5.0f;
+        float text_y = touch_ui_centered_text_y(ui, y, height, TouchText::normal);
+        touch_ui_text_fit(ui, x + SIDE, text_y, width - text_width - 3.0f * SIDE, name, palette->field_text, TouchText::normal);
+        touch_ui_text(ui, x + width - text_width - SIDE, text_y, text, palette->field_text, TouchText::normal);
+        return changed;
+    }
     touch_ui_text(ui, std::floor(x + (width - text_width) * 0.5f), touch_ui_centered_text_y(ui, y, height, TouchText::normal), text,
                   palette->field_text, TouchText::normal);
     return changed;

@@ -53,6 +53,18 @@ struct PadLook
     bool         smooth   = false;
 };
 
+// The look of what isn't the gamepad: the added buttons and menus and the
+// frontend's squares share all of it (Andrés, 2026-12-26), as the gamepad's
+// parts share PadLook's.
+struct PadButtonsLook
+{
+    float fill     = 0.2f;
+    float border   = 0.5f;
+    float labels   = 0.7f;
+    float size     = 1.0f;   // PAD_SCALE_MIN .. PAD_SCALE_MAX
+    float rounding = 0.0f;   // pad_shape.h's
+};
+
 // What moves together in EDIT LAYOUT.
 enum class PadGroup
 {
@@ -87,7 +99,7 @@ struct PadGroupEdit
     float dx    = 0.0f;
     float dy    = 0.0f;
     float scale = 1.0f;
-    bool  hidden = false;   // EDIT LAYOUT's DELETE: not drawn, takes no finger (RESET brings it back)
+    bool  hidden = false;   // EDIT LAYOUT's DELETE: not drawn, takes no finger (ELEMENTS brings it back)
 };
 
 // A pad's style (the controller it looks like: SNES, Genesis, DualShock...),
@@ -168,6 +180,8 @@ void pad_layout_set_default_alpha(PadLayout* layout, float alpha);
 // none; in a six-face style L / R count in the face buttons' group, where
 // they sit). EDIT LAYOUT and the d-pad's touch area go by the shown parts.
 bool pad_layout_has_group(const PadLayout* layout, PadGroup group);
+// The same, hidden or not: whether its style has it (ELEMENTS lists those).
+bool pad_layout_offers_group(const PadLayout* layout, PadGroup group);
 
 // A part's rectangle with its group's change applied, in reference dp.
 void pad_layout_part_rect(const PadLayout* layout, int32_t part, float* x, float* y, float* width, float* height);
@@ -243,6 +257,10 @@ enum class PadSide
 // six-face style's L / R. `open`: a side left open (see PadSide).
 void pad_part_draw_open(const TouchUi* ui, const PadPart* part, float x, float y, float width, float height, float alpha,
                         bool held, bool overlay, float stick_x, float stick_y, const PadLook* look, PadSide open);
+
+// The look of an added button (or a square of the frontend's) as a part's; its
+// corners are the button's own (PadExtra::rounding).
+PadLook pad_buttons_look(const PadButtonsLook* buttons, bool smooth);
 
 // The label's font pixel (window pixels) for a shown part: its `size`'s, or the
 // biggest one that keeps every label of its group inside its button (Andrés,

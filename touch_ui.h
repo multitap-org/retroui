@@ -234,9 +234,11 @@ int32_t touch_ui_stepper(const TouchUi* ui, const char* id, const char* value, f
 
 // A slider over the whole width: a track filled up to `*value` (0..1) with
 // `text` centered on it; a finger (or the mouse) on it sets the value where
-// it is, dragging follows. True when the value changed this frame.
+// it is, dragging follows. True when the value changed this frame. With a
+// `name` the track holds both, the name at the left and `text` at the right,
+// on a fainter fill.
 bool touch_ui_slider(const TouchUi* ui, const char* id, float* value, const char* text, float x, float y, float width,
-                     float height);
+                     float height, const char* name = nullptr);
 
 // A card in the middle of the screen (piccoletto's REMOTE PLAY cards:
 // JOINING, WATCHING, COULDN'T JOIN): a big title, a text broken at spaces

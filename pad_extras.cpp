@@ -39,6 +39,19 @@ size_t pad_extra_entries_max(PadExtraShape shape)
     return shape == PadExtraShape::ring ? PAD_EXTRA_RING_MAX : shape == PadExtraShape::list ? PAD_EXTRA_LIST_MAX : 0;
 }
 
+void pad_extras_share(PadExtras* extras, float size, float rounding)
+{
+    for (size_t i = 0; i < extras->extras.size(); i++)
+    {
+        PadExtra* extra = &extras->extras[i];
+        if (extra->shape != PadExtraShape::mouse_area)
+        {
+            extra->size = size;
+            extra->rounding = rounding;
+        }
+    }
+}
+
 bool pad_extra_is_menu(const PadExtra* extra)
 {
     return extra->shape == PadExtraShape::ring || extra->shape == PadExtraShape::list;

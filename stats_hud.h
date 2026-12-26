@@ -31,10 +31,10 @@
 
 #include <cstdint>
 
+#include "pad_layout.h"   // PadButtonsLook
 #include "touch_ui.h"
 #include "ui_icons.h"
 
-struct PadCorners;   // pad_shape.h
 
 // --- The connection's level -------------------------------------------------
 
@@ -200,25 +200,32 @@ void stats_hud_card_draw(const TouchUi* ui, const StatsHudCard* card, float x, f
 // whole corner, since the button alone is small for one. Empty without a button.
 StatsHudRect stats_hud_card_button(const TouchUi* ui, const StatsHudCard* card, float x, float y);
 
-// A row of `count` squares, its right end STATS_HUD_SQUARE_MARGIN from the
-// screen's right edge and its top at `y`; stats_hud_place's keep_out too.
-StatsHudRect stats_hud_squares_rect(const TouchUi* ui, uint32_t count, float y);
-// The row's square `index`, from the left.
+// A row's square `index`, from the left; as wide as the row is tall.
 StatsHudRect stats_hud_square_of(const StatsHudRect* row, uint32_t index);
 
 // What is in a square, for both frontends' (piccolo's have the pad's look). Here
-// `square` is in window pixels and `block` a retro pixel's size in them: an
+// `square` is in window pixels, and what is in it grows and shrinks with it: an
 // icon, and the HUD's four bars, the first `bars` in `argb` and the others dim.
-void stats_hud_icon_draw(const StatsHudRect* square, float block, UiIcon icon, uint32_t argb);
-void stats_hud_bars_draw(const StatsHudRect* square, float block, uint32_t bars, uint32_t argb);
+void stats_hud_icon_draw(const StatsHudRect* square, UiIcon icon, uint32_t argb);
+void stats_hud_bars_draw(const StatsHudRect* square, uint32_t bars, uint32_t argb);
+// The arrow that folds the row and opens it, pointing `left` or right.
+void stats_hud_arrow_draw(const StatsHudRect* square, bool left, uint32_t argb);
+
+// How the squares look: their opacities and corners, and SMOOTH.
+struct StatsHudSquaresLook
+{
+    PadButtonsLook buttons;
+    bool           smooth = false;
+};
 
 // Each draws its square at `rect`; true when tapped (`id` nullptr: only
-// drawn; `corners`: hud_squares.h's). The HUD's: the level's bars,
-// dimmed while the card is hidden.
-bool stats_hud_square(const TouchUi* ui, const PadCorners* corners, const char* id, const StatsHudRect* rect, const StatsHudLevel* level, bool on);
+// drawn). The HUD's: the level's bars, dimmed while the card is hidden.
+bool stats_hud_square(const TouchUi* ui, const StatsHudSquaresLook* look, const char* id, const StatsHudRect* rect, const StatsHudLevel* level, bool on);
 // The touch controls' (a gamepad), dimmed while they are hidden.
-bool stats_hud_pad_square(const TouchUi* ui, const PadCorners* corners, const char* id, const StatsHudRect* rect, bool on);
+bool stats_hud_pad_square(const TouchUi* ui, const StatsHudSquaresLook* look, const char* id, const StatsHudRect* rect, bool on);
 // The one that turns the screen (↻).
-bool stats_hud_rotate_square(const TouchUi* ui, const PadCorners* corners, const char* id, const StatsHudRect* rect);
+bool stats_hud_rotate_square(const TouchUi* ui, const StatsHudSquaresLook* look, const char* id, const StatsHudRect* rect);
 // The menu's (☰).
-bool stats_hud_menu_square(const TouchUi* ui, const PadCorners* corners, const char* id, const StatsHudRect* rect);
+bool stats_hud_menu_square(const TouchUi* ui, const StatsHudSquaresLook* look, const char* id, const StatsHudRect* rect);
+// The one that folds the row (hud_squares.h).
+bool stats_hud_arrow_square(const TouchUi* ui, const StatsHudSquaresLook* look, const char* id, const StatsHudRect* rect, bool left);

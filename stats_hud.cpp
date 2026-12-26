@@ -12,8 +12,8 @@
 #include "ui_icons_imgui.h"
 
 // Fixed colors, as the card's (stats_hud.h).
-static constexpr uint32_t SQUARE_FACE = 0x73101828u;       // see-through dark
-static constexpr uint32_t SQUARE_EDGE = 0x59E0E6F0u;
+static constexpr uint32_t SQUARE_FACE = 0xFF101828u;       // the look's opacities make them see-through
+static constexpr uint32_t SQUARE_EDGE = 0xFFE0E6F0u;
 static constexpr uint32_t SQUARE_TEXT = 0xFFE0E6F0u;
 static constexpr uint32_t BUTTON_FACE = 0xFF34405Cu;       // the card's level button
 static constexpr uint32_t BUTTON_HELD = 0xFF5878A8u;
@@ -351,48 +351,60 @@ void stats_hud_card_draw(const TouchUi* ui, const StatsHudCard* card, float x, f
     }
 }
 
-StatsHudRect stats_hud_squares_rect(const TouchUi* ui, uint32_t count, float y)
-{
-    StatsHudRect rect;
-    float squares = static_cast<float>(count);
-    rect.width = squares * STATS_HUD_SQUARE + (squares - 1.0f) * STATS_HUD_SQUARE_GAP;
-    rect.height = STATS_HUD_SQUARE;
-    rect.x = touch_ui_width(ui) - STATS_HUD_SQUARE_MARGIN - rect.width;
-    rect.y = y;
-    return rect;
-}
-
 StatsHudRect stats_hud_square_of(const StatsHudRect* row, uint32_t index)
 {
     StatsHudRect rect = *row;
-    rect.x += static_cast<float>(index) * (STATS_HUD_SQUARE + STATS_HUD_SQUARE_GAP);
-    rect.width = STATS_HUD_SQUARE;
+    rect.x += static_cast<float>(index) * (row->height + STATS_HUD_SQUARE_GAP);
+    rect.width = row->height;
     return rect;
 }
 
 // A see-through square and its tap (the face is drawn here, the button only takes the tap).
-static bool square(const TouchUi* ui, const PadCorners* corners, const char* id, const StatsHudRect* rect)
+static bool square(const TouchUi* ui, const StatsHudSquaresLook* look, const char* id, const StatsHudRect* rect)
 {
+    PadCorners corners = {look->buttons.rounding, look->smooth};
     float block = static_cast<float>(ui->scale);
     PadShape shape = pad_shape(std::floor(rect->x * block), std::floor(rect->y * block), rect->width * block, rect->height * block, block,
-                               *corners, PadSide::none);
-    pad_shape_fill(&shape, SQUARE_FACE);
-    pad_shape_outline(&shape, SQUARE_EDGE);
+                               corners, PadSide::none);
+    pad_shape_fill(&shape, retro_ui_color_with_alpha(SQUARE_FACE, look->buttons.fill));
+    pad_shape_outline(&shape, retro_ui_color_with_alpha(SQUARE_EDGE, look->buttons.border));
     return id != nullptr &&
            touch_ui_button(ui, id, rect->x, rect->y, rect->width, rect->height, "", TouchButton::plain, TouchText::normal);
 }
 
-void stats_hud_icon_draw(const StatsHudRect* square, float block, UiIcon icon, uint32_t argb)
+// An icon's side in its square: STATS_HUD_ICON_SIDE in one of STATS_HUD_SQUARE,
+// bigger and smaller with it by whole pixels of the icon.
+static float icon_side(const StatsHudRect* square)
 {
-    float side = STATS_HUD_ICON_SIDE * block;
+    float pixel = std::floor(square->width / STATS_HUD_SQUARE);
+    return pixel >= 1.0f ? pixel * STATS_HUD_ICON_SIDE : square->width * STATS_HUD_ICON_SIDE / STATS_HUD_SQUARE;
+}
+
+void stats_hud_icon_draw(const StatsHudRect* square, UiIcon icon, uint32_t argb)
+{
+    float side = icon_side(square);
     ui_icon_draw(icon, square->x + (square->width - side) * 0.5f, square->y + (square->height - side) * 0.5f, side, argb);
 }
 
-void stats_hud_bars_draw(const StatsHudRect* square, float block, uint32_t bars, uint32_t argb)
+void stats_hud_arrow_draw(const StatsHudRect* square, bool left, uint32_t argb)
+{
+    // A triangle of STEPS columns, each a step taller than the one before it on both sides.
+    constexpr int32_t STEPS = 4;
+    float step = std::fmax(1.0f, std::floor(icon_side(square) / 12.0f));
+    float x = std::floor(square->x + (square->width - static_cast<float>(STEPS) * step) * 0.5f);
+    float middle = std::floor(square->y + square->height * 0.5f);
+    for (int32_t i = 0; i < STEPS; i++)
+    {
+        float half = static_cast<float>(left ? i + 1 : STEPS - i) * step;
+        retro_ui_layer_rect(x + static_cast<float>(i) * step, middle - half, step, 2.0f * half, argb);
+    }
+}
+
+void stats_hud_bars_draw(const StatsHudRect* square, uint32_t bars, uint32_t argb)
 {
     // The icons' measures (they are 32 across): bars of 5 with 2 between them, 6 to 24
     // high. Drawn here and not one of them because each is lit apart.
-    float unit = STATS_HUD_ICON_SIDE * block / 32.0f;
+    float unit = icon_side(square) / 32.0f;
     float width = std::round(5.0f * unit);
     float step = width + std::fmax(1.0f, std::round(2.0f * unit));
     float left = std::floor(square->x + (square->width - step * static_cast<float>(STATS_HUD_BARS - 1) - width) * 0.5f);
@@ -411,36 +423,44 @@ static StatsHudRect window_rect(const TouchUi* ui, const StatsHudRect* rect)
     return {std::floor(rect->x * block), std::floor(rect->y * block), rect->width * block, rect->height * block};
 }
 
-bool stats_hud_square(const TouchUi* ui, const PadCorners* corners, const char* id, const StatsHudRect* rect, const StatsHudLevel* level, bool on)
+bool stats_hud_square(const TouchUi* ui, const StatsHudSquaresLook* look, const char* id, const StatsHudRect* rect, const StatsHudLevel* level, bool on)
 {
-    bool tapped = square(ui, corners, id, rect);
+    bool tapped = square(ui, look, id, rect);
     // White while all is well, amber then red (stats_hud_level).
     StatsHudRect window = window_rect(ui, rect);
-    uint32_t lit = retro_ui_color_with_alpha(tone_color(level->tone, SQUARE_TEXT), on ? 1.0f : STATS_HUD_ICON_OFF);
-    stats_hud_bars_draw(&window, static_cast<float>(ui->scale), level->bars, lit);
+    uint32_t lit = retro_ui_color_with_alpha(tone_color(level->tone, SQUARE_TEXT), look->buttons.labels * (on ? 1.0f : STATS_HUD_ICON_OFF));
+    stats_hud_bars_draw(&window, level->bars, lit);
     return tapped;
 }
 
-static bool icon_square(const TouchUi* ui, const PadCorners* corners, const char* id, const StatsHudRect* rect, UiIcon icon, bool on)
+static bool icon_square(const TouchUi* ui, const StatsHudSquaresLook* look, const char* id, const StatsHudRect* rect, UiIcon icon, bool on)
 {
-    bool tapped = square(ui, corners, id, rect);
+    bool tapped = square(ui, look, id, rect);
     StatsHudRect window = window_rect(ui, rect);
-    stats_hud_icon_draw(&window, static_cast<float>(ui->scale), icon,
-                        on ? SQUARE_TEXT : retro_ui_color_with_alpha(SQUARE_TEXT, STATS_HUD_ICON_OFF));
+    stats_hud_icon_draw(&window, icon,
+                        retro_ui_color_with_alpha(SQUARE_TEXT, look->buttons.labels * (on ? 1.0f : STATS_HUD_ICON_OFF)));
     return tapped;
 }
 
-bool stats_hud_pad_square(const TouchUi* ui, const PadCorners* corners, const char* id, const StatsHudRect* rect, bool on)
+bool stats_hud_pad_square(const TouchUi* ui, const StatsHudSquaresLook* look, const char* id, const StatsHudRect* rect, bool on)
 {
-    return icon_square(ui, corners, id, rect, UiIcon::gamepad, on);
+    return icon_square(ui, look, id, rect, UiIcon::gamepad, on);
 }
 
-bool stats_hud_rotate_square(const TouchUi* ui, const PadCorners* corners, const char* id, const StatsHudRect* rect)
+bool stats_hud_rotate_square(const TouchUi* ui, const StatsHudSquaresLook* look, const char* id, const StatsHudRect* rect)
 {
-    return icon_square(ui, corners, id, rect, UiIcon::rotate, true);
+    return icon_square(ui, look, id, rect, UiIcon::rotate, true);
 }
 
-bool stats_hud_menu_square(const TouchUi* ui, const PadCorners* corners, const char* id, const StatsHudRect* rect)
+bool stats_hud_menu_square(const TouchUi* ui, const StatsHudSquaresLook* look, const char* id, const StatsHudRect* rect)
 {
-    return icon_square(ui, corners, id, rect, UiIcon::menu, true);
+    return icon_square(ui, look, id, rect, UiIcon::menu, true);
+}
+
+bool stats_hud_arrow_square(const TouchUi* ui, const StatsHudSquaresLook* look, const char* id, const StatsHudRect* rect, bool left)
+{
+    bool tapped = square(ui, look, id, rect);
+    StatsHudRect window = window_rect(ui, rect);
+    stats_hud_arrow_draw(&window, left, retro_ui_color_with_alpha(SQUARE_TEXT, look->buttons.labels));
+    return tapped;
 }
