@@ -84,7 +84,7 @@ StatsHudLevel stats_hud_level(const StatsHudSignal* signal);
 
 constexpr float STATS_HUD_SQUARE = 22.0f;        // a square's side (44 dp)
 constexpr float STATS_HUD_SQUARE_MARGIN = 4.0f;  // from the screen's top right
-constexpr float STATS_HUD_SQUARE_GAP = 4.0f;     // between the two
+constexpr float STATS_HUD_SQUARE_GAP = 4.0f;     // between two of them
 constexpr float STATS_HUD_MARGIN = 4.0f;         // the card from the picture's edges
 
 struct StatsHudRect
@@ -104,9 +104,14 @@ enum class StatsHudCorner
 };
 
 // The card's top left in `corner` of `picture` (STATS_HUD_MARGIN in). Where it
-// would cover `keep_out` (the squares; nullptr: none) it goes under them.
+// would cover `keep_out` (the squares; nullptr: none) it goes under them,
+// or over them when they are at the bottom (stats_hud_card_clear).
 void stats_hud_place(StatsHudCorner corner, const StatsHudRect* picture, const StatsHudRect* keep_out, float card_width,
                      float card_height, float* x, float* y);
+
+// The top that keeps a card off `keep_out`: under it, or over it when there is
+// no room under it but there is over it.
+float stats_hud_card_clear(const StatsHudRect* keep_out, float top, float bottom, float card_height);
 
 // A card's top for its wanted top `y`, kept between `top` and `bottom` (the
 // lowest its bottom edge may go): the card grows down, and goes up only as far
@@ -204,5 +209,7 @@ StatsHudRect stats_hud_square_of(const StatsHudRect* row, uint32_t index);
 bool stats_hud_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, const StatsHudLevel* level, bool lit);
 // The touch controls' (a gamepad), lit while they show.
 bool stats_hud_pad_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, bool lit);
+// The one that turns the screen (↻).
+bool stats_hud_rotate_square(const TouchUi* ui, const char* id, const StatsHudRect* rect);
 // The menu's (☰).
 bool stats_hud_menu_square(const TouchUi* ui, const char* id, const StatsHudRect* rect);
