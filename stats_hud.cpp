@@ -14,6 +14,8 @@ static constexpr uint32_t SQUARE_FACE = 0x73101828u;       // see-through dark
 static constexpr uint32_t SQUARE_EDGE = 0x59E0E6F0u;
 static constexpr uint32_t SQUARE_LIT_FACE = 0xD934507Cu;   // while the card shows
 static constexpr uint32_t SQUARE_TEXT = 0xFFE0E6F0u;
+static constexpr uint32_t BUTTON_FACE = 0xFF34405Cu;       // the card's level button
+static constexpr uint32_t BUTTON_HELD = 0xFF5878A8u;
 static constexpr uint32_t BAR_DIM = 0x47E0E6F0u;
 static constexpr uint32_t BAR_AMBER = 0xFFF0B840u;
 static constexpr uint32_t BAR_RED = 0xFFF06060u;
@@ -193,6 +195,12 @@ static int32_t card_lines(const StatsHudCard* card)
     return lines;
 }
 
+// A card of one line has its button beside it.
+static bool button_beside(const StatsHudCard* card)
+{
+    return card->button_lines > 0 && card_lines(card) == 1 && card->graph_label == nullptr;
+}
+
 void stats_hud_card_size(const TouchUi* ui, const StatsHudCard* card, float* width, float* height)
 {
     float who = card->who[0] != '\0' ? leds_width() + CARD_ICON_GAP + touch_ui_text_width(ui, card->who, TouchText::normal) : 0.0f;
@@ -221,6 +229,45 @@ void stats_hud_card_size(const TouchUi* ui, const StatsHudCard* card, float* wid
     *width = std::ceil(widest) + 2.0f * STATS_HUD_CARD_PAD;
     *height = static_cast<float>(lines) * line + static_cast<float>(lines - 1) * STATS_HUD_CARD_LINE_GAP + 2.0f * STATS_HUD_CARD_PAD +
               (card->graph_label != nullptr ? graph_room(ui) + STATS_HUD_CARD_LINE_GAP : 0.0f);
+    if (button_beside(card))
+    {
+        *width += STATS_HUD_BUTTON + STATS_HUD_BUTTON_GAP;
+        *height = std::fmax(line, STATS_HUD_BUTTON) + 2.0f * STATS_HUD_CARD_PAD;
+    }
+    else if (card->button_lines > 0)
+    {
+        *height += STATS_HUD_CARD_LINE_GAP + STATS_HUD_BUTTON;
+    }
+}
+
+StatsHudRect stats_hud_card_button(const TouchUi* ui, const StatsHudCard* card, float x, float y)
+{
+    StatsHudRect rect;
+    if (card->button_lines == 0)
+    {
+        return rect;
+    }
+    float width = 0.0f;
+    float height = 0.0f;
+    stats_hud_card_size(ui, card, &width, &height);
+    float gap = std::floor(STATS_HUD_BUTTON_GAP / 2.0f);
+    rect.width = STATS_HUD_CARD_PAD + STATS_HUD_BUTTON + gap;
+    rect.height = gap + STATS_HUD_BUTTON + STATS_HUD_CARD_PAD;
+    rect.x = x;
+    rect.y = y + height - rect.height;
+    return rect;
+}
+
+static void draw_button(const TouchUi* ui, const StatsHudCard* card, float x, float y)
+{
+    touch_ui_rect(ui, x, y, STATS_HUD_BUTTON, STATS_HUD_BUTTON, card->button_held ? BUTTON_HELD : BUTTON_FACE);
+    uint32_t lines = card->button_lines < STATS_HUD_BUTTON_LINES ? card->button_lines : STATS_HUD_BUTTON_LINES;
+    float left = x + (STATS_HUD_BUTTON - STATS_HUD_BUTTON_WIDTHS[0]) / 2.0f;
+    float top = y + (STATS_HUD_BUTTON - (2.0f * static_cast<float>(lines) - 1.0f)) / 2.0f;   // one pixel each, one between them
+    for (uint32_t i = 0; i < lines; i++)
+    {
+        touch_ui_rect(ui, left, top + 2.0f * static_cast<float>(i), STATS_HUD_BUTTON_WIDTHS[i], 1.0f, STATS_HUD_CARD_TEXT);
+    }
 }
 
 void stats_hud_card_draw(const TouchUi* ui, const StatsHudCard* card, float x, float y)
@@ -235,6 +282,15 @@ void stats_hud_card_draw(const TouchUi* ui, const StatsHudCard* card, float x, f
     float line = touch_ui_text_height(ui, TouchText::normal);
     float left = x + STATS_HUD_CARD_PAD;
     float line_y = y + STATS_HUD_CARD_PAD;
+    if (card->button_lines > 0)
+    {
+        draw_button(ui, card, left, y + height - STATS_HUD_CARD_PAD - STATS_HUD_BUTTON);
+    }
+    if (button_beside(card))
+    {
+        left += STATS_HUD_BUTTON + STATS_HUD_BUTTON_GAP;
+        line_y = std::floor(y + (height - line) * 0.5f);
+    }
 
     // Who: the port's LED lit (none for a spectator), in the accent color.
     if (card->who[0] != '\0')
@@ -288,27 +344,22 @@ void stats_hud_card_draw(const TouchUi* ui, const StatsHudCard* card, float x, f
     }
 }
 
-StatsHudRect stats_hud_menu_rect(const TouchUi* ui)
+StatsHudRect stats_hud_squares_rect(const TouchUi* ui, uint32_t count, float y)
 {
     StatsHudRect rect;
-    rect.x = touch_ui_width(ui) - STATS_HUD_SQUARE_MARGIN - STATS_HUD_SQUARE;
-    rect.y = STATS_HUD_SQUARE_MARGIN;
-    rect.width = STATS_HUD_SQUARE;
+    float squares = static_cast<float>(count);
+    rect.width = squares * STATS_HUD_SQUARE + (squares - 1.0f) * STATS_HUD_SQUARE_GAP;
     rect.height = STATS_HUD_SQUARE;
+    rect.x = touch_ui_width(ui) - STATS_HUD_SQUARE_MARGIN - rect.width;
+    rect.y = y;
     return rect;
 }
 
-StatsHudRect stats_hud_square_rect(const TouchUi* ui)
+StatsHudRect stats_hud_square_of(const StatsHudRect* row, uint32_t index)
 {
-    StatsHudRect rect = stats_hud_menu_rect(ui);
-    rect.x -= STATS_HUD_SQUARE + STATS_HUD_SQUARE_GAP;
-    return rect;
-}
-
-StatsHudRect stats_hud_squares_rect(const TouchUi* ui)
-{
-    StatsHudRect rect = stats_hud_square_rect(ui);
-    rect.width = 2.0f * STATS_HUD_SQUARE + STATS_HUD_SQUARE_GAP;
+    StatsHudRect rect = *row;
+    rect.x += static_cast<float>(index) * (STATS_HUD_SQUARE + STATS_HUD_SQUARE_GAP);
+    rect.width = STATS_HUD_SQUARE;
     return rect;
 }
 
@@ -320,24 +371,53 @@ static bool square(const TouchUi* ui, const char* id, const StatsHudRect* rect, 
     return touch_ui_button(ui, id, rect->x, rect->y, rect->width, rect->height, "", TouchButton::plain, TouchText::normal);
 }
 
-bool stats_hud_square(const TouchUi* ui, const char* id, const StatsHudLevel* level, bool lit)
+bool stats_hud_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, const StatsHudLevel* level, bool lit)
 {
-    StatsHudRect rect = stats_hud_square_rect(ui);
-    bool tapped = square(ui, id, &rect, lit);
+    bool tapped = square(ui, id, rect, lit);
     // White while all is well, amber then red (stats_hud_level); 3 to 9 high, centered.
-    float bars_x = std::floor(rect.x + (rect.width - CARD_BARS_WIDTH) * 0.5f);
-    float bottom = std::floor(rect.y + (rect.height + 9.0f) * 0.5f);
+    float bars_x = std::floor(rect->x + (rect->width - CARD_BARS_WIDTH) * 0.5f);
+    float bottom = std::floor(rect->y + (rect->height + 9.0f) * 0.5f);
     draw_bars(ui, bars_x, bottom, level, 3.0f, 2.0f, SQUARE_TEXT);
     return tapped;
 }
 
-bool stats_hud_menu_square(const TouchUi* ui, const char* id)
+bool stats_hud_pad_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, bool lit)
 {
-    StatsHudRect rect = stats_hud_menu_rect(ui);
-    bool tapped = square(ui, id, &rect, false);
+    // A gamepad, a letter per retro pixel.
+    constexpr int32_t WIDTH = 13;
+    constexpr int32_t HEIGHT = 8;
+    static const char* const ROWS[HEIGHT] = {
+        "..##.....##..",
+        ".###########.",
+        "###.#####.###",
+        "##...###.#.##",
+        "###.#####.###",
+        "#############",
+        "####.....####",
+        ".##.......##.",
+    };
+    bool tapped = square(ui, id, rect, lit);
+    float left = std::floor(rect->x + (rect->width - static_cast<float>(WIDTH)) * 0.5f);
+    float top = std::floor(rect->y + (rect->height - static_cast<float>(HEIGHT)) * 0.5f);
+    for (int32_t y = 0; y < HEIGHT; y++)
+    {
+        for (int32_t x = 0; x < WIDTH; x++)
+        {
+            if (ROWS[y][x] == '#')
+            {
+                touch_ui_rect(ui, left + static_cast<float>(x), top + static_cast<float>(y), 1.0f, 1.0f, SQUARE_TEXT);
+            }
+        }
+    }
+    return tapped;
+}
+
+bool stats_hud_menu_square(const TouchUi* ui, const char* id, const StatsHudRect* rect)
+{
+    bool tapped = square(ui, id, rect, false);
     const char* glyph = PIXEL_FONT_UTF8_MENU;
     float text_width = touch_ui_text_width(ui, glyph, TouchText::normal);
-    touch_ui_text(ui, std::floor(rect.x + (rect.width - text_width) * 0.5f),
-                  touch_ui_centered_text_y(ui, rect.y, rect.height, TouchText::normal), glyph, SQUARE_TEXT, TouchText::normal);
+    touch_ui_text(ui, std::floor(rect->x + (rect->width - text_width) * 0.5f),
+                  touch_ui_centered_text_y(ui, rect->y, rect->height, TouchText::normal), glyph, SQUARE_TEXT, TouchText::normal);
     return tapped;
 }
