@@ -542,16 +542,22 @@ static void elements_page(PadEditor* editor, PadLayout* layout, Rows* rows)
         }
         next_row(rows, ROW);
     }
-    // The groups this pad has, lit while they show, two to a row; one left over has the whole row.
+    // The groups this pad has, lit while they show, two to a row; one left over
+    // has the whole row: SELECT / START goes last, it has the longest name.
     heading(rows, editor->text.show);
     PadGroup groups[PAD_GROUP_COUNT] = {};
     uint32_t count = 0;
     for (int32_t g = 0; g < PAD_GROUP_COUNT; g++)
     {
-        if (pad_layout_offers_group(layout, static_cast<PadGroup>(g)))
+        PadGroup group = static_cast<PadGroup>(g);
+        if (group != PadGroup::center && pad_layout_offers_group(layout, group))
         {
-            groups[count++] = static_cast<PadGroup>(g);
+            groups[count++] = group;
         }
+    }
+    if (pad_layout_offers_group(layout, PadGroup::center))
+    {
+        groups[count++] = PadGroup::center;
     }
     for (uint32_t i = 0; i < count; i++)
     {

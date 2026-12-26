@@ -56,8 +56,10 @@ struct PadExtra
     std::vector<PadExtraAction> entries;   // a menu's
     float x[2] = {0.5f, 0.5f};             // its middle, 0..1 of the screen: [0] upright, [1] sideways
     float y[2] = {0.5f, 0.5f};
-    float size = 1.0f;                     // both pad_extras_share's, but for a mouse area's size
-    float rounding = 0.0f;                 // its corners (pad_shape.h), 0..1
+    // A mouse area has its own size, kept in the file; a button's or a menu's, and its corners
+    // (pad_shape.h, 0..1), are pad_extras_share's.
+    float size = 1.0f;
+    float rounding = 0.0f;
 };
 
 constexpr size_t PAD_EXTRAS_MAX = 16;
