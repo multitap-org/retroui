@@ -85,6 +85,25 @@ float retro_ui_equal_buttons_width(const RetroUiRowButton* buttons, uint32_t cou
     return columns > 0 ? widest * static_cast<float>(columns) + retro_ui_item_spacing() * static_cast<float>(columns - 1) : 0.0f;
 }
 
+int32_t retro_ui_fitting_buttons(const RetroUiRowButton* buttons, uint32_t count)
+{
+    uint32_t columns = count;
+    float padding = ImGui::GetStyle().FramePadding.x;   // (half of it at each side is enough)
+    while (columns > 1 &&
+           retro_ui_equal_buttons_width(buttons, count, columns) - padding * static_cast<float>(columns) > retro_ui_width_left())
+    {
+        columns /= 2;
+    }
+    int32_t pressed = -1;
+    for (uint32_t i = 0; i < count; i += columns)
+    {
+        uint32_t left = count - i;
+        int32_t  at = retro_ui_equal_buttons(&buttons[i], left < columns ? left : columns, 0.0f);
+        pressed = at >= 0 ? static_cast<int32_t>(i) + at : pressed;
+    }
+    return pressed;
+}
+
 int32_t retro_ui_end_buttons(const RetroUiEndButton* buttons, uint32_t count, bool same_line)
 {
     float width = 0.0f;

@@ -343,6 +343,11 @@ int32_t retro_ui_equal_buttons(const RetroUiRowButton* buttons, uint32_t count, 
 // The width a row of `columns` equal buttons needs so the widest of these
 // `count` labels fits in a column (the spacing between columns included).
 float retro_ui_equal_buttons_width(const RetroUiRowButton* buttons, uint32_t count, uint32_t columns);
+// Equal buttons over the width left, in one row while every label fits whole in
+// its column (closer to its edges than usual, if need be), else in rows of half as many, down to one under the other (a
+// narrow portrait phone, a longer translation). Each needs its `id`. Returns the
+// index of the one pressed, or -1.
+int32_t retro_ui_fitting_buttons(const RetroUiRowButton* buttons, uint32_t count);
 
 // A button of a set where one is chosen (QUICK MENU's save slots): `label`
 // on a `width` x `height` button. True when pressed, and while it has the
