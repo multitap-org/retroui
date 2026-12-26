@@ -4,7 +4,6 @@
 #include <cstdio>
 
 #include "imgui.h"
-#include "pixel_font_imgui.h"
 #include "port_indicators.h"
 #include "retro_ui.h"
 #include "retro_ui_internal.h"
@@ -677,32 +676,18 @@ static void draw_console_card(const PortsView* view, const PortsViewColumn* colu
     float chip_height = view->chip_height * block;
     bool start = column->console == PortsViewConsole::start;
     bool waiting = column->console == PortsViewConsole::waiting;
-    uint32_t face = start ? palette->highlight : (waiting ? palette->field_face : palette->button_idle);
-    uint32_t color = start ? palette->text_highlight : (waiting ? palette->text_disabled : retro_ui_rest_text(palette, false));
-    retro_ui_layer_lipped_face(chip_x, chip_y, chip_width, chip_height, CHIP_LIP * block, face, retro_ui_color_darker(face));
-    if (focused)
-    {
-        // A pad's cursor on it: the focus outline (ACCEPT presses it).
-        retro_ui_layer_outline(chip_x - block, chip_y - block, chip_width + 2.0f * block, chip_height + 2.0f * block, block,
-                               palette->edge);
-    }
-    float text_y = chip_y + std::floor((view->chip_height - CHIP_LIP - LINE) * 0.5f) * block;
-    float left = chip_x + CHIP_PADDING * block;
-    retro_ui_layer_clip(left, chip_y, chip_width - 2.0f * CHIP_PADDING * block, chip_height);
-    if (column->console == PortsViewConsole::owned)
-    {
-        // STOP acts when held: its ring before it, as every held action's, in the accent color, filling while held.
-        char ring[4] = {};
-        pixel_font_imgui_hold_ring(column->console_held, ring);
-        retro_ui_layer_text(left, text_y, ring, retro_ui_ring_on(face));
-        left += retro_ui_layer_text_width(ring) + 3.0f * block;
-        retro_ui_layer_text(left, text_y, text->stop, color);
-    }
-    else
-    {
-        retro_ui_layer_text(left, text_y, text->start, color);
-    }
-    retro_ui_layer_unclip();
+    BottomSheetButton button;
+    button.x = chip_x;
+    button.y = chip_y;
+    button.width = chip_width;
+    button.height = chip_height;
+    button.label = column->console == PortsViewConsole::owned ? text->stop : text->start;
+    button.primary = start;
+    button.usable = !waiting;
+    button.focused = focused;   // a pad's cursor on it (ACCEPT presses it)
+    button.hold = column->console == PortsViewConsole::owned;   // STOP acts when held
+    button.held = column->console_held;
+    bottom_sheet_draw_button(&button, block);
     if (!clicks || waiting)
     {
         return;

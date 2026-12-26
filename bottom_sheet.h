@@ -75,6 +75,26 @@ void bottom_sheet_draw_title(const BottomSheetPlace* place, float width, const c
 // outlined in the theme's edge.
 void bottom_sheet_draw_card(float x, float y, float width, float height, bool picked, float block);
 
+// A card's button (PORT MANAGER's START and STOP, SAVE SLOTS' SAVE and LOAD):
+// a face with a lip, its label from the left, cut at its end.
+struct BottomSheetButton
+{
+    float       x = 0.0f;       // window pixels
+    float       y = 0.0f;
+    float       width = 0.0f;
+    float       height = 0.0f;
+    const char* label = "";
+    bool        primary = false;    // in the highlight
+    bool        usable = true;      // else greyed
+    bool        focused = false;    // outlined
+    bool        hold = false;       // it acts when held: its ring before the label...
+    float       held = 0.0f;        // ...filling with this (0..1)
+};
+constexpr float BOTTOM_SHEET_BUTTON = 15.0f;   // its height (retro pixels; taller for touch)
+void bottom_sheet_draw_button(const BottomSheetButton* button, float block);
+// The width its label needs, ring and padding included (window pixels).
+float bottom_sheet_button_width(const BottomSheetButton* button, float block);
+
 // A window over the sheet with no frame: its cards (bottom_sheet_card) take
 // the keyboard's and a pad's focus and the clicks. `focus`: it takes the
 // focus now (it opens). Draw in it with the layer functions (retro_ui.h).

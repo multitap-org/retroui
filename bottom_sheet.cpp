@@ -3,6 +3,7 @@
 #include <cmath>
 
 #include "imgui.h"
+#include "pixel_font_imgui.h"   // the hold ring
 #include "retro_ui.h"
 #include "retro_ui_internal.h"
 
@@ -10,6 +11,9 @@ constexpr float SHEET_SHARE     = 0.4f;   // the share of the screen it takes fr
 constexpr float SHEET_SHARE_MAX = 0.7f;   // ...more only if its contents need it, up to this
 constexpr float EASE_RATE       = 14.0f;  // per second: how fast it closes in on where it's going
 constexpr float LINE            = 7.0f;   // a line of the pixel font
+constexpr float BUTTON_LIP      = 2.0f;   // a button's bottom rows, darker
+constexpr float BUTTON_PADDING  = 4.0f;
+constexpr float RING_GAP        = 3.0f;   // the hold ring to the label
 constexpr float TITLE_INSET     = 6.0f;   // the title from the band's left, the hint from its right
 
 void bottom_sheet_open(BottomSheet* sheet)
@@ -86,6 +90,48 @@ void bottom_sheet_draw_card(float x, float y, float width, float height, bool pi
     {
         retro_ui_layer_outline(x, y, width, height, block, palette->edge);
     }
+}
+
+void bottom_sheet_draw_button(const BottomSheetButton* button, float block)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    uint32_t face = !button->usable ? palette->field_face : (button->primary ? palette->highlight : palette->button_idle);
+    uint32_t color = !button->usable ? palette->text_disabled
+                                     : (button->primary ? palette->text_highlight : retro_ui_rest_text(palette, false));
+    retro_ui_layer_lipped_face(button->x, button->y, button->width, button->height, BUTTON_LIP * block, face,
+                               retro_ui_color_darker(face));
+    if (button->focused)
+    {
+        retro_ui_layer_outline(button->x - block, button->y - block, button->width + 2.0f * block, button->height + 2.0f * block,
+                               block, palette->edge);
+    }
+    float padding = BUTTON_PADDING * block;
+    float spare = std::floor((button->width - (bottom_sheet_button_width(button, block) - 2.0f * padding)) * 0.5f);
+    padding = spare < padding ? spare : padding;   // a narrow one: nearer its edges
+    padding = padding < block ? block : padding;
+    float text_y = button->y + std::floor((button->height / block - BUTTON_LIP - LINE) * 0.5f) * block;
+    float left = button->x + padding;
+    retro_ui_layer_clip(left, button->y, button->width - 2.0f * padding, button->height);
+    if (button->hold)
+    {
+        // Its ring, as every held action's, in the accent color.
+        char ring[4] = {};
+        pixel_font_imgui_hold_ring(button->held, ring);
+        retro_ui_layer_text(left, text_y, ring, retro_ui_ring_on(face));
+        left += retro_ui_layer_text_width(ring) + RING_GAP * block;
+    }
+    retro_ui_layer_text(left, text_y, button->label, color);
+    retro_ui_layer_unclip();
+}
+
+float bottom_sheet_button_width(const BottomSheetButton* button, float block)
+{
+    float width = retro_ui_layer_text_width(button->label) + 2.0f * BUTTON_PADDING * block;
+    if (button->hold)
+    {
+        width += retro_ui_layer_text_width(PIXEL_FONT_UTF8_HOLD_RING) + RING_GAP * block;
+    }
+    return std::ceil(width);
 }
 
 void bottom_sheet_begin_window(const char* id, BottomSheetPlace* place, RetroUiFont* pixel_font, int32_t scale,
