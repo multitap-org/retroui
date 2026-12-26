@@ -41,8 +41,9 @@ StatsHudRect hud_squares_rect(const HudSquaresPlace* place, const HudSquaresRoom
     row.height = STATS_HUD_SQUARE;
     if (place->moved[side])
     {
-        row.x = std::floor(place->x[side] * (room->width - row.width));
-        row.y = std::floor(place->y[side] * (room->height - row.height));
+        // (To the nearest: a share read from the file is a little off, and would lose a pixel.)
+        row.x = std::round(place->x[side] * (room->width - row.width));
+        row.y = std::round(place->y[side] * (room->height - row.height));
         return row;
     }
     float corner = room->width - STATS_HUD_SQUARE_MARGIN - row.width;
