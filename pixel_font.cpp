@@ -18,6 +18,7 @@ struct GlyphPicture
 {
     uint32_t    codepoint;
     const char* rows[PIXEL_FONT_GLYPH_HEIGHT];
+    const char* above = nullptr;   // a sixth row over them, where the accents go
 };
 
 static const GlyphPicture GLYPHS[] = {
@@ -134,10 +135,10 @@ static const GlyphPicture GLYPHS[] = {
     // in the font's 5 columns), on the letter's top 4 rows as piccolo drew it.
     { PIXEL_FONT_LINK,        { ".#.#.", "#.#.#", "#.#.#", ".#.#.", "....." } },
     // PlayStation's buttons ✕ ○ □ △: cross and circle bold (thin they would be X and O).
-    { PIXEL_FONT_PS_CROSS,    { "##.##", ".###.", "..#..", ".###.", "##.##" } },
+    { PIXEL_FONT_PS_CROSS,    { "##.##", "#####", ".###.", "#####", "##.##" } },
     { PIXEL_FONT_PS_CIRCLE,   { ".###.", "##.##", "#...#", "##.##", ".###." } },
     { PIXEL_FONT_PS_SQUARE,   { "#####", "#...#", "#...#", "#...#", "#####" } },
-    { PIXEL_FONT_PS_TRIANGLE, { "..#..", ".#.#.", ".#.#.", "#...#", "#####" } },
+    { PIXEL_FONT_PS_TRIANGLE, { "..#..", ".#.#.", ".#.#.", "#...#", "#####" }, "..#.." },
     // The hold ring at rest: six dots around where the ring will be (the O, not quite: no two glyphs
     // may look the same).
     { PIXEL_FONT_HOLD_RING, { "..#..", "#...#", ".....", "#...#", "..#.." } },
@@ -337,6 +338,11 @@ bool pixel_font_init()
                 std::fprintf(stderr, "pixel_font: U+%04X row %d is not 5 of '#'/'.'\n", picture->codepoint, y);
                 return false;
             }
+        }
+        if (picture->above != nullptr && !row_to_bits(picture->above, &glyph->rows[PIXEL_FONT_MARK_ROWS - 1]))
+        {
+            std::fprintf(stderr, "pixel_font: U+%04X's row above is not 5 of '#'/'.'\n", picture->codepoint);
+            return false;
         }
     }
 

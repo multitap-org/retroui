@@ -247,6 +247,17 @@ static bool is_glyph(const ImDrawList* list, const ImDrawCmd* command, const ImD
     return false;
 }
 
+// Is it part of an icon (ui_icon_draw)? Its corners go round the other way.
+// An icon has no shadow: it would fill the icon's own gaps.
+static bool is_icon(const ImDrawList* list, const ImDrawCmd* command, const ImDrawIdx* triangle)
+{
+    const ImDrawVert* vertices = list->VtxBuffer.Data + command->VtxOffset;
+    ImVec2 a = vertices[triangle[0]].pos;
+    ImVec2 b = vertices[triangle[1]].pos;
+    ImVec2 c = vertices[triangle[2]].pos;
+    return (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x) < 0.0f;
+}
+
 // Can `count` more vertices be indexed from this command's vertex offset?
 static bool shadow_fits(const ImDrawList* list, const ImDrawCmd* command, int count)
 {
@@ -290,7 +301,7 @@ void retro_ui_text_shadows(ImDrawData* draw_data, int32_t scale)
             unsigned int run = 0;
             for (unsigned int i = 0; i <= count; i += 3)
             {
-                bool glyph = font && i < count && is_glyph(list, command, source + i, white);
+                bool glyph = font && i < count && is_glyph(list, command, source + i, white) && !is_icon(list, command, source + i);
                 if (glyph)
                 {
                     continue;

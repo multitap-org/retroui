@@ -29,7 +29,7 @@ constexpr const char* PIXEL_FONT_UTF8_RESET = "\xE2\x86\xBA";   // U+21BA
 // are 16-bit, a literal U+1F517 would draw as the box (see PIXEL_FONT_LINK_BMP).
 constexpr const char* PIXEL_FONT_UTF8_LINK = "\xEE\x80\x8B";    // U+E00B
 
-// Adds the font to ImGui's atlas. Returns nullptr (and logs) on failure.
+// Adds the font to ImGui's atlas, and the icons (ui_icons_imgui.h). Returns nullptr (and logs) on failure.
 ImFont* pixel_font_imgui_add();
 
 // The hold spinner's frame for `progress` (0 .. 1) as UTF-8 text, to draw
