@@ -52,6 +52,8 @@ void pad_layouts_arrange(PadLayouts* layouts, const PadArrangement* arrangement,
 // its own section, the corners in [rounding]; the file's name and saving it stay the frontend's).
 void pad_layouts_load_file(PadLayouts* layouts, const SettingsFile* file);
 void pad_layouts_save_file(const PadLayouts* layouts, SettingsFile* file);
+// EDIT LAYOUT's RESET: every layout's first places, square corners.
+void pad_layouts_reset(PadLayouts* layouts);
 
 // Where the pad goes around a picture (REMOTE PLAY's stream, piccolo's game):
 //   landscape: remote_overlay_landscape over the picture, at the bottom;
