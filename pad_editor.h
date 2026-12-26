@@ -4,7 +4,8 @@
 // it, - / + resizes the picked group, OPACITY - / + the whole layout (for
 // overlays; with a frontend's PadLook, four sliders instead: FILL, BORDER,
 // LABELS and BACKGROUND, for every layout), DELETE takes the picked group away
-// (Andrés, 2026-12-26), SNAP keeps moves on an 8 dp grid, RESET puts everything
+// (Andrés, 2026-12-26), SNAP keeps the groups' moves on an 8 dp grid and lines up a loose button, or
+// the frontend's block, with what it is let go near (pad_align.h), RESET puts everything
 // back, DONE leaves (the app saves). Two fingers anywhere pinch the picked
 // group's size (dragging stops while they're down).
 //
@@ -12,7 +13,8 @@
 // editor tapa el overlay"): it has the menus' rows, the opacities only while
 // OPACITY is on; it goes at the top, between the shoulders or over the
 // picture, or at the bottom when that covers less, never on the picked group
-// if it can; and it is away while something is dragged or pinched.
+// if it can; it is away while something is dragged or pinched; and its arrow
+// leaves only its title, to reach what is under it (Andrés, 2026-12-26).
 //
 // With a frontend's PadExtras it also moves, sizes and deletes the loose
 // buttons, menus and mouse areas, and asks the frontend for a new one or for
@@ -75,6 +77,7 @@ struct PadEditor
     float    pinch_scale    = 1.0f;   // the group's size then
     bool     dragging       = false;  // something was moving last frame: no toolbar
     bool     opacities      = false;  // OPACITY is on: its rows show
+    bool     collapsed      = false;  // only the toolbar's title shows
     // The frontend's look (PadLook): its sliders change it; `look_changed`
     // says so (the frontend keeps it and clears the flag). nullptr: OPACITY.
     PadLook* look         = nullptr;
