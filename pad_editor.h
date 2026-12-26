@@ -1,12 +1,18 @@
 #pragma once
 
 // EDIT LAYOUT: drag any group of the pad (d-pad, buttons, a stick...) to move
-// it, SIZE - / + resizes the picked group, OPACITY - / + the whole layout
+// it, - / + resizes the picked group, OPACITY - / + the whole layout
 // (for overlays; with a frontend's PadLook, four sliders instead: FILL,
-// BORDER, LABELS and BACKGROUND, for every layout), SNAP keeps moves on an 8 dp grid, RESET puts everything
-// back, DONE leaves (the app saves). The toolbar sits at the top or the
-// bottom, away from the picked group. Two fingers anywhere pinch the
-// picked group's size (dragging stops while they're down).
+// BORDER, LABELS and BACKGROUND, for every layout), SNAP keeps moves on an 8 dp
+// grid, RESET puts everything back, DONE leaves (the app saves). Two fingers
+// anywhere pinch the picked group's size (dragging stops while they're down).
+//
+// The toolbar covers as little of the pad as it can (Andrés, 2026-12-26: "el
+// editor tapa el overlay"): as small as the menus'
+// rows let it be, the opacities only while OPACITY is on; at
+// the top, between the shoulders or over the picture, or at the bottom when
+// that covers less, never on the picked group if it can; and away while
+// something is dragged or pinched.
 //
 // With a frontend's PadExtras it also moves, sizes and deletes the loose
 // buttons, menus and mouse areas, and asks the frontend for a new one or for
@@ -23,7 +29,6 @@
 struct PadEditorText
 {
     const char* title      = "EDIT LAYOUT";
-    const char* size       = "SIZE";
     const char* opacity    = "OPACITY";
     const char* fill       = "FILL";
     const char* border     = "BORDER";
@@ -68,6 +73,8 @@ struct PadEditor
     bool     pinching       = false;
     float    pinch_distance = 0.0f;   // between the two fingers when the pinch began
     float    pinch_scale    = 1.0f;   // the group's size then
+    bool     dragging       = false;  // something was moving last frame: no toolbar
+    bool     opacities      = false;  // OPACITY is on: its rows show
     // The frontend's look (PadLook): its sliders change it; `look_changed`
     // says so (the frontend keeps it and clears the flag). nullptr: OPACITY.
     PadLook* look         = nullptr;

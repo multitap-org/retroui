@@ -88,6 +88,7 @@ add_library(retroui STATIC
     pad_layout_play.cpp
     pad_layouts.cpp
     pad_editor.cpp
+    hud_squares.cpp
     pad_extras_view.cpp
     snow_view.cpp
     loading_view.cpp
