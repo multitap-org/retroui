@@ -6,6 +6,7 @@
 #include <cmath>
 #include <cstdio>
 
+#include "pad_shape.h"         // the squares, with the pad's corners
 #include "port_indicators.h"
 #include "retro_ui.h"          // retro_ui_layer_rect
 #include "ui_icons_imgui.h"
@@ -370,10 +371,13 @@ StatsHudRect stats_hud_square_of(const StatsHudRect* row, uint32_t index)
 }
 
 // A see-through square and its tap (the face is drawn here, the button only takes the tap).
-static bool square(const TouchUi* ui, const char* id, const StatsHudRect* rect)
+static bool square(const TouchUi* ui, const PadLook* look, const char* id, const StatsHudRect* rect)
 {
-    touch_ui_rect(ui, rect->x, rect->y, rect->width, rect->height, SQUARE_FACE);
-    touch_ui_outline(ui, rect->x, rect->y, rect->width, rect->height, 1.0f, SQUARE_EDGE);
+    float block = static_cast<float>(ui->scale);
+    PadShape shape = pad_shape(std::floor(rect->x * block), std::floor(rect->y * block), rect->width * block, rect->height * block, block,
+                               look, PadSide::none);
+    pad_shape_fill(&shape, SQUARE_FACE);
+    pad_shape_outline(&shape, SQUARE_EDGE);
     return id != nullptr &&
            touch_ui_button(ui, id, rect->x, rect->y, rect->width, rect->height, "", TouchButton::plain, TouchText::normal);
 }
@@ -407,9 +411,9 @@ static StatsHudRect window_rect(const TouchUi* ui, const StatsHudRect* rect)
     return {std::floor(rect->x * block), std::floor(rect->y * block), rect->width * block, rect->height * block};
 }
 
-bool stats_hud_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, const StatsHudLevel* level, bool on)
+bool stats_hud_square(const TouchUi* ui, const PadLook* look, const char* id, const StatsHudRect* rect, const StatsHudLevel* level, bool on)
 {
-    bool tapped = square(ui, id, rect);
+    bool tapped = square(ui, look, id, rect);
     // White while all is well, amber then red (stats_hud_level).
     StatsHudRect window = window_rect(ui, rect);
     uint32_t lit = retro_ui_color_with_alpha(tone_color(level->tone, SQUARE_TEXT), on ? 1.0f : STATS_HUD_ICON_OFF);
@@ -417,26 +421,26 @@ bool stats_hud_square(const TouchUi* ui, const char* id, const StatsHudRect* rec
     return tapped;
 }
 
-static bool icon_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, UiIcon icon, bool on)
+static bool icon_square(const TouchUi* ui, const PadLook* look, const char* id, const StatsHudRect* rect, UiIcon icon, bool on)
 {
-    bool tapped = square(ui, id, rect);
+    bool tapped = square(ui, look, id, rect);
     StatsHudRect window = window_rect(ui, rect);
     stats_hud_icon_draw(&window, static_cast<float>(ui->scale), icon,
                         on ? SQUARE_TEXT : retro_ui_color_with_alpha(SQUARE_TEXT, STATS_HUD_ICON_OFF));
     return tapped;
 }
 
-bool stats_hud_pad_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, bool on)
+bool stats_hud_pad_square(const TouchUi* ui, const PadLook* look, const char* id, const StatsHudRect* rect, bool on)
 {
-    return icon_square(ui, id, rect, UiIcon::gamepad, on);
+    return icon_square(ui, look, id, rect, UiIcon::gamepad, on);
 }
 
-bool stats_hud_rotate_square(const TouchUi* ui, const char* id, const StatsHudRect* rect)
+bool stats_hud_rotate_square(const TouchUi* ui, const PadLook* look, const char* id, const StatsHudRect* rect)
 {
-    return icon_square(ui, id, rect, UiIcon::rotate, true);
+    return icon_square(ui, look, id, rect, UiIcon::rotate, true);
 }
 
-bool stats_hud_menu_square(const TouchUi* ui, const char* id, const StatsHudRect* rect)
+bool stats_hud_menu_square(const TouchUi* ui, const PadLook* look, const char* id, const StatsHudRect* rect)
 {
-    return icon_square(ui, id, rect, UiIcon::menu, true);
+    return icon_square(ui, look, id, rect, UiIcon::menu, true);
 }
