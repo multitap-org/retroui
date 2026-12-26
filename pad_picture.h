@@ -44,12 +44,15 @@ void pad_picture_draw_on_dark_set(const InputLayout* layout, PadView view, const
 void pad_picture_draw_floating(const InputLayout* layout, InputMapControl lit, bool minus, float unit);
 
 // A Nintendo DS drawn the same way (the remapper for a DS core), open: its two
-// screens, the D-pad, A B X Y, SELECT and START, L and R by the hinge. The
-// touch screen lights for what moves or taps the stylus with a pad: the right
-// stick, its click and R2. In a box as wide as the pad's (100 units) and
+// screens, the D-pad, A B X Y, SELECT and START, L and R by the hinge, the
+// microphone in it, and slot 2 with a light sensor (a Boktai's cartridge;
+// nothing lights it until piccolo has actions for the light). What a DS has
+// no button for lights its part as melonDS DS uses the pad: the right stick
+// and R2 the touch screen (the stylus), L2 the lid (with Y, it closes it),
+// L3 the microphone, R3 both screens (their layout). In a box as wide as the pad's (100 units) and
 // PAD_PICTURE_DS_HEIGHT units tall, its body narrower (70; Andrés,
 // 2026-12-25), centered in `width` pixels.
-constexpr float PAD_PICTURE_DS_HEIGHT = 60.0f;
+constexpr float PAD_PICTURE_DS_HEIGHT = 63.0f;
 void pad_picture_draw_ds_on_dark(const PadPictureLit* set, float unit, float width);
 
 // A mouse drawn the same way (the remapper for a core's mouse, e.g. Snes9x's

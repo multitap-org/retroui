@@ -121,6 +121,13 @@ int main()
     pad_picture_lit_add(&ds, InputMapControl::right_x, true);
     pad_picture_done_add(&ds, InputMapControl::south);
     check(ds_parts_in(&ds, lit) == 2 && ds_parts_in(&ds, done) == 1, "DS: L and the touch screen lit, B done");
+    PadPictureLit extra;
+    pad_picture_lit_add(&extra, InputMapControl::left_trigger, false);
+    pad_picture_lit_add(&extra, InputMapControl::left_stick, false);
+    check(ds_parts_in(&extra, lit) == 2, "DS: L2 the lid, L3 the microphone");
+    PadPictureLit layout;
+    pad_picture_lit_add(&layout, InputMapControl::right_stick, false);
+    check(ds_parts_in(&layout, lit) == 2, "DS: R3 both screens");
 
     ImGui::DestroyContext();
     return test_result("pad picture set");

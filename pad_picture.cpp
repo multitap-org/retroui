@@ -322,7 +322,7 @@ void pad_picture_draw_mouse_on_dark(const PadPictureMouseLit* lit, float unit, f
     ImGui::Dummy(ImVec2(width, 46.0f * unit));
 }
 
-// The DS's buttons, in its 100 x 60 box.
+// The DS's buttons, in its 100 x 63 box.
 static const PadPicturePart DS_PARTS[] = {
     {InputMapControl::dpad_up, 23, 36, 28, 41},
     {InputMapControl::dpad_down, 23, 46, 28, 51},
@@ -344,10 +344,20 @@ static const PadPicturePart DS_SHOULDERS[] = {
 };
 constexpr size_t DS_SHOULDER_COUNT = sizeof(DS_SHOULDERS) / sizeof(DS_SHOULDERS[0]);
 
-// What plays the stylus on a pad: any of them lights the touch screen.
-static const InputMapControl DS_STYLUS[] = {InputMapControl::right_stick, InputMapControl::right_x, InputMapControl::right_y,
-                                            InputMapControl::right_trigger};
-constexpr size_t DS_STYLUS_COUNT = sizeof(DS_STYLUS) / sizeof(DS_STYLUS[0]);
+// A part of the DS that isn't a button: lit when any of its controls is.
+static ImU32 ds_part_color(const PadPictureLit* set, const InputMapControl* controls, size_t count, ImU32 idle)
+{
+    bool lit = false;
+    bool done = false;
+    for (size_t i = 0; i < count; i++)
+    {
+        uint32_t control = static_cast<uint32_t>(controls[i]);   // (this one alone: a stick's click isn't its axes)
+        lit = lit || set->lit[control];
+        done = done || set->done[control];
+    }
+    const RetroUiPalette* palette = retro_ui_palette();
+    return lit ? retro_ui_color_imgui(palette->lit) : (done ? retro_ui_color_imgui(palette->lit_done) : idle);
+}
 
 static void box_rect(ImDrawList* draw_list, ImVec2 origin, float unit, float x0, float y0, float x1, float y1, ImU32 color)
 {
@@ -365,9 +375,16 @@ void pad_picture_draw_ds_on_dark(const PadPictureLit* set, float unit, float wid
     ImU32 light = retro_ui_color_imgui(retro_ui_palette()->lit);
     ImU32 done = retro_ui_color_imgui(retro_ui_palette()->lit_done);
 
-    // The lid with the top screen and its two speakers; the hinge; the lower half.
-    box_rect(draw_list, origin, unit, 15.0f, 0.0f, 85.0f, 26.0f, body);
-    box_rect(draw_list, origin, unit, 36.0f, 2.5f, 64.0f, 23.5f, part);
+    const InputMapControl lid[1] = {InputMapControl::left_trigger};
+    const InputMapControl microphone[1] = {InputMapControl::left_stick};
+    const InputMapControl top_screen[1] = {InputMapControl::right_stick};
+    const InputMapControl touch_screen[4] = {InputMapControl::right_stick, InputMapControl::right_x, InputMapControl::right_y,
+                                             InputMapControl::right_trigger};
+
+    // The lid with the top screen and its two speakers; the hinge with the
+    // microphone; the lower half; slot 2's cartridge with its light sensor.
+    box_rect(draw_list, origin, unit, 15.0f, 0.0f, 85.0f, 26.0f, ds_part_color(set, lid, 1, body));
+    box_rect(draw_list, origin, unit, 36.0f, 2.5f, 64.0f, 23.5f, ds_part_color(set, top_screen, 1, part));
     for (uint32_t d = 0; d < 4; d++)
     {
         float dx = (d % 2) == 0 ? 0.0f : 4.0f;
@@ -376,18 +393,12 @@ void pad_picture_draw_ds_on_dark(const PadPictureLit* set, float unit, float wid
         box_rect(draw_list, origin, unit, 72.0f + dx, 10.0f + dy, 74.0f + dx, 12.0f + dy, part);
     }
     box_rect(draw_list, origin, unit, 27.0f, 26.0f, 73.0f, 32.0f, body);
+    box_rect(draw_list, origin, unit, 45.0f, 27.5f, 55.0f, 30.5f, ds_part_color(set, microphone, 1, part));
     box_rect(draw_list, origin, unit, 15.0f, 32.0f, 85.0f, 60.0f, body);
+    box_rect(draw_list, origin, unit, 38.0f, 60.0f, 62.0f, 63.0f, body);
+    box_rect(draw_list, origin, unit, 46.0f, 60.5f, 54.0f, 62.0f, part);
 
-    // The touch screen.
-    bool stylus_lit = false;
-    bool stylus_done = false;
-    for (size_t i = 0; i < DS_STYLUS_COUNT; i++)
-    {
-        stylus_lit = stylus_lit || in_set(set->lit, DS_STYLUS[i]);
-        stylus_done = stylus_done || in_set(set->done, DS_STYLUS[i]);
-    }
-    box_rect(draw_list, origin, unit, 36.0f, 35.5f, 64.0f, 56.5f, stylus_lit ? light : (stylus_done ? done : part));
-
+    box_rect(draw_list, origin, unit, 36.0f, 35.5f, 64.0f, 56.5f, ds_part_color(set, touch_screen, 4, part));
     box_rect(draw_list, origin, unit, 23.0f, 41.0f, 28.0f, 46.0f, part);   // the D-pad's middle
     for (size_t p = 0; p < DS_PART_COUNT; p++)
     {
