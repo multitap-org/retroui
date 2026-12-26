@@ -43,7 +43,7 @@ struct PadExtraAction
 enum class PadExtraShape
 {
     button,
-    ring,         // RADIAL: a hexagon, a sector for each entry
+    ring,         // RADIAL: a hexagon (with SMOOTH, a circle), a sector for each entry
     list,         // LINEAR: a column
     mouse_area,
     count,
@@ -57,7 +57,7 @@ struct PadExtra
     float x[2] = {0.5f, 0.5f};             // its middle, 0..1 of the screen: [0] upright, [1] sideways
     float y[2] = {0.5f, 0.5f};
     float size = 1.0f;                     // both pad_extras_share's, but for a mouse area's size
-    float rounding = 0.0f;                 // its corners (pad_shape.h), 0..1
+    float rounding = 0.0f;                 // its corners (pad_shape.h), 0..1; not kept in the file
 };
 
 constexpr size_t PAD_EXTRAS_MAX = 16;

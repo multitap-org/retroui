@@ -2,6 +2,8 @@
 
 #include <cmath>
 
+#include "imgui.h"
+
 #include "pad_layout.h"
 #include "retro_ui.h"
 #include "ui_icons_imgui.h"
@@ -115,9 +117,44 @@ static void draw_linear(const TouchUi* ui, const PadExtra* extra, const PadExtra
     }
 }
 
-// The hexagon, a line of retro pixels at a time; the sectors with no entry fainter.
+// A sector of the hexagon, a line of retro pixels at a time.
+static void draw_sector(const TouchUi* ui, const PadExtraHexagon* hexagon, size_t sector, uint32_t argb)
+{
+    for (float y = -hexagon->outer; y < hexagon->outer; y += 1.0f)
+    {
+        float left = 0.0f;
+        float right = 0.0f;
+        if (!pad_extra_sector_line(hexagon, sector, y + 0.5f, &left, &right))
+        {
+            continue;
+        }
+        left = std::round(left);
+        right = std::round(right);
+        if (right > left)
+        {
+            touch_ui_rect(ui, hexagon->x + left, hexagon->y + y, right - left, 1.0f, argb);
+        }
+    }
+}
+
+// The same sector of a circle, with soft edges (SMOOTH; Andrés, 2026-12-26):
+// an arc as thick as the sector is deep.
+static void draw_smooth_sector(const TouchUi* ui, const PadExtraHexagon* hexagon, size_t sector, uint32_t argb)
+{
+    constexpr float TURN = 6.2831853f;
+    float scale = static_cast<float>(ui->scale);
+    float middle = (hexagon->inner + hexagon->outer) * 0.5f;
+    float each = TURN / static_cast<float>(PAD_EXTRA_RING_MAX);
+    float way = each * static_cast<float>(sector) - TURN * 0.25f;   // up for the first one, then clockwise
+    float half = each * 0.5f - 1.0f / middle;                       // (a retro pixel less: the gap between two)
+    ImDrawList* list = ImGui::GetWindowDrawList();
+    list->PathArcTo(ImVec2(hexagon->x * scale, hexagon->y * scale), middle * scale, way - half, way + half);
+    list->PathStroke(retro_ui_color_imgui(argb), (hexagon->outer - hexagon->inner) * scale);
+}
+
+// The sectors with no entry are fainter. `smooth`: a circle, not a hexagon.
 static void draw_radial(const TouchUi* ui, const PadExtra* extra, const PadExtraFaces* faces, const PadGlyphs* glyphs,
-                        int32_t picked, float width, float height)
+                        int32_t picked, bool smooth, float width, float height)
 {
     const RetroUiPalette* palette = &ui->palette;
     PadExtraHexagon hexagon = pad_extra_hexagon(extra, width, height);
@@ -126,20 +163,13 @@ static void draw_radial(const TouchUi* ui, const PadExtra* extra, const PadExtra
     {
         bool lit = static_cast<int32_t>(s) == picked || (s < count && faces->entries[s].on);
         uint32_t face = lit ? palette->highlight : retro_ui_color_with_alpha(palette->panel_face, s < count ? MENU_FILL : EMPTY_FILL);
-        for (float y = -hexagon.outer; y < hexagon.outer; y += 1.0f)
+        if (smooth)
         {
-            float left = 0.0f;
-            float right = 0.0f;
-            if (!pad_extra_sector_line(&hexagon, s, y + 0.5f, &left, &right))
-            {
-                continue;
-            }
-            left = std::round(left);
-            right = std::round(right);
-            if (right > left)
-            {
-                touch_ui_rect(ui, hexagon.x + left, hexagon.y + y, right - left, 1.0f, face);
-            }
+            draw_smooth_sector(ui, &hexagon, s, face);
+        }
+        else
+        {
+            draw_sector(ui, &hexagon, s, face);
         }
         if (s < count)
         {
@@ -184,7 +214,7 @@ void pad_extras_draw(const TouchUi* ui, const PadExtras* extras, const std::vect
         const PadExtra* extra = &extras->extras[i];
         if (play->plays[i].held && extra->shape == PadExtraShape::ring)
         {
-            draw_radial(ui, extra, &(*faces)[i], glyphs, play->plays[i].entry, width, height);
+            draw_radial(ui, extra, &(*faces)[i], glyphs, play->plays[i].entry, look != nullptr && look->smooth, width, height);
         }
         else if (play->plays[i].held && extra->shape == PadExtraShape::list)
         {

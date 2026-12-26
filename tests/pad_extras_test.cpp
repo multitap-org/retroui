@@ -37,7 +37,6 @@ static void test_file()
     turbo.action.kind = PadExtraKind::turbo;
     turbo.action.id = "8";
     turbo.size = 1.5f;
-    turbo.rounding = 0.75f;
     extras.extras.push_back(turbo);
     SettingsFile file;
     pad_extras_save(&extras, &file, "buttons:snes9x");
@@ -55,7 +54,6 @@ static void test_file()
         check(read.extras[0].entries[1].kind == PadExtraKind::key && read.extras[0].entries[1].id == "Keypad :", "an id with a colon");
         check(read.extras[0].entries[1].label == "ASK = YES" && read.extras[0].entries[1].glyph == "sword", "label and glyph");
         check(read.extras[1].action.kind == PadExtraKind::turbo && read.extras[1].size > 1.4f, "the turbo and its size");
-        check(read.extras[1].rounding > 0.74f && read.extras[0].rounding == 0.0f, "each its own corners");
     }
     extras.extras.erase(extras.extras.begin());
     pad_extras_save(&extras, &again, "buttons:snes9x");
@@ -71,6 +69,18 @@ static void test_file()
     check(read.extras.size() == 1 && read.extras[0].shape == PadExtraShape::list && read.extras[0].entries.size() == 8, "a ring too big is a list");
     pad_extras_load(&read, &again, "buttons:other");
     check(read.extras.empty(), "another core has its own");
+}
+
+// The buttons and menus have one size and corners; an area keeps its size.
+static void test_share()
+{
+    PadExtras extras;
+    extras.extras.push_back(menu_of(PadExtraShape::ring, 2, 0.5f, 0.5f));
+    extras.extras.push_back(menu_of(PadExtraShape::mouse_area, 0, 0.5f, 0.5f));
+    extras.extras.emplace_back();
+    pad_extras_share(&extras, 1.5f, 0.5f);
+    check(extras.extras[0].size == 1.5f && extras.extras[2].size == 1.5f && extras.extras[2].rounding == 0.5f, "shared by buttons and menus");
+    check(extras.extras[1].size == 1.0f && extras.extras[1].rounding == 0.0f, "not by a mouse area");
 }
 
 // The hexagon: its middle and its empty sectors pick nothing, and its sectors don't overlap.
@@ -241,6 +251,7 @@ int main()
     test_file();
     test_places();
     test_find_place();
+    test_share();
     test_hexagon();
     test_play();
     PadGlyphs glyphs;
