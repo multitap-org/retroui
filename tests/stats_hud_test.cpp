@@ -95,6 +95,11 @@ static void test_place()
     // Under the squares a tall card goes up only as far as the bottom needs.
     stats_hud_place(StatsHudCorner::top_right, &picture, &squares, 50.0f, 70.0f, &x, &y);
     check(near(y, 120.0f - STATS_HUD_MARGIN - 70.0f), "place: under the squares, up only as needed");
+    // At the bottom right: the card over them.
+    StatsHudRect low = squares;
+    low.y = 94.0f;
+    stats_hud_place(StatsHudCorner::bottom_right, &picture, &low, 50.0f, 30.0f, &x, &y);
+    check(near(y, 94.0f - STATS_HUD_MARGIN - 30.0f), "place: over the squares at the bottom");
     check(near(stats_hud_card_top(50.0f, 20.0f, 200.0f, 30.0f), 50.0f), "card top: a card that fits keeps its top");
     check(near(stats_hud_card_top(50.0f, 20.0f, 200.0f, 170.0f), 30.0f), "card top: up only as far as the bottom needs");
     check(near(stats_hud_card_top(50.0f, 20.0f, 200.0f, 400.0f), 20.0f), "card top: never above the top");

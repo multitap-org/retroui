@@ -71,12 +71,19 @@ void stats_hud_place(StatsHudCorner corner, const StatsHudRect* picture, const S
     if (keep_out != nullptr && *x < keep_out->x + keep_out->width && *x + card_width > keep_out->x &&
         *y < keep_out->y + keep_out->height && *y + card_height > keep_out->y)
     {
-        *y = std::floor(keep_out->y + keep_out->height + STATS_HUD_MARGIN);
+        *y = stats_hud_card_clear(keep_out, top, bottom + card_height, card_height);
     }
     // A card that grows keeps its top and grows down; up only as far as the
     // bottom needs, never above the top (Andrés, 2026-12-21: "debe crecer
     // siempre desde arriba hacia abajo a menos que no alcance abajo").
     *y = stats_hud_card_top(*y, top, bottom + card_height, card_height);
+}
+
+float stats_hud_card_clear(const StatsHudRect* keep_out, float top, float bottom, float card_height)
+{
+    float under = std::floor(keep_out->y + keep_out->height + STATS_HUD_MARGIN);
+    float over = std::floor(keep_out->y - STATS_HUD_MARGIN - card_height);
+    return under + card_height > bottom && over >= top ? over : under;
 }
 
 float stats_hud_card_top(float y, float top, float bottom, float card_height)
@@ -412,12 +419,22 @@ bool stats_hud_pad_square(const TouchUi* ui, const char* id, const StatsHudRect*
     return tapped;
 }
 
-bool stats_hud_menu_square(const TouchUi* ui, const char* id, const StatsHudRect* rect)
+// A square with one of the pixel font's symbols, never lit.
+static bool glyph_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, const char* glyph)
 {
     bool tapped = square(ui, id, rect, false);
-    const char* glyph = PIXEL_FONT_UTF8_MENU;
     float text_width = touch_ui_text_width(ui, glyph, TouchText::normal);
     touch_ui_text(ui, std::floor(rect->x + (rect->width - text_width) * 0.5f),
                   touch_ui_centered_text_y(ui, rect->y, rect->height, TouchText::normal), glyph, SQUARE_TEXT, TouchText::normal);
     return tapped;
+}
+
+bool stats_hud_rotate_square(const TouchUi* ui, const char* id, const StatsHudRect* rect)
+{
+    return glyph_square(ui, id, rect, PIXEL_FONT_UTF8_ROTATE);
+}
+
+bool stats_hud_menu_square(const TouchUi* ui, const char* id, const StatsHudRect* rect)
+{
+    return glyph_square(ui, id, rect, PIXEL_FONT_UTF8_MENU);
 }
