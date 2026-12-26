@@ -48,7 +48,7 @@ struct PadEditorText
     const char* add_area   = "+ MOUSE";
     const char* change     = "EDIT";
     const char* remove     = "DELETE";
-    const char* block      = "SHORTCUTS";   // the frontend's block (PadEditorBlock)
+    const char* block      = "MENU ROW";   // the frontend's block (PadEditorBlock)
     const char* groups[PAD_GROUP_COUNT] = {"L SHOULDERS", "R SHOULDERS", "D-PAD",      "BUTTONS",
                                            "SELECT / START", "LEFT STICK", "RIGHT STICK"};
 };
