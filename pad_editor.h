@@ -20,7 +20,7 @@
 //     in its place, until [<] or a tap where there is nothing.
 //   - The gamepad's groups share FILL, BORDER and LABELS, and each has its SIZE
 //     and ROUNDING. The added buttons and menus and the squares share all five.
-//   - ELEMENTS adds buttons, menus and mouse areas, and shows or hides the
+//   - ELEMENTS adds buttons, menus and mouse areas, new or kept before, and shows or hides the
 //     groups the pad's style has.
 //   - RESET, held, asks the frontend to drop the scope's layout; DONE leaves
 //     (the frontend saves).
@@ -62,6 +62,7 @@ struct PadEditorText
     const char* add_button = "+ BUTTON";
     const char* add_menu   = "+ MENU";
     const char* add_area   = "+ MOUSE";
+    const char* kept       = "GLOBAL ELEMENTS";
     const char* show       = "SHOW ON THE GAMEPAD";
     const char* area       = "MOUSE AREA";
     const char* block      = "MENU ROW";          // the frontend's block (PadEditorBlock)
@@ -93,6 +94,7 @@ enum class PadEditorRequest
     add_button,
     add_menu,
     add_area,
+    add_kept,   // one the frontend keeps apart from the layouts: its window lists them
     change,   // the picked one (PadEditor::picked)
     reset,    // RESET, held: the scope's layout goes (the frontend's to do)
 };

@@ -541,6 +541,11 @@ static void elements_page(PadEditor* editor, PadLayout* layout, Rows* rows)
             }
         }
         next_row(rows, ROW);
+        if (column_button(rows, "##add_kept", editor->text.kept, 0, 1, ROW_LOW, TouchButton::normal))
+        {
+            editor->request = PadEditorRequest::add_kept;
+        }
+        next_row(rows, ROW_LOW);
     }
     // The groups this pad has, lit while they show, two to a row; one left over
     // has the whole row: SELECT / START goes last, it has the longest name.
