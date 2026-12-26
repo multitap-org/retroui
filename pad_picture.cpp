@@ -324,23 +324,23 @@ void pad_picture_draw_mouse_on_dark(const PadPictureMouseLit* lit, float unit, f
 
 // The DS's buttons, in its 100 x 60 box.
 static const PadPicturePart DS_PARTS[] = {
-    {InputMapControl::dpad_up, 19, 36, 25, 42},
-    {InputMapControl::dpad_down, 19, 48, 25, 54},
-    {InputMapControl::dpad_left, 13, 42, 19, 48},
-    {InputMapControl::dpad_right, 25, 42, 31, 48},
-    {InputMapControl::north, 75, 34, 81, 40},
-    {InputMapControl::south, 75, 46, 81, 52},
-    {InputMapControl::west, 68, 40, 74, 46},
-    {InputMapControl::east, 82, 40, 88, 46},
-    {InputMapControl::back, 69, 55, 76, 58},
-    {InputMapControl::start, 80, 55, 87, 58},
+    {InputMapControl::dpad_up, 23, 36, 28, 41},
+    {InputMapControl::dpad_down, 23, 46, 28, 51},
+    {InputMapControl::dpad_left, 18, 41, 23, 46},
+    {InputMapControl::dpad_right, 28, 41, 33, 46},
+    {InputMapControl::north, 72, 35, 77, 40},
+    {InputMapControl::south, 72, 47, 77, 52},
+    {InputMapControl::west, 66, 41, 71, 46},
+    {InputMapControl::east, 78, 41, 83, 46},
+    {InputMapControl::back, 67, 55, 73, 58},
+    {InputMapControl::start, 76, 55, 82, 58},
 };
 constexpr size_t DS_PART_COUNT = sizeof(DS_PARTS) / sizeof(DS_PARTS[0]);
 
 // L and R, out of the body: in its color (the parts' can't be seen on the dark).
 static const PadPicturePart DS_SHOULDERS[] = {
-    {InputMapControl::left_shoulder, 8, 27, 24, 31},
-    {InputMapControl::right_shoulder, 76, 27, 92, 31},
+    {InputMapControl::left_shoulder, 15, 27, 25, 31},
+    {InputMapControl::right_shoulder, 75, 27, 85, 31},
 };
 constexpr size_t DS_SHOULDER_COUNT = sizeof(DS_SHOULDERS) / sizeof(DS_SHOULDERS[0]);
 
@@ -366,17 +366,17 @@ void pad_picture_draw_ds_on_dark(const PadPictureLit* set, float unit, float wid
     ImU32 done = retro_ui_color_imgui(retro_ui_palette()->lit_done);
 
     // The lid with the top screen and its two speakers; the hinge; the lower half.
-    box_rect(draw_list, origin, unit, 8.0f, 0.0f, 92.0f, 26.0f, body);
-    box_rect(draw_list, origin, unit, 34.0f, 2.0f, 66.0f, 24.0f, part);
+    box_rect(draw_list, origin, unit, 15.0f, 0.0f, 85.0f, 26.0f, body);
+    box_rect(draw_list, origin, unit, 36.0f, 2.5f, 64.0f, 23.5f, part);
     for (uint32_t d = 0; d < 4; d++)
     {
         float dx = (d % 2) == 0 ? 0.0f : 4.0f;
         float dy = d < 2 ? 0.0f : 4.0f;
-        box_rect(draw_list, origin, unit, 18.0f + dx, 10.0f + dy, 20.0f + dx, 12.0f + dy, part);
-        box_rect(draw_list, origin, unit, 76.0f + dx, 10.0f + dy, 78.0f + dx, 12.0f + dy, part);
+        box_rect(draw_list, origin, unit, 22.0f + dx, 10.0f + dy, 24.0f + dx, 12.0f + dy, part);
+        box_rect(draw_list, origin, unit, 72.0f + dx, 10.0f + dy, 74.0f + dx, 12.0f + dy, part);
     }
-    box_rect(draw_list, origin, unit, 26.0f, 26.0f, 74.0f, 32.0f, body);
-    box_rect(draw_list, origin, unit, 8.0f, 32.0f, 92.0f, 60.0f, body);
+    box_rect(draw_list, origin, unit, 27.0f, 26.0f, 73.0f, 32.0f, body);
+    box_rect(draw_list, origin, unit, 15.0f, 32.0f, 85.0f, 60.0f, body);
 
     // The touch screen.
     bool stylus_lit = false;
@@ -386,9 +386,9 @@ void pad_picture_draw_ds_on_dark(const PadPictureLit* set, float unit, float wid
         stylus_lit = stylus_lit || in_set(set->lit, DS_STYLUS[i]);
         stylus_done = stylus_done || in_set(set->done, DS_STYLUS[i]);
     }
-    box_rect(draw_list, origin, unit, 34.0f, 35.0f, 66.0f, 57.0f, stylus_lit ? light : (stylus_done ? done : part));
+    box_rect(draw_list, origin, unit, 36.0f, 35.5f, 64.0f, 56.5f, stylus_lit ? light : (stylus_done ? done : part));
 
-    box_rect(draw_list, origin, unit, 19.0f, 42.0f, 25.0f, 48.0f, part);   // the D-pad's middle
+    box_rect(draw_list, origin, unit, 23.0f, 41.0f, 28.0f, 46.0f, part);   // the D-pad's middle
     for (size_t p = 0; p < DS_PART_COUNT; p++)
     {
         InputMapControl control = DS_PARTS[p].control;

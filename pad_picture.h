@@ -46,8 +46,9 @@ void pad_picture_draw_floating(const InputLayout* layout, InputMapControl lit, b
 // A Nintendo DS drawn the same way (the remapper for a DS core), open: its two
 // screens, the D-pad, A B X Y, SELECT and START, L and R by the hinge. The
 // touch screen lights for what moves or taps the stylus with a pad: the right
-// stick, its click and R2. In a box as wide as the pad's (100 units), its body
-// at the same edges, and PAD_PICTURE_DS_HEIGHT units tall; centered in `width` pixels.
+// stick, its click and R2. In a box as wide as the pad's (100 units) and
+// PAD_PICTURE_DS_HEIGHT units tall, its body narrower (70; Andrés,
+// 2026-12-25), centered in `width` pixels.
 constexpr float PAD_PICTURE_DS_HEIGHT = 60.0f;
 void pad_picture_draw_ds_on_dark(const PadPictureLit* set, float unit, float width);
 
