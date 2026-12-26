@@ -4,6 +4,7 @@
 #include <cstdio>
 
 #include "imgui.h"
+#include "pixel_font_imgui.h"   // the arrows
 #include "port_indicators.h"
 #include "retro_ui.h"
 #include "retro_ui_internal.h"
