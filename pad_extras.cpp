@@ -157,8 +157,11 @@ void pad_extras_save(const PadExtras* extras, SettingsFile* file, const char* se
         std::snprintf(text, sizeof(text), "%.4f %.4f %.4f %.4f", static_cast<double>(extra->x[0]),
                       static_cast<double>(extra->y[0]), static_cast<double>(extra->x[1]), static_cast<double>(extra->y[1]));
         settings_file_set(file, section, (prefix + "place").c_str(), text);
-        std::snprintf(text, sizeof(text), "%.2f", static_cast<double>(extra->size));
-        settings_file_set(file, section, (prefix + "size").c_str(), text);
+        if (extra->shape == PadExtraShape::mouse_area)   // (the others' is shared: pad_extras_share)
+        {
+            std::snprintf(text, sizeof(text), "%.2f", static_cast<double>(extra->size));
+            settings_file_set(file, section, (prefix + "size").c_str(), text);
+        }
         for (size_t e = 0; e < extra->entries.size(); e++)
         {
             std::string entry = prefix + "entry" + std::to_string(e + 1) + ".";

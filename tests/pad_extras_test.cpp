@@ -38,6 +38,9 @@ static void test_file()
     turbo.action.id = "8";
     turbo.size = 1.5f;
     extras.extras.push_back(turbo);
+    PadExtra area = menu_of(PadExtraShape::mouse_area, 0, 0.5f, 0.5f);
+    area.size = 2.0f;
+    extras.extras.push_back(area);
     SettingsFile file;
     pad_extras_save(&extras, &file, "buttons:snes9x");
     std::string text;
@@ -46,16 +49,18 @@ static void test_file()
     settings_file_parse(&again, text.c_str(), text.size(), "test");
     PadExtras read;
     pad_extras_load(&read, &again, "buttons:snes9x");
-    check(read.extras.size() == 2, "both come back");
-    if (read.extras.size() == 2)
+    check(read.extras.size() == 3, "all come back");
+    if (read.extras.size() == 3)
     {
         check(read.extras[0].shape == PadExtraShape::ring && read.extras[0].entries.size() == 2, "the menu and its entries");
         check(read.extras[0].x[0] > 0.24f && read.extras[0].x[0] < 0.26f, "its place");
         check(read.extras[0].entries[1].kind == PadExtraKind::key && read.extras[0].entries[1].id == "Keypad :", "an id with a colon");
         check(read.extras[0].entries[1].label == "ASK = YES" && read.extras[0].entries[1].glyph == "sword", "label and glyph");
-        check(read.extras[1].action.kind == PadExtraKind::turbo && read.extras[1].size > 1.4f, "the turbo and its size");
+        check(read.extras[1].action.kind == PadExtraKind::turbo && read.extras[1].size == 1.0f, "the turbo, its size not its own");
+        check(read.extras[2].size > 1.9f, "the area and its size");
     }
     extras.extras.erase(extras.extras.begin());
+    extras.extras.pop_back();
     pad_extras_save(&extras, &again, "buttons:snes9x");
     pad_extras_load(&read, &again, "buttons:snes9x");
     check(read.extras.size() == 1 && read.extras[0].entries.empty(), "a deleted one leaves nothing behind");
