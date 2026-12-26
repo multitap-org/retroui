@@ -9,6 +9,7 @@
 #include "imgui_internal.h"   // ImFontLoader and the atlas packing functions a loader needs
 
 #include "pixel_font.h"
+#include "ui_icons_imgui.h"
 
 // Whole-number pixel size of one font pixel for a requested font size.
 static int32_t block_size(float font_size)
@@ -148,6 +149,7 @@ ImFont* pixel_font_imgui_add()
     {
         SDL_LogError(SDL_LOG_CATEGORY_APPLICATION, "Could not add the pixel font to ImGui");
     }
+    ui_icons_imgui_add();   // after it: ImGui's first font is the default one
     return font;
 }
 

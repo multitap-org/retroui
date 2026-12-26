@@ -37,6 +37,8 @@ add_library(retroui_core STATIC
     pad_glyphs.cpp
     pad_glyphs_builtin.cpp
     pad_extras.cpp
+    ui_icons.cpp
+    ui_icons_list.cpp
 )
 target_include_directories(retroui_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
 target_link_libraries(retroui_core PUBLIC SDL3::SDL3 frontend_settings)
@@ -45,6 +47,7 @@ multitap_set_project_flags(retroui_core)
 add_library(retroui STATIC
     pixel_font_imgui.cpp
     hd_font_imgui.cpp
+    ui_icons_imgui.cpp
     retro_ui_internal.cpp
     retro_ui_palette.cpp
     retro_ui_color.cpp

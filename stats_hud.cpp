@@ -7,6 +7,8 @@
 #include <cstdio>
 
 #include "port_indicators.h"
+#include "retro_ui.h"          // retro_ui_layer_rect
+#include "ui_icons_imgui.h"
 
 // Fixed colors, as the card's (stats_hud.h).
 static constexpr uint32_t SQUARE_FACE = 0x73101828u;       // see-through dark
@@ -21,7 +23,7 @@ static constexpr uint32_t BAR_GREEN = 0xFF3AD46Au;         // the card's good ba
 
 static constexpr float CARD_ICON_GAP = 4.0f;  // between the LEDs or bars and their text
 
-// The card's bars: the square's widths, 2 to 5 high, the height of a line's letters.
+// The card's bars, 2 to 5 high: the height of a line's letters.
 static constexpr float CARD_BAR_LOWEST = 2.0f;
 static constexpr float CARD_BAR_STEP = 1.0f;
 
@@ -104,14 +106,13 @@ static uint32_t tone_color(StatsHudTone tone, uint32_t good)
     return BAR_DIM;
 }
 
-// Four rising bars from x, bottoms at `bottom`, the first `level->bars` lit, this opaque.
-static void draw_bars(const TouchUi* ui, float x, float bottom, const StatsHudLevel* level, float lowest, float step, uint32_t good,
-                      float opacity)
+// The card's rising bars from x, bottoms at `bottom`, the first `level->bars` lit.
+static void draw_card_bars(const TouchUi* ui, float x, float bottom, const StatsHudLevel* level)
 {
-    uint32_t lit = retro_ui_color_with_alpha(tone_color(level->tone, good), opacity);
+    uint32_t lit = tone_color(level->tone, BAR_GREEN);
     for (uint32_t i = 0; i < STATS_HUD_BARS; i++)
     {
-        float height = lowest + step * static_cast<float>(i);
+        float height = CARD_BAR_LOWEST + CARD_BAR_STEP * static_cast<float>(i);
         float bar_x = x + static_cast<float>(i) * (STATS_HUD_BAR_WIDTH + STATS_HUD_BAR_GAP);
         touch_ui_rect(ui, bar_x, bottom - height, STATS_HUD_BAR_WIDTH, height, i < level->bars ? lit : BAR_DIM);
     }
@@ -308,7 +309,7 @@ void stats_hud_card_draw(const TouchUi* ui, const StatsHudCard* card, float x, f
     }
 
     // The ping: the bars and the line in the level's color (bottoms level with the letters').
-    draw_bars(ui, left, line_y + 7.0f, &card->level, CARD_BAR_LOWEST, CARD_BAR_STEP, BAR_GREEN, 1.0f);
+    draw_card_bars(ui, left, line_y + 7.0f, &card->level);
     uint32_t ping_argb = STATS_HUD_CARD_TEXT;
     if (card->level.tone == StatsHudTone::worse)
     {
@@ -377,46 +378,65 @@ static bool square(const TouchUi* ui, const char* id, const StatsHudRect* rect)
            touch_ui_button(ui, id, rect->x, rect->y, rect->width, rect->height, "", TouchButton::plain, TouchText::normal);
 }
 
+void stats_hud_icon_draw(const StatsHudRect* square, float block, UiIcon icon, uint32_t argb)
+{
+    float side = STATS_HUD_ICON_SIDE * block;
+    ui_icon_draw(icon, square->x + (square->width - side) * 0.5f, square->y + (square->height - side) * 0.5f, side, argb);
+}
+
+void stats_hud_bars_draw(const StatsHudRect* square, float block, uint32_t bars, uint32_t argb)
+{
+    // The icons' measures (they are 32 across): bars of 5 with 2 between them, 6 to 24
+    // high. Drawn here and not one of them because each is lit apart.
+    float unit = STATS_HUD_ICON_SIDE * block / 32.0f;
+    float width = std::round(5.0f * unit);
+    float step = width + std::fmax(1.0f, std::round(2.0f * unit));
+    float left = std::floor(square->x + (square->width - step * static_cast<float>(STATS_HUD_BARS - 1) - width) * 0.5f);
+    float bottom = std::floor(square->y + (square->height + 24.0f * unit) * 0.5f);
+    for (uint32_t i = 0; i < STATS_HUD_BARS; i++)
+    {
+        float height = std::round(6.0f * unit * static_cast<float>(i + 1));
+        retro_ui_layer_rect(left + step * static_cast<float>(i), bottom - height, width, height, i < bars ? argb : BAR_DIM);
+    }
+}
+
+// A square's place in window pixels.
+static StatsHudRect window_rect(const TouchUi* ui, const StatsHudRect* rect)
+{
+    float block = static_cast<float>(ui->scale);
+    return {std::floor(rect->x * block), std::floor(rect->y * block), rect->width * block, rect->height * block};
+}
+
 bool stats_hud_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, const StatsHudLevel* level, bool on)
 {
     bool tapped = square(ui, id, rect);
-    // White while all is well, amber then red (stats_hud_level); centered.
-    float bars_x = std::floor(rect->x + (rect->width - STATS_HUD_BARS_WIDTH) * 0.5f);
-    float bottom = std::floor(rect->y + (rect->height + STATS_HUD_BARS_HEIGHT) * 0.5f);
-    draw_bars(ui, bars_x, bottom, level, STATS_HUD_BAR_LOWEST, STATS_HUD_BAR_STEP, SQUARE_TEXT, on ? 1.0f : STATS_HUD_ICON_OFF);
+    // White while all is well, amber then red (stats_hud_level).
+    StatsHudRect window = window_rect(ui, rect);
+    uint32_t lit = retro_ui_color_with_alpha(tone_color(level->tone, SQUARE_TEXT), on ? 1.0f : STATS_HUD_ICON_OFF);
+    stats_hud_bars_draw(&window, static_cast<float>(ui->scale), level->bars, lit);
     return tapped;
 }
 
-static bool icon_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, const StatsHudIcon* icon, bool on)
+static bool icon_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, UiIcon icon, bool on)
 {
     bool tapped = square(ui, id, rect);
-    uint32_t color = on ? SQUARE_TEXT : retro_ui_color_with_alpha(SQUARE_TEXT, STATS_HUD_ICON_OFF);
-    float left = std::floor(rect->x + (rect->width - static_cast<float>(icon->width)) * 0.5f);
-    float top = std::floor(rect->y + (rect->height - static_cast<float>(icon->height)) * 0.5f);
-    for (uint32_t y = 0; y < icon->height; y++)
-    {
-        for (uint32_t x = 0; x < icon->width; x++)
-        {
-            if (icon->rows[y][x] == '#')
-            {
-                touch_ui_rect(ui, left + static_cast<float>(x), top + static_cast<float>(y), 1.0f, 1.0f, color);
-            }
-        }
-    }
+    StatsHudRect window = window_rect(ui, rect);
+    stats_hud_icon_draw(&window, static_cast<float>(ui->scale), icon,
+                        on ? SQUARE_TEXT : retro_ui_color_with_alpha(SQUARE_TEXT, STATS_HUD_ICON_OFF));
     return tapped;
 }
 
 bool stats_hud_pad_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, bool on)
 {
-    return icon_square(ui, id, rect, &STATS_HUD_GAMEPAD_ICON, on);
+    return icon_square(ui, id, rect, UiIcon::gamepad, on);
 }
 
 bool stats_hud_rotate_square(const TouchUi* ui, const char* id, const StatsHudRect* rect)
 {
-    return icon_square(ui, id, rect, &STATS_HUD_ROTATE_ICON, true);
+    return icon_square(ui, id, rect, UiIcon::rotate, true);
 }
 
 bool stats_hud_menu_square(const TouchUi* ui, const char* id, const StatsHudRect* rect)
 {
-    return icon_square(ui, id, rect, &STATS_HUD_MENU_ICON, true);
+    return icon_square(ui, id, rect, UiIcon::menu, true);
 }

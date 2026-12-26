@@ -35,7 +35,7 @@ constexpr const char* PIXEL_FONT_UTF8_FOLDER = "\xEE\x80\x8D";    // U+E00D
 constexpr const char* PIXEL_FONT_UTF8_FILE = "\xEE\x80\x8E";      // U+E00E
 constexpr const char* PIXEL_FONT_UTF8_ARCHIVE = "\xEE\x80\x8F";   // U+E00F
 
-// Adds the font to ImGui's atlas. Returns nullptr (and logs) on failure.
+// Adds the font to ImGui's atlas, and the icons (ui_icons_imgui.h). Returns nullptr (and logs) on failure.
 ImFont* pixel_font_imgui_add();
 
 // The hold spinner's frame for `progress` (0 .. 1) as UTF-8 text, to draw

@@ -32,6 +32,7 @@
 #include <cstdint>
 
 #include "touch_ui.h"
+#include "ui_icons.h"
 
 // --- The connection's level -------------------------------------------------
 
@@ -87,13 +88,10 @@ constexpr float STATS_HUD_SQUARE_MARGIN = 4.0f;  // from the screen's top right
 constexpr float STATS_HUD_SQUARE_GAP = 4.0f;     // between two of them
 constexpr float STATS_HUD_MARGIN = 4.0f;         // the card from the picture's edges
 
-// The HUD square's four bars (piccolo's overlay draws them too).
+// The card's four bars.
 constexpr float STATS_HUD_BAR_WIDTH = 2.0f;
 constexpr float STATS_HUD_BAR_GAP = 1.0f;
 constexpr float STATS_HUD_BARS_WIDTH = static_cast<float>(STATS_HUD_BARS) * (STATS_HUD_BAR_WIDTH + STATS_HUD_BAR_GAP) - STATS_HUD_BAR_GAP;
-constexpr float STATS_HUD_BAR_LOWEST = 3.0f;     // the first one's height...
-constexpr float STATS_HUD_BAR_STEP = 2.0f;       // ...and what each adds
-constexpr float STATS_HUD_BARS_HEIGHT = STATS_HUD_BAR_LOWEST + static_cast<float>(STATS_HUD_BARS - 1) * STATS_HUD_BAR_STEP;
 
 struct StatsHudRect
 {
@@ -150,49 +148,8 @@ constexpr uint32_t STATS_HUD_BUTTON_LINES = 3;
 constexpr float    STATS_HUD_BUTTON_WIDTHS[STATS_HUD_BUTTON_LINES] = {9.0f, 5.0f, 7.0f};
 constexpr float    STATS_HUD_BUTTON_LINE_STEP = 3.0f;   // from a line's top to the next one's: one pixel each, two between them
 
-// The squares' icons, a character per retro pixel, all about the same size
-// (Andrés, 2026-12-26); the HUD's are the bars above.
-struct StatsHudIcon
-{
-    uint32_t           width;
-    uint32_t           height;
-    const char* const* rows;
-};
-constexpr const char* STATS_HUD_GAMEPAD_ROWS[] = {
-    "..##.....##..",
-    ".###########.",
-    "###.#####.###",
-    "##...###.#.##",
-    "###.#####.###",
-    "#############",
-    "####.....####",
-    ".##.......##.",
-};
-constexpr const char* STATS_HUD_ROTATE_ROWS[] = {
-    "..#####..#",
-    ".#######.#",
-    "###...####",
-    "##...#####",
-    "##........",
-    "##........",
-    "##......##",
-    "###....###",
-    ".########.",
-    "..######..",
-};
-constexpr const char* STATS_HUD_MENU_ROWS[] = {
-    "###########",
-    "###########",
-    "...........",
-    "###########",
-    "###########",
-    "...........",
-    "###########",
-    "###########",
-};
-constexpr StatsHudIcon STATS_HUD_GAMEPAD_ICON = {13, 8, STATS_HUD_GAMEPAD_ROWS};
-constexpr StatsHudIcon STATS_HUD_ROTATE_ICON = {10, 10, STATS_HUD_ROTATE_ROWS};
-constexpr StatsHudIcon STATS_HUD_MENU_ICON = {11, 8, STATS_HUD_MENU_ROWS};
+// The squares' icons (ui_icons.h), this big in them.
+constexpr float STATS_HUD_ICON_SIDE = 16.0f;
 
 // What a square shows or hides is hidden: its icon this opaque. The faces are
 // all the same (Andrés, 2026-12-26).
@@ -246,6 +203,12 @@ StatsHudRect stats_hud_card_button(const TouchUi* ui, const StatsHudCard* card, 
 StatsHudRect stats_hud_squares_rect(const TouchUi* ui, uint32_t count, float y);
 // The row's square `index`, from the left.
 StatsHudRect stats_hud_square_of(const StatsHudRect* row, uint32_t index);
+
+// What is in a square, for both frontends' (piccolo's have the pad's look). Here
+// `square` is in window pixels and `block` a retro pixel's size in them: an
+// icon, and the HUD's four bars, the first `bars` in `argb` and the others dim.
+void stats_hud_icon_draw(const StatsHudRect* square, float block, UiIcon icon, uint32_t argb);
+void stats_hud_bars_draw(const StatsHudRect* square, float block, uint32_t bars, uint32_t argb);
 
 // Each draws its square at `rect`; true when tapped (`id` nullptr: only
 // drawn). The HUD's: the level's bars, dimmed while the card is hidden.
