@@ -90,6 +90,14 @@ struct RetroUiPalette
     uint32_t override_core;
     uint32_t override_folder;
     uint32_t override_game;
+    // Players 1 to 4, wherever players are told apart by color (Andrés,
+    // 2026-12-25). As the overrides': A, B, X and Y where the theme has four
+    // colored buttons; with two, those and a lighter tone of each; with one,
+    // four tones of it. 5 to 8: retro_ui_player_color.
+    uint32_t player_1;
+    uint32_t player_2;
+    uint32_t player_3;
+    uint32_t player_4;
     // The touch gamepad (pad_layout), every part kind with its own colors:
     // face, face while held (*_held) and label (*_text). pad_background is the
     // empty space around the picture while the pad shows; pad_border outlines
@@ -219,6 +227,8 @@ enum class RetroUiFace
 };
 // Its color in the palette (a button's plain face for none).
 uint32_t retro_ui_face_color(RetroUiFace face);
+// Player `player`'s (0..7) in the palette: 5 to 8 are 1 to 4, lighter.
+uint32_t retro_ui_player_color(uint32_t player);
 // A label on `face` (a button glyph's, r2a074; white on dark, dark on light,
 // r2a069): the palette's text_highlight or panel_dark, whichever reads better.
 uint32_t retro_ui_color_on(uint32_t face);

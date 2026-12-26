@@ -134,6 +134,17 @@ int main()
                 check_differs(name, overrides[o], surfaces[f], "an override color and what it sits on");
             }
         }
+        // The players' colors: told apart, and a label reads on each (retro_ui_color_on's pick).
+        const uint32_t players[4] = {p->player_1, p->player_2, p->player_3, p->player_4};
+        for (int a = 0; a < 4; a++)
+        {
+            for (int b = a + 1; b < 4; b++)
+            {
+                check_differs(name, players[a], players[b], "two players' colors");
+            }
+            bool dark = luminance(players[a]) > 0.35f;
+            check_reads(name, dark ? p->panel_dark : p->text_highlight, players[a], 2.9f, "a label on a player's color");
+        }
         // Bright text (titles, names) on any surface picks what reads (retro_ui_text_on).
         check_reads(name, retro_ui_text_on_palette(p, p->background), p->background, 4.5f, "a title on the screen");
         check_reads(name, retro_ui_text_on_palette(p, p->panel_face), p->panel_face, 4.5f, "a name on a card");

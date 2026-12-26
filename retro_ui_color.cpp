@@ -96,6 +96,14 @@ uint32_t retro_ui_face_color(RetroUiFace face)
     return palette->button_face;
 }
 
+uint32_t retro_ui_player_color(uint32_t player)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    const uint32_t colors[4] = {palette->player_1, palette->player_2, palette->player_3, palette->player_4};
+    uint32_t color = colors[player % 4];
+    return player < 4 ? color : retro_ui_color_between(color, 0xFFFFFFFFu);
+}
+
 uint32_t retro_ui_color_on(uint32_t face)
 {
     const RetroUiPalette* palette = retro_ui_palette();
