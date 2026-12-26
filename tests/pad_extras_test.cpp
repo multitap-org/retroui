@@ -88,6 +88,27 @@ static void test_share()
     check(extras.extras[1].size == 1.0f && extras.extras[1].rounding == 0.0f, "not by a mouse area");
 }
 
+// A set to pick from: the same one isn't in it twice, wherever it was on the screen.
+static void test_keep()
+{
+    PadExtras kept;
+    PadExtra menu = menu_of(PadExtraShape::ring, 2, 0.2f, 0.2f);
+    check(pad_extras_keep_index(&kept, &menu) == 0, "keep: the first");
+    kept.extras.push_back(menu);
+    menu.x[0] = 0.9f;
+    check(pad_extra_same(&kept.extras[0], &menu) && pad_extras_keep_index(&kept, &menu) == 0, "keep: moved, it is the same one");
+    menu.entries.pop_back();
+    check(!pad_extra_same(&kept.extras[0], &menu) && pad_extras_keep_index(&kept, &menu) == 1, "keep: another one goes after it");
+    kept.extras[0].action.label = "STATES";
+    menu.action.label = "STATES";
+    check(pad_extras_keep_index(&kept, &menu) == 0, "keep: with the same label it takes its place");
+    PadExtra button;
+    button.action.label = "STATES";
+    check(pad_extras_keep_index(&kept, &button) == 1, "keep: but a button's isn't a menu's");
+    kept.extras.resize(PAD_EXTRAS_MAX, menu);
+    check(pad_extras_keep_index(&kept, &button) == PAD_EXTRAS_MAX, "keep: no room");
+}
+
 // The hexagon: its middle and its empty sectors pick nothing, and its sectors don't overlap.
 static void test_hexagon()
 {
@@ -257,6 +278,7 @@ int main()
     test_places();
     test_find_place();
     test_share();
+    test_keep();
     test_hexagon();
     test_play();
     PadGlyphs glyphs;
