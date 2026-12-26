@@ -150,10 +150,15 @@ constexpr uint32_t STATS_HUD_BUTTON_LINES = 3;
 constexpr float    STATS_HUD_BUTTON_WIDTHS[STATS_HUD_BUTTON_LINES] = {9.0f, 5.0f, 7.0f};
 constexpr float    STATS_HUD_BUTTON_LINE_STEP = 3.0f;   // from a line's top to the next one's: one pixel each, two between them
 
-// The touch controls' square: a gamepad, a character per retro pixel.
-constexpr uint32_t STATS_HUD_PAD_ICON_WIDTH = 13;
-constexpr uint32_t STATS_HUD_PAD_ICON_HEIGHT = 8;
-constexpr const char* STATS_HUD_PAD_ICON[STATS_HUD_PAD_ICON_HEIGHT] = {
+// The squares' icons, a character per retro pixel, all about the same size
+// (Andrés, 2026-12-26); the HUD's are the bars above.
+struct StatsHudIcon
+{
+    uint32_t           width;
+    uint32_t           height;
+    const char* const* rows;
+};
+constexpr const char* STATS_HUD_GAMEPAD_ROWS[] = {
     "..##.....##..",
     ".###########.",
     "###.#####.###",
@@ -163,6 +168,35 @@ constexpr const char* STATS_HUD_PAD_ICON[STATS_HUD_PAD_ICON_HEIGHT] = {
     "####.....####",
     ".##.......##.",
 };
+constexpr const char* STATS_HUD_ROTATE_ROWS[] = {
+    "..#####..#",
+    ".#######.#",
+    "###...####",
+    "##...#####",
+    "##........",
+    "##........",
+    "##......##",
+    "###....###",
+    ".########.",
+    "..######..",
+};
+constexpr const char* STATS_HUD_MENU_ROWS[] = {
+    "###########",
+    "###########",
+    "...........",
+    "###########",
+    "###########",
+    "...........",
+    "###########",
+    "###########",
+};
+constexpr StatsHudIcon STATS_HUD_GAMEPAD_ICON = {13, 8, STATS_HUD_GAMEPAD_ROWS};
+constexpr StatsHudIcon STATS_HUD_ROTATE_ICON = {10, 10, STATS_HUD_ROTATE_ROWS};
+constexpr StatsHudIcon STATS_HUD_MENU_ICON = {11, 8, STATS_HUD_MENU_ROWS};
+
+// What a square shows or hides is hidden: its icon this opaque. The faces are
+// all the same (Andrés, 2026-12-26).
+constexpr float STATS_HUD_ICON_OFF = 0.45f;
 
 constexpr uint32_t STATS_HUD_PORTS = 4;
 
@@ -213,11 +247,11 @@ StatsHudRect stats_hud_squares_rect(const TouchUi* ui, uint32_t count, float y);
 // The row's square `index`, from the left.
 StatsHudRect stats_hud_square_of(const StatsHudRect* row, uint32_t index);
 
-// Each draws its square at `rect`; true when tapped (`id` nullptr: only drawn). The HUD's: the level's
-// bars, lit while the card shows.
-bool stats_hud_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, const StatsHudLevel* level, bool lit);
-// The touch controls' (a gamepad), lit while they show.
-bool stats_hud_pad_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, bool lit);
+// Each draws its square at `rect`; true when tapped (`id` nullptr: only
+// drawn). The HUD's: the level's bars, dimmed while the card is hidden.
+bool stats_hud_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, const StatsHudLevel* level, bool on);
+// The touch controls' (a gamepad), dimmed while they are hidden.
+bool stats_hud_pad_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, bool on);
 // The one that turns the screen (↻).
 bool stats_hud_rotate_square(const TouchUi* ui, const char* id, const StatsHudRect* rect);
 // The menu's (☰).

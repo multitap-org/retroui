@@ -6,13 +6,11 @@
 #include <cmath>
 #include <cstdio>
 
-#include "pixel_font_imgui.h"   // PIXEL_FONT_UTF8_MENU
 #include "port_indicators.h"
 
 // Fixed colors, as the card's (stats_hud.h).
 static constexpr uint32_t SQUARE_FACE = 0x73101828u;       // see-through dark
 static constexpr uint32_t SQUARE_EDGE = 0x59E0E6F0u;
-static constexpr uint32_t SQUARE_LIT_FACE = 0xD934507Cu;   // while the card shows
 static constexpr uint32_t SQUARE_TEXT = 0xFFE0E6F0u;
 static constexpr uint32_t BUTTON_FACE = 0xFF34405Cu;       // the card's level button
 static constexpr uint32_t BUTTON_HELD = 0xFF5878A8u;
@@ -106,10 +104,11 @@ static uint32_t tone_color(StatsHudTone tone, uint32_t good)
     return BAR_DIM;
 }
 
-// Four rising bars from x, bottoms at `bottom`, the first `level->bars` lit.
-static void draw_bars(const TouchUi* ui, float x, float bottom, const StatsHudLevel* level, float lowest, float step, uint32_t good)
+// Four rising bars from x, bottoms at `bottom`, the first `level->bars` lit, this opaque.
+static void draw_bars(const TouchUi* ui, float x, float bottom, const StatsHudLevel* level, float lowest, float step, uint32_t good,
+                      float opacity)
 {
-    uint32_t lit = tone_color(level->tone, good);
+    uint32_t lit = retro_ui_color_with_alpha(tone_color(level->tone, good), opacity);
     for (uint32_t i = 0; i < STATS_HUD_BARS; i++)
     {
         float height = lowest + step * static_cast<float>(i);
@@ -309,7 +308,7 @@ void stats_hud_card_draw(const TouchUi* ui, const StatsHudCard* card, float x, f
     }
 
     // The ping: the bars and the line in the level's color (bottoms level with the letters').
-    draw_bars(ui, left, line_y + 7.0f, &card->level, CARD_BAR_LOWEST, CARD_BAR_STEP, BAR_GREEN);
+    draw_bars(ui, left, line_y + 7.0f, &card->level, CARD_BAR_LOWEST, CARD_BAR_STEP, BAR_GREEN, 1.0f);
     uint32_t ping_argb = STATS_HUD_CARD_TEXT;
     if (card->level.tone == StatsHudTone::worse)
     {
@@ -370,58 +369,54 @@ StatsHudRect stats_hud_square_of(const StatsHudRect* row, uint32_t index)
 }
 
 // A see-through square and its tap (the face is drawn here, the button only takes the tap).
-static bool square(const TouchUi* ui, const char* id, const StatsHudRect* rect, bool lit)
+static bool square(const TouchUi* ui, const char* id, const StatsHudRect* rect)
 {
-    touch_ui_rect(ui, rect->x, rect->y, rect->width, rect->height, lit ? SQUARE_LIT_FACE : SQUARE_FACE);
-    touch_ui_outline(ui, rect->x, rect->y, rect->width, rect->height, 1.0f, lit ? ui->palette.highlight : SQUARE_EDGE);
+    touch_ui_rect(ui, rect->x, rect->y, rect->width, rect->height, SQUARE_FACE);
+    touch_ui_outline(ui, rect->x, rect->y, rect->width, rect->height, 1.0f, SQUARE_EDGE);
     return id != nullptr &&
            touch_ui_button(ui, id, rect->x, rect->y, rect->width, rect->height, "", TouchButton::plain, TouchText::normal);
 }
 
-bool stats_hud_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, const StatsHudLevel* level, bool lit)
+bool stats_hud_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, const StatsHudLevel* level, bool on)
 {
-    bool tapped = square(ui, id, rect, lit);
+    bool tapped = square(ui, id, rect);
     // White while all is well, amber then red (stats_hud_level); centered.
     float bars_x = std::floor(rect->x + (rect->width - STATS_HUD_BARS_WIDTH) * 0.5f);
     float bottom = std::floor(rect->y + (rect->height + STATS_HUD_BARS_HEIGHT) * 0.5f);
-    draw_bars(ui, bars_x, bottom, level, STATS_HUD_BAR_LOWEST, STATS_HUD_BAR_STEP, SQUARE_TEXT);
+    draw_bars(ui, bars_x, bottom, level, STATS_HUD_BAR_LOWEST, STATS_HUD_BAR_STEP, SQUARE_TEXT, on ? 1.0f : STATS_HUD_ICON_OFF);
     return tapped;
 }
 
-bool stats_hud_pad_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, bool lit)
+static bool icon_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, const StatsHudIcon* icon, bool on)
 {
-    bool tapped = square(ui, id, rect, lit);
-    float left = std::floor(rect->x + (rect->width - static_cast<float>(STATS_HUD_PAD_ICON_WIDTH)) * 0.5f);
-    float top = std::floor(rect->y + (rect->height - static_cast<float>(STATS_HUD_PAD_ICON_HEIGHT)) * 0.5f);
-    for (uint32_t y = 0; y < STATS_HUD_PAD_ICON_HEIGHT; y++)
+    bool tapped = square(ui, id, rect);
+    uint32_t color = on ? SQUARE_TEXT : retro_ui_color_with_alpha(SQUARE_TEXT, STATS_HUD_ICON_OFF);
+    float left = std::floor(rect->x + (rect->width - static_cast<float>(icon->width)) * 0.5f);
+    float top = std::floor(rect->y + (rect->height - static_cast<float>(icon->height)) * 0.5f);
+    for (uint32_t y = 0; y < icon->height; y++)
     {
-        for (uint32_t x = 0; x < STATS_HUD_PAD_ICON_WIDTH; x++)
+        for (uint32_t x = 0; x < icon->width; x++)
         {
-            if (STATS_HUD_PAD_ICON[y][x] == '#')
+            if (icon->rows[y][x] == '#')
             {
-                touch_ui_rect(ui, left + static_cast<float>(x), top + static_cast<float>(y), 1.0f, 1.0f, SQUARE_TEXT);
+                touch_ui_rect(ui, left + static_cast<float>(x), top + static_cast<float>(y), 1.0f, 1.0f, color);
             }
         }
     }
     return tapped;
 }
 
-// A square with one of the pixel font's symbols, never lit.
-static bool glyph_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, const char* glyph)
+bool stats_hud_pad_square(const TouchUi* ui, const char* id, const StatsHudRect* rect, bool on)
 {
-    bool tapped = square(ui, id, rect, false);
-    float text_width = touch_ui_text_width(ui, glyph, TouchText::normal);
-    touch_ui_text(ui, std::floor(rect->x + (rect->width - text_width) * 0.5f),
-                  touch_ui_centered_text_y(ui, rect->y, rect->height, TouchText::normal), glyph, SQUARE_TEXT, TouchText::normal);
-    return tapped;
+    return icon_square(ui, id, rect, &STATS_HUD_GAMEPAD_ICON, on);
 }
 
 bool stats_hud_rotate_square(const TouchUi* ui, const char* id, const StatsHudRect* rect)
 {
-    return glyph_square(ui, id, rect, PIXEL_FONT_UTF8_ROTATE);
+    return icon_square(ui, id, rect, &STATS_HUD_ROTATE_ICON, true);
 }
 
 bool stats_hud_menu_square(const TouchUi* ui, const char* id, const StatsHudRect* rect)
 {
-    return glyph_square(ui, id, rect, PIXEL_FONT_UTF8_MENU);
+    return icon_square(ui, id, rect, &STATS_HUD_MENU_ICON, true);
 }
