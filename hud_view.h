@@ -60,6 +60,7 @@ enum class HudIcon
     rec,
     rewind,
     fast_forward,
+    slow_motion,    // a bar and PLAY's arrow
     no_input,       // the traffic NO sign: no input is taken (piccolo's MEASURE AGAIN)
     gamepad,        // a pad: trying a remap (piccolo's remapper TEST)
 };

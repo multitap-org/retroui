@@ -50,6 +50,7 @@ struct VhsOsdWords
     const char* pause        = "PAUSE";
     const char* rewind       = "REWIND";
     const char* fast_forward = "FAST FORWARD";
+    const char* slow_motion  = "SLOW MOTION";
     const char* connecting   = "CONNECTING";
     const char* signal_back  = "SIGNAL BACK";
     const char* reconnecting = "RECONNECTING";

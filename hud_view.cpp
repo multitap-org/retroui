@@ -487,6 +487,14 @@ static void draw_icon_glyph(HudIcon icon, float x, float y, float block, uint32_
                 }
             }
             break;
+        case HudIcon::slow_motion:
+            retro_ui_layer_rect(x, y, 2.0f * block, 7.0f * block, color);
+            for (int32_t row = 0; row < 7; row++)
+            {
+                float width = static_cast<float>(4 - std::abs(3 - row));
+                retro_ui_layer_rect(x + 3.0f * block, y + static_cast<float>(row) * block, width * block, block, color);
+            }
+            break;
         case HudIcon::gamepad:
         {
             // A pad: its D-pad and a button cut out, two grips.
