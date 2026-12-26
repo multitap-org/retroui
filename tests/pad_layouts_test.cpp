@@ -5,6 +5,7 @@
 
 #include "pad_layouts.h"
 #include "retropad.h"
+#include "settings_file.h"
 #include "test_check.h"
 
 static uint32_t bit(RetroPadButton button)
@@ -44,6 +45,20 @@ int main()
     {
         check_layout(&layouts->layouts[i]);
     }
+
+    // DELETE and RESET: a group taken away isn't there, only in its layout, and comes back.
+    PadLayout* edited = pad_layouts_get(layouts, PadLayoutId::remote_overlay_landscape);
+    edited->groups[static_cast<int32_t>(PadGroup::left_stick)].hidden = true;
+    SettingsFile file;
+    pad_layout_save(edited, &file);
+    pad_layout_reset(edited);
+    check(pad_layout_has_group(edited, PadGroup::left_stick), "RESET: a deleted group is back");
+    pad_layout_load(edited, &file);
+    check(!pad_layout_has_group(edited, PadGroup::left_stick) && pad_layout_has_group(edited, PadGroup::right_stick),
+          "DELETE: the group is gone after a restart, the others stay");
+    check(pad_layout_has_group(pad_layouts_get(layouts, PadLayoutId::remote_below), PadGroup::left_stick),
+          "DELETE: upright it is still there");
+    pad_layout_reset(edited);
     delete layouts;
 
     // The d-pad: (dx, dy) in halves of its size, y down.

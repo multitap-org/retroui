@@ -154,24 +154,40 @@ static bool drag_extras(PadEditor* editor, const TouchUi* ui, bool pinching)
     return any;
 }
 
-// The toolbar's rows for them: CHANGE and DELETE for the picked one, then what can be added.
-static float extra_rows(PadEditor* editor, const TouchUi* ui, float x, float y, float width)
+// EDIT (a loose button's window) and DELETE, for what is picked: a loose
+// button, or a group of the pad, which RESET brings back. Returns the y under them.
+static float picked_row(PadEditor* editor, const TouchUi* ui, PadLayout* layout, float x, float y, float width)
 {
-    if (picked_extra(editor) != nullptr)
+    PadExtra* extra = picked_extra(editor);
+    float left = x;
+    if (extra != nullptr && extra->shape != PadExtraShape::mouse_area)   // (an area has nothing to set)
     {
         float half = (width - BAR_GAP) / 2.0f;
         if (touch_ui_button(ui, "##change", x, y, half, BAR_ROW, editor->text.change, TouchButton::normal, TouchText::normal))
         {
             editor->request = PadEditorRequest::change;
         }
-        if (touch_ui_button(ui, "##remove", x + half + BAR_GAP, y, half, BAR_ROW, editor->text.remove, TouchButton::normal,
-                            TouchText::normal))
+        left += half + BAR_GAP;
+    }
+    if (touch_ui_button(ui, "##remove", left, y, x + width - left, BAR_ROW, editor->text.remove, TouchButton::normal,
+                        TouchText::normal))
+    {
+        if (extra != nullptr)
         {
             editor->extras->extras.erase(editor->extras->extras.begin() + editor->picked);
             editor->picked = -1;
         }
-        y += BAR_ROW + BAR_GAP;
+        else
+        {
+            layout->groups[static_cast<int32_t>(editor->selected)].hidden = true;
+        }
     }
+    return y + BAR_ROW + BAR_GAP;
+}
+
+// What can be added: a button, a menu, a mouse area. Returns the y under them.
+static float add_row(PadEditor* editor, const TouchUi* ui, float x, float y, float width)
+{
     struct Add
     {
         const char*      id;
@@ -338,7 +354,7 @@ static bool toolbar(PadEditor* editor, const TouchUi* ui, const PadFrame* frame,
     float screen_height = touch_ui_height(ui);
     PadExtra* picked = picked_extra(editor);
     bool rows_shown = editor->opacities;   // (as counted here: the button changes it for the next frame)
-    float rows = 2.0f;       // OPACITY and the size, the buttons
+    float rows = 2.0f;       // OPACITY and the size, SNAP / RESET / DONE
     float sliders = 0.0f;
     if (rows_shown && editor->look != nullptr)
     {
@@ -348,10 +364,9 @@ static bool toolbar(PadEditor* editor, const TouchUi* ui, const PadFrame* frame,
     {
         rows += 1.0f;        // the layout's own
     }
-    if (editor->extras != nullptr)
-    {
-        rows += picked != nullptr ? 2.0f : 1.0f;
-    }
+    bool any_picked = picked != nullptr || pad_layout_has_group(layout, editor->selected);   // (else every group is gone)
+    rows += any_picked ? 1.0f : 0.0f;
+    rows += editor->extras != nullptr ? 1.0f : 0.0f;
     PadExtraRect bar;
     bar.width = clampf(std::floor(screen_width * BAR_SHARE), BAR_WIDTH_MIN, BAR_WIDTH_MAX);
     bar.width = bar.width < screen_width - 2.0f * BAR_MARGIN ? bar.width : screen_width - 2.0f * BAR_MARGIN;
@@ -370,7 +385,7 @@ static bool toolbar(PadEditor* editor, const TouchUi* ui, const PadFrame* frame,
     float inner = bar.width - 2.0f * BAR_PADDING;
     float y = bar.y + BAR_PADDING;
     touch_ui_text(ui, x, y, editor->text.title, palette->text_highlight, TouchText::normal);
-    const char* name = editor->text.groups[static_cast<int32_t>(editor->selected)];
+    const char* name = any_picked ? editor->text.groups[static_cast<int32_t>(editor->selected)] : "";
     float* size = &layout->groups[static_cast<int32_t>(editor->selected)].scale;
     float size_max = PAD_SCALE_MAX;
     if (picked != nullptr)
@@ -398,9 +413,13 @@ static bool toolbar(PadEditor* editor, const TouchUi* ui, const PadFrame* frame,
     {
         y = opacity_rows(editor, ui, layout, x, y, inner);
     }
+    if (any_picked)
+    {
+        y = picked_row(editor, ui, layout, x, y, inner);
+    }
     if (editor->extras != nullptr)
     {
-        y = extra_rows(editor, ui, x, y, inner);
+        y = add_row(editor, ui, x, y, inner);
     }
 
     float third = (inner - 2.0f * BAR_GAP) / 3.0f;
@@ -436,9 +455,10 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
     editor->request = PadEditorRequest::none;
     bool pinching = pinch(editor, ui, layout);
     const RetroUiPalette* palette = &ui->palette;
-    if (!pad_layout_has_group(layout, editor->selected))
+    // (Its style hasn't it, or it was deleted: the first one there is.)
+    for (int32_t g = 0; g < PAD_GROUP_COUNT && !pad_layout_has_group(layout, editor->selected); g++)
     {
-        editor->selected = PadGroup::dpad;
+        editor->selected = static_cast<PadGroup>(g);
     }
 
     // The parts (not playable while editing), each group outlined, the

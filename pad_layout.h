@@ -81,6 +81,7 @@ struct PadGroupEdit
     float dx    = 0.0f;
     float dy    = 0.0f;
     float scale = 1.0f;
+    bool  hidden = false;   // EDIT LAYOUT's DELETE: not drawn, takes no finger (RESET brings it back)
 };
 
 // A pad's style (the controller it looks like: SNES, Genesis, DualShock...),
