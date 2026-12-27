@@ -320,6 +320,11 @@ static bool lit_part(const TouchUi* ui, const PadPart* part, float* stick_x, flo
         bool clicked = (lit->buttons & (1u << static_cast<uint32_t>(click))) != 0;
         return clicked || std::fabs(*stick_x) > LIT_STICK_DEADZONE || std::fabs(*stick_y) > LIT_STICK_DEADZONE;
     }
+    int32_t axis = 0;
+    if (retropad_axis_for_part(part->id, &axis))
+    {
+        return static_cast<float>(lit->analog[0][axis]) / 32767.0f > LIT_STICK_DEADZONE;
+    }
     RetroPadButton button = RetroPadButton::b;
     return retropad_button_for_part(part->id, &button) && (lit->buttons & (1u << static_cast<uint32_t>(button))) != 0;
 }
