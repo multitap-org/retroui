@@ -81,6 +81,27 @@ static int ds_parts_in(const PadPictureLit* set, ImU32 color)
     return count / 4;
 }
 
+// ...and by a pad on a list's card.
+static int card_parts_in(ImU32 color)
+{
+    ImGui::GetIO().DeltaTime = 0.016f;
+    ImGui::NewFrame();
+    ImGui::SetNextWindowPos(ImVec2(0.0f, 0.0f));
+    ImGui::SetNextWindowSize(ImVec2(400.0f, 300.0f));
+    ImGui::Begin("card", nullptr, ImGuiWindowFlags_NoDecoration);
+    ImDrawList* list = ImGui::GetWindowDrawList();
+    int before = list->VtxBuffer.Size;
+    pad_picture_draw_on_card(nullptr, 2.0f);
+    int count = 0;
+    for (int v = before; v < list->VtxBuffer.Size; v++)
+    {
+        count += list->VtxBuffer[v].col == color ? 1 : 0;
+    }
+    ImGui::End();
+    ImGui::Render();
+    return count / 4;
+}
+
 int main()
 {
     headless_imgui_begin(400.0f, 300.0f);
@@ -128,6 +149,11 @@ int main()
     PadPictureLit layout;
     pad_picture_lit_add(&layout, InputMapControl::right_stick, false);
     check(ds_parts_in(&layout, lit) == 2, "DS: R3 both screens");
+
+    // On a list's card: the RetroPad's 17 parts and the d-pad's middle, the four at the top in the body's color.
+    ImU32 body = retro_ui_color_imgui(retro_ui_palette()->text_disabled);
+    check(card_parts_in(body) == 5, "on a card: the body, L, R, L2 and R2");
+    check(card_parts_in(retro_ui_color_imgui(retro_ui_palette()->field_face)) == 14, "on a card: the other parts");
 
     ImGui::DestroyContext();
     return test_result("pad picture set");

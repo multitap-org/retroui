@@ -87,9 +87,17 @@ static void draw_part(ImDrawList* draw_list, ImVec2 origin, float unit, const Pa
                              ImVec2(origin.x + part->x1 * unit, origin.y + part->y1 * unit), color);
 }
 
-static ImU32 part_color(const PadPicturePart* drawn, ImU32 part, ImU32 body)
+// What a drawing is made of; the shoulders and triggers are outside the body.
+struct PadPictureInk
 {
-    return g_retro_ui.pad_on_dark && drawn->y1 <= 10.0f ? body : part;
+    ImU32 body = 0;
+    ImU32 part = 0;
+    ImU32 shoulder = 0;
+};
+
+static ImU32 part_color(const PadPicturePart* drawn, const PadPictureInk* ink)
+{
+    return drawn->y1 <= 10.0f ? ink->shoulder : ink->part;
 }
 
 // Lit (yellow), done (the highlight) or neither; a stick lights for its click and for pushing it.
@@ -119,13 +127,12 @@ static bool any_of(const PadPictureLit* set, InputMapControl control)
     return in_set(set->lit, control) || in_set(set->done, control);
 }
 
-// The drawing at `origin` (its top left, 100 x 46 units), the body and its
-// parts at `alpha` (the lit part always solid).
-static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* layout, PadView view, const PadPictureLit* set,
-                     float unit, float alpha)
+// The drawing at `origin` (its top left, 100 x 46 units) in `ink`.
+static void draw_pad_in(ImDrawList* draw_list, ImVec2 origin, const InputLayout* layout, PadView view, const PadPictureLit* set,
+                        float unit, const PadPictureInk* ink)
 {
-    ImU32 body = retro_ui_color_imgui(retro_ui_color_with_alpha(retro_ui_palette()->button_face, alpha));   // (not a button: no idle face)
-    ImU32 part = ImGui::GetColorU32(ImGuiCol_FrameBg, alpha);
+    ImU32 body = ink->body;
+    ImU32 part = ink->part;
     // The theme's LIT and MAPPED colors (Andrés, 2026-12-05: never a fixed yellow).
     ImU32 light = retro_ui_color_imgui(retro_ui_palette()->lit);
     ImU32 done = retro_ui_color_imgui(retro_ui_palette()->lit_done);
@@ -146,7 +153,7 @@ static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* la
             {
                 continue;
             }
-            ImU32 color = in_set(lit, control) ? light : (in_set(set->done, control) ? done : part_color(&BACK[p], part, body));
+            ImU32 color = in_set(lit, control) ? light : (in_set(set->done, control) ? done : part_color(&BACK[p], ink));
             draw_part(draw_list, origin, unit, &BACK[p], color);
         }
         return;
@@ -169,7 +176,7 @@ static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* la
         {
             continue;
         }
-        ImU32 color = in_set(lit, control) ? light : (in_set(set->done, control) ? done : part_color(&PARTS[p], part, body));
+        ImU32 color = in_set(lit, control) ? light : (in_set(set->done, control) ? done : part_color(&PARTS[p], ink));
         draw_part(draw_list, origin, unit, &PARTS[p], color);
     }
     for (size_t p = 0; six && p < SIX_FACE_COUNT; p++)
@@ -177,7 +184,8 @@ static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* la
         InputMapControl control = SIX_FACE[p].control;
         if (input_layout_has(layout, control))
         {
-            draw_part(draw_list, origin, unit, &SIX_FACE[p], in_set(lit, control) ? light : (in_set(set->done, control) ? done : part));
+            draw_part(draw_list, origin, unit, &SIX_FACE[p],
+                      in_set(lit, control) ? light : (in_set(set->done, control) ? done : part_color(&SIX_FACE[p], ink)));
         }
     }
     if (view == PadView::extra_shoulders || any_of(set, InputMapControl::l4) || any_of(set, InputMapControl::r4))
@@ -207,6 +215,18 @@ static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* la
         draw_list->AddRectFilled(ImVec2(origin.x + mx * unit, origin.y + my * unit),
                                  ImVec2(origin.x + (mx + 2.0f) * unit, origin.y + (my + 2.0f) * unit), light);
     }
+}
+
+// The same in the theme's colors, the body and its parts at `alpha` (the lit
+// part always solid).
+static void draw_pad(ImDrawList* draw_list, ImVec2 origin, const InputLayout* layout, PadView view, const PadPictureLit* set,
+                     float unit, float alpha)
+{
+    PadPictureInk ink;
+    ink.body = retro_ui_color_imgui(retro_ui_color_with_alpha(retro_ui_palette()->button_face, alpha));   // (not a button: no idle face)
+    ink.part = ImGui::GetColorU32(ImGuiCol_FrameBg, alpha);
+    ink.shoulder = g_retro_ui.pad_on_dark ? ink.body : ink.part;
+    draw_pad_in(draw_list, origin, layout, view, set, unit, &ink);
 }
 
 void pad_picture_lit_add(PadPictureLit* set, InputMapControl control, bool minus)
@@ -365,13 +385,9 @@ static void box_rect(ImDrawList* draw_list, ImVec2 origin, float unit, float x0,
     draw_part(draw_list, origin, unit, &part, color);
 }
 
-void pad_picture_draw_ds_on_dark(const PadPictureLit* set, float unit, float width)
+// The DS at `origin` (its top left, 100 x 63 units).
+static void draw_ds(ImDrawList* draw_list, ImVec2 origin, const PadPictureLit* set, float unit, ImU32 body, ImU32 part)
 {
-    ImVec2 origin = ImGui::GetCursorScreenPos();
-    origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
-    ImDrawList* draw_list = ImGui::GetWindowDrawList();
-    ImU32 body = retro_ui_color_imgui(retro_ui_palette()->button_face);
-    ImU32 part = ImGui::GetColorU32(ImGuiCol_FrameBg);
     ImU32 light = retro_ui_color_imgui(retro_ui_palette()->lit);
     ImU32 done = retro_ui_color_imgui(retro_ui_palette()->lit_done);
 
@@ -411,5 +427,34 @@ void pad_picture_draw_ds_on_dark(const PadPictureLit* set, float unit, float wid
         draw_part(draw_list, origin, unit, &DS_SHOULDERS[p],
                   in_set(set->lit, control) ? light : (in_set(set->done, control) ? done : body));
     }
+}
+
+void pad_picture_draw_ds_on_dark(const PadPictureLit* set, float unit, float width)
+{
+    ImVec2 origin = ImGui::GetCursorScreenPos();
+    origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
+    draw_ds(ImGui::GetWindowDrawList(), origin, set, unit, retro_ui_color_imgui(retro_ui_palette()->button_face),
+            ImGui::GetColorU32(ImGuiCol_FrameBg));
     ImGui::Dummy(ImVec2(width, PAD_PICTURE_DS_HEIGHT * unit));
+}
+
+void pad_picture_draw_on_card(const InputLayout* layout, float unit)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    PadPictureInk ink;
+    ink.body = retro_ui_color_imgui(palette->text_disabled);
+    ink.part = retro_ui_color_imgui(palette->field_face);
+    ink.shoulder = ink.body;
+    PadPictureLit none;
+    draw_pad_in(ImGui::GetWindowDrawList(), ImGui::GetCursorScreenPos(), layout, PadView::front, &none, unit, &ink);
+    ImGui::Dummy(ImVec2(100.0f * unit, PAD_PICTURE_HEIGHT * unit));
+}
+
+void pad_picture_draw_ds_on_card(float unit)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    PadPictureLit none;
+    draw_ds(ImGui::GetWindowDrawList(), ImGui::GetCursorScreenPos(), &none, unit, retro_ui_color_imgui(palette->text_disabled),
+            retro_ui_color_imgui(palette->field_face));
+    ImGui::Dummy(ImVec2(100.0f * unit, PAD_PICTURE_DS_HEIGHT * unit));
 }

@@ -95,6 +95,14 @@ void retro_ui_pop_close_rows();
 // Rows in a narrow column: each control under its label, as on an upright page.
 void retro_ui_set_rows_stacked(bool on);
 
+// A card of a list (CORE MANAGER's, one per core): what is drawn between these
+// sits on a face of its own (the panel's color), as wide as the list and as
+// tall as its contents. `focused`: the keys' focus is on one of its buttons:
+// the card is outlined, and the list shows all of it. No rows
+// (retro_ui_row_begin) inside: on a page they are cards themselves.
+void retro_ui_begin_card();
+void retro_ui_end_card(bool focused);
+
 // The row ends: the end button, when it has one, isn't hidden and the row is
 // enabled. True when it was pressed.
 bool retro_ui_row_end(const RetroUiRow* row);
@@ -662,6 +670,7 @@ void retro_ui_text_wrapped(const char* text);              // wraps at the windo
 // Greyed out, wrapped `wrap_x` from the window's left edge (0: at the
 // window's edge): a paragraph kept narrower than the window.
 void retro_ui_dim_text_wrapped_at(const char* text, float wrap_x);
+void retro_ui_text_wrapped_at(const char* text, float wrap_x);   // the same in the text's color
 void retro_ui_text_colored(uint32_t argb, const char* text);
 void retro_ui_text_wrapped_colored(uint32_t argb, const char* text);
 // The same with room for one more letter and its space at the right of its

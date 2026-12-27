@@ -290,17 +290,14 @@ static void card_cover(ImGuiWindow* window, float right)
     context->CurrentItemFlags = flags;
 }
 
-static void card_begin()
+// The room of a card's face: what is drawn until face_end sits inside it, `pad`
+// from each side (drawn outside them, a card in a scrolling child, the strip
+// windows, loses its sides).
+static void face_begin(float pad)
 {
     RetroUiCardState* card = &g_retro_ui.card;
-    // The contents sit inside the card, pad from each side: drawn outside
-    // them, a card in a scrolling child (the strip windows) loses its sides.
-    float pad = CARD_PAD * retro_ui_internal_block();
     ImGuiWindow* window = ImGui::GetCurrentWindow();
     card->corner = ImGui::GetCursorScreenPos();
-    card->id = window->GetID("##card");
-    card->picked = cards_take_two_taps() && window->StateStorage.GetInt(picked_key(), 0) == static_cast<int>(card->id);
-    card_cover(window, window->ContentRegionRect.Max.x);
     ImGui::Dummy(ImVec2(0.0f, pad - ImGui::GetStyle().ItemSpacing.y > 0.0f ? pad - ImGui::GetStyle().ItemSpacing.y : 0.0f));
     ImGui::Indent(pad);
     window->WorkRect.Max.x -= pad;
@@ -308,6 +305,38 @@ static void card_begin()
     card->inset = pad;
     card->splitter.Split(ImGui::GetWindowDrawList(), 2);
     card->splitter.SetCurrentChannel(ImGui::GetWindowDrawList(), 1);
+}
+
+// The face's rectangle, now that its contents' height is known. What is drawn
+// next goes under them, until face_merge.
+static ImRect face_end(float pad)
+{
+    RetroUiCardState* card = &g_retro_ui.card;
+    card->splitter.SetCurrentChannel(ImGui::GetWindowDrawList(), 0);
+    float bottom = ImGui::GetCursorScreenPos().y - ImGui::GetStyle().ItemSpacing.y + pad;
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    window->WorkRect.Max.x += card->inset;
+    window->ContentRegionRect.Max.x += card->inset;
+    ImGui::Unindent(card->inset);
+    card->inset = 0.0f;
+    return ImRect(card->corner, ImVec2(window->ContentRegionRect.Max.x, bottom));
+}
+
+static void face_merge(float pad)
+{
+    g_retro_ui.card.splitter.Merge(ImGui::GetWindowDrawList());
+    ImGui::Dummy(ImVec2(0.0f, pad));
+}
+
+static void card_begin()
+{
+    RetroUiCardState* card = &g_retro_ui.card;
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    card->corner = ImGui::GetCursorScreenPos();
+    card->id = window->GetID("##card");
+    card->picked = cards_take_two_taps() && window->StateStorage.GetInt(picked_key(), 0) == static_cast<int>(card->id);
+    card_cover(window, window->ContentRegionRect.Max.x);
+    face_begin(CARD_PAD * retro_ui_internal_block());
     card->drawing = true;
     retro_ui_internal_card_text_begin();
 }
@@ -393,28 +422,50 @@ static bool card_end(const RetroUiRow* row)
     }
     retro_ui_internal_card_text_end();
     card->drawing = false;
-    ImDrawList* draw = ImGui::GetWindowDrawList();
-    card->splitter.SetCurrentChannel(draw, 0);
     const RetroUiPalette* palette = retro_ui_palette();
     float block = retro_ui_internal_block();
-    float pad = CARD_PAD * block;
-    float bottom = ImGui::GetCursorScreenPos().y - ImGui::GetStyle().ItemSpacing.y + pad;
-    ImGuiWindow* window = ImGui::GetCurrentWindow();
-    window->WorkRect.Max.x += card->inset;
-    window->ContentRegionRect.Max.x += card->inset;
-    ImGui::Unindent(card->inset);
-    card->inset = 0.0f;
-    float right = window->ContentRegionRect.Max.x;
-    ImVec2 min(card->corner.x, card->corner.y);
-    draw->AddRectFilled(min, ImVec2(right, bottom), retro_ui_color_imgui(palette->button_idle));
+    ImRect face = face_end(CARD_PAD * block);
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    draw->AddRectFilled(face.Min, face.Max, retro_ui_color_imgui(palette->button_idle));
     if (card->picked)
     {
-        draw->AddRect(min, ImVec2(right, bottom), retro_ui_color_imgui(palette->edge), 0.0f, 0, CARD_PICKED * block);
+        draw->AddRect(face.Min, face.Max, retro_ui_color_imgui(palette->edge), 0.0f, 0, CARD_PICKED * block);
     }
-    card->splitter.Merge(draw);
-    window->StateStorage.SetFloat(card->id, bottom - min.y);
-    ImGui::Dummy(ImVec2(0.0f, pad));
+    ImGui::GetCurrentWindow()->StateStorage.SetFloat(card->id, face.GetHeight());
+    face_merge(CARD_PAD * block);
     return pressed;
+}
+
+// --- A card of a list ---------------------------------------------------------
+
+constexpr float LIST_CARD_PAD = 5.0f;   // retro pixels around its contents
+
+void retro_ui_begin_card()
+{
+    face_begin(LIST_CARD_PAD * retro_ui_internal_block());
+}
+
+void retro_ui_end_card(bool focused)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    float block = retro_ui_internal_block();
+    ImRect face = face_end(LIST_CARD_PAD * block);
+    float rounding = retro_ui_internal_corner(block);
+    ImDrawList* draw = ImGui::GetWindowDrawList();
+    draw->AddRectFilled(face.Min, face.Max, retro_ui_color_imgui(palette->panel_face), rounding);
+    if (focused && ImGui::GetIO().NavVisible)
+    {
+        // Inside the face: a list cuts what is drawn out of it.
+        float half = block * 0.5f;
+        draw->AddRect(ImVec2(face.Min.x + half, face.Min.y + half), ImVec2(face.Max.x - half, face.Max.y - half),
+                      retro_ui_color_imgui(palette->edge), rounding, 0, block);
+        if (ImGui::GetCurrentContext()->NavJustMovedToId != 0)
+        {
+            // The keys arrived at one of its buttons: all of the card shows, not only that button.
+            ImGui::ScrollToRect(ImGui::GetCurrentWindow(), face, ImGuiScrollFlags_KeepVisibleEdgeY);
+        }
+    }
+    face_merge(LIST_CARD_PAD * block);
 }
 
 void retro_ui_row_begin(const RetroUiRow* row)

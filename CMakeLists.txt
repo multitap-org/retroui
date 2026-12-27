@@ -246,6 +246,13 @@ if(MULTITAP_BUILD_TESTS)
     add_test(NAME retroui_finger_area COMMAND retroui_finger_area_test)
     set_tests_properties(retroui_finger_area PROPERTIES PASS_REGULAR_EXPRESSION "finger area: all checks passed")
 
+    # A list's cards: their face, and the keys from one to the next.
+    add_executable(retroui_list_card_test tests/list_card_test.cpp tests/headless_imgui.cpp)
+    target_link_libraries(retroui_list_card_test PRIVATE host_test retroui)
+    multitap_set_project_flags(retroui_list_card_test)
+    add_test(NAME retroui_list_card COMMAND retroui_list_card_test)
+    set_tests_properties(retroui_list_card PROPERTIES PASS_REGULAR_EXPRESSION "list card: all checks passed")
+
     # Windows driven by keys, with ImGui but no window or GPU.
     add_executable(retroui_window_focus_test tests/window_focus_test.cpp tests/headless_imgui.cpp)
     target_link_libraries(retroui_window_focus_test PRIVATE host_test retroui)

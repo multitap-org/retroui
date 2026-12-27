@@ -136,6 +136,13 @@ void retro_ui_dim_text_wrapped_at(const char* text, float wrap_x)
     ImGui::PopTextWrapPos();
 }
 
+void retro_ui_text_wrapped_at(const char* text, float wrap_x)
+{
+    ImGui::PushTextWrapPos(wrap_x);
+    ImGui::TextUnformatted(text);
+    ImGui::PopTextWrapPos();
+}
+
 void retro_ui_text_colored(uint32_t argb, const char* text)
 {
     ImGui::TextColored(retro_ui_color_vec4(argb), "%s", text);
