@@ -231,7 +231,7 @@ void side_panel_page(SidePanel* panel)
 // ---------------------------------------------------------------------------
 // Drawing
 
-static float help_bar_height(const TouchUi* ui, float panel_width)
+float side_panel_help_bar_height(const TouchUi* ui, float panel_width)
 {
     float text_width = panel_width - 2.0f * HELP_PAD - 1.0f;   // edge to edge, right of the border
     float letter = touch_ui_text_width(ui, "0", TouchText::help);
@@ -283,7 +283,7 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
     frame->width = side_panel_width(screen_width, screen_height);
     frame->x = touch_sidebar_x(screen_width, frame->width, eased);
     frame->now_ms = now_ms;
-    frame->help_height = help_bar_height(ui, frame->width);
+    frame->help_height = side_panel_help_bar_height(ui, frame->width);
     // The guide's line as it was drawn last frame (at UI HELP SIZE, guide_bar.cpp).
     float guide = retro_ui_guide_height() > 0.0f ? retro_ui_guide_height() : SIDE_PANEL_GUIDE;
     frame->guide_height = touch && !panel->touch_guide ? 0.0f : guide;
@@ -823,6 +823,36 @@ bool side_panel_last_held(const SidePanelFrame* frame)
     return frame->held;
 }
 
+void side_panel_help_bar_draw(const TouchUi* ui, float x, float y, float width, float height, const char* name,
+                              const char* help, bool why, bool line_left)
+{
+    const RetroUiPalette* palette = &ui->palette;
+    touch_ui_rect(ui, x, y, width, height, palette->field_face);
+    touch_ui_rect(ui, x, y, width, 1.0f, palette->panel_dark);
+    if (line_left)
+    {
+        touch_ui_rect(ui, x, y, 1.0f, height, palette->panel_dark);
+    }
+    if (name == nullptr)
+    {
+        return;   // its space stays empty
+    }
+    float text_x = x + HELP_PAD;
+    float text_y = y + 1.0f + HELP_PAD;
+    float text_width = width - 2.0f * HELP_PAD;
+    touch_ui_push_clip(ui, x, y, width, height);
+    // "NAME: help" broken into lines; then the name drawn again over its
+    // own letters in the accent color (the same glyphs, one font: they
+    // cover exactly). A greyed item's help is all amber: why it's greyed.
+    char line[512];
+    std::snprintf(line, sizeof(line), "%s: %s", name, help != nullptr ? help : "");
+    touch_ui_text_wrapped(ui, text_x, text_y, text_width, line, why ? SIDE_PANEL_WHY : palette->text, TouchText::help);
+    char head[128];
+    std::snprintf(head, sizeof(head), "%s:", name);
+    touch_ui_text(ui, text_x, text_y, head, why ? SIDE_PANEL_WHY : palette->highlight, TouchText::help);
+    touch_ui_pop_clip();
+}
+
 void side_panel_help_bar(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame)
 {
     if (frame->input == SidePanelInput::touch && !frame->picked_drawn)
@@ -868,32 +898,10 @@ void side_panel_help_bar(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fr
         panel->bar_y = y;
         panel->bar_height = height;
     }
-    touch_ui_rect(ui, x, y, width, height, palette->field_face);
-    touch_ui_rect(ui, x, y, width, 1.0f, palette->panel_dark);
+    side_panel_help_bar_draw(ui, x, y, width, height, frame->help_name, frame->help_text, frame->help_why, false);
     if (!frame->help_over)
     {
         touch_ui_rect(ui, x, y + height, width, frame->guide_height, palette->panel_dark);   // the button guide's row (B6)
     }
     panel->move_to = 0;   // its item isn't drawn any more
-    if (frame->help_name == nullptr)
-    {
-        return;   // its space stays empty
-    }
-    float text_x = x + HELP_PAD;
-    float text_y = y + 1.0f + HELP_PAD;
-    float text_width = width - 2.0f * HELP_PAD;
-    touch_ui_push_clip(ui, x, y, width, height);
-    // "NAME: help" broken into lines; then the name drawn again over its
-    // own letters in the accent color (the same glyphs, one font: they
-    // cover exactly). A greyed item's help is all amber: why it's greyed.
-    char line[512];
-    const char* text = frame->help_text != nullptr ? frame->help_text : "";
-    std::snprintf(line, sizeof(line), "%s: %s", frame->help_name, text);
-    uint32_t body = frame->help_why ? SIDE_PANEL_WHY : palette->text;
-    uint32_t name = frame->help_why ? SIDE_PANEL_WHY : palette->highlight;
-    touch_ui_text_wrapped(ui, text_x, text_y, text_width, line, body, TouchText::help);
-    char head[128];
-    std::snprintf(head, sizeof(head), "%s:", frame->help_name);
-    touch_ui_text(ui, text_x, text_y, head, name, TouchText::help);
-    touch_ui_pop_clip();
 }
