@@ -762,6 +762,8 @@ double retro_ui_seconds();
 
 // The width of `text` in the current font.
 float retro_ui_text_width(const char* text);
+// The height of `text` wrapped in `width` (as retro_ui_text_wrapped_at draws it).
+float retro_ui_text_height(const char* text, float width);
 
 // The label column's width for labels up to `widest` wide (text and spacing).
 float retro_ui_label_column_width(float widest);

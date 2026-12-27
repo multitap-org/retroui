@@ -12,7 +12,7 @@
 
 
 // The parts (rectangles: 4 vertices each) drawn in `color` by `set` (nullptr: the single-lit call).
-static int parts_in(const PadPictureLit* set, InputMapControl single, ImU32 color)
+static int parts_in(const PadPictureLit* set, InputMapControl single, ImU32 color, const InputLayout* layout = nullptr)
 {
     ImGui::GetIO().DeltaTime = 0.016f;
     ImGui::NewFrame();
@@ -23,7 +23,7 @@ static int parts_in(const PadPictureLit* set, InputMapControl single, ImU32 colo
     int before = list->VtxBuffer.Size;
     if (set != nullptr)
     {
-        pad_picture_draw_on_dark_set(nullptr, PadView::front, set, 2.0f, 200.0f);
+        pad_picture_draw_on_dark_set(layout, PadView::front, set, 2.0f, 200.0f);
     }
     else
     {
@@ -82,7 +82,7 @@ static int ds_parts_in(const PadPictureLit* set, ImU32 color)
 }
 
 // ...and by a pad on a list's card.
-static int card_parts_in(ImU32 color)
+static int card_parts_in(const InputLayout* layout, ImU32 color)
 {
     ImGui::GetIO().DeltaTime = 0.016f;
     ImGui::NewFrame();
@@ -91,7 +91,7 @@ static int card_parts_in(ImU32 color)
     ImGui::Begin("card", nullptr, ImGuiWindowFlags_NoDecoration);
     ImDrawList* list = ImGui::GetWindowDrawList();
     int before = list->VtxBuffer.Size;
-    pad_picture_draw_on_card(nullptr, 2.0f);
+    pad_picture_draw_on_card(layout, 2.0f);
     int count = 0;
     for (int v = before; v < list->VtxBuffer.Size; v++)
     {
@@ -152,8 +152,24 @@ int main()
 
     // On a list's card: the RetroPad's 17 parts and the d-pad's middle, the four at the top in the body's color.
     ImU32 body = retro_ui_color_imgui(retro_ui_palette()->text_disabled);
-    check(card_parts_in(body) == 5, "on a card: the body, L, R, L2 and R2");
-    check(card_parts_in(retro_ui_color_imgui(retro_ui_palette()->field_face)) == 14, "on a card: the other parts");
+    ImU32 part = retro_ui_color_imgui(retro_ui_palette()->field_face);
+    check(card_parts_in(nullptr, body) == 5, "on a card: the body, L, R, L2 and R2");
+    check(card_parts_in(nullptr, part) == 14, "on a card: the other parts");
+
+    // A console: a layout that names it. Its screen isn't a button: nothing lights it.
+    InputLayout gba;
+    gba.picture = "gba";
+    check(pad_picture_height(&gba) == 43.0f && pad_picture_height(nullptr) == PAD_PICTURE_HEIGHT, "a console has its own height");
+    check(card_parts_in(&gba, body) == 3, "a GBA on a card: the body, L and R");
+    PadPictureLit held;
+    pad_picture_lit_add(&held, InputMapControl::south, false);
+    pad_picture_lit_add(&held, InputMapControl::left_shoulder, false);
+    pad_picture_done_add(&held, InputMapControl::start);
+    check(parts_in(&held, InputMapControl::count, lit, &gba) == 2 && parts_in(&held, InputMapControl::count, done, &gba) == 1,
+          "a GBA: B and L lit, START done");
+    InputLayout unknown;
+    unknown.picture = "newer";
+    check(pad_picture_height(&unknown) == PAD_PICTURE_HEIGHT, "a console this version doesn't know: a pad");
 
     ImGui::DestroyContext();
     return test_result("pad picture set");

@@ -7,7 +7,12 @@
 
 #include "input_layouts.h"
 
-constexpr float PAD_PICTURE_HEIGHT = 46.0f;   // units: a drawing is 100 wide
+constexpr float PAD_PICTURE_HEIGHT = 46.0f;   // a pad's, in units: a drawing is 100 wide
+
+// How tall a layout is drawn, in units: a pad's, or its console's when it names
+// one (its `picture`: gb, gba, gg, lynx, ngp, ws, vb, gravis), which
+// pad_picture_draw_on_dark_set and pad_picture_draw_on_card draw in its place.
+float pad_picture_height(const InputLayout* layout);
 
 enum class PadView
 {
@@ -75,7 +80,7 @@ struct PadPictureMouseLit
 void pad_picture_draw_mouse_on_dark(const PadPictureMouseLit* lit, float unit, float width);
 
 // On a card of a list (retro_ui_begin_card: CORE MANAGER's), nothing lit, at the
-// cursor: 100 units wide and PAD_PICTURE_HEIGHT (the DS: PAD_PICTURE_DS_HEIGHT)
+// cursor: 100 units wide and pad_picture_height (the DS: PAD_PICTURE_DS_HEIGHT)
 // tall. In the dim text's color, which reads on a panel in every theme (a
 // button's face is too close to it in many).
 void pad_picture_draw_on_card(const InputLayout* layout, float unit);

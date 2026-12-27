@@ -261,6 +261,11 @@ float retro_ui_text_width(const char* text)
     return ImGui::CalcTextSize(text).x;
 }
 
+float retro_ui_text_height(const char* text, float width)
+{
+    return ImGui::CalcTextSize(text, nullptr, false, width).y;
+}
+
 float retro_ui_label_column_width(float widest)
 {
     return widest + retro_ui_item_spacing() * 2.0f;
