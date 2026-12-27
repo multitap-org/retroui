@@ -211,7 +211,7 @@ static TouchText face_text(const std::string* label, float side)
     size_t letters = 0;
     for (size_t i = 0; i < label->size(); i++)
     {
-        letters += (static_cast<unsigned char>((*label)[i]) & 0xC0u) != 0x80u ? 1 : 0;
+        letters += (static_cast<unsigned char>((*label)[i]) & 0xC0u) != 0x80u ? 1u : 0u;
     }
     return static_cast<float>(letters) * 12.0f <= side * 0.5f - 2.0f ? TouchText::big : TouchText::normal;
 }

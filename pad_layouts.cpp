@@ -271,19 +271,23 @@ PadPlacement pad_layouts_place(PadLayouts* layouts, float width, float height, f
         placement.frame = fill_screen(pad_layouts_get(layouts, placement.id), width, height);
         return placement;
     }
-    // The picture across the top: does the pad still fit under it?
+    // The pad at the bottom, and all the room above it the picture's (Andrés,
+    // 2026-12-26: a tall picture, a DS's screens or four consoles, fits into
+    // it rather than a strip as tall as one screen). The pad gives up room only
+    // down to the picture across the top, or a share of the screen for a tall one.
     float picture = std::floor(aspect > 0.0f ? width / aspect : width);
-    picture = picture > height ? height : picture;
-    float top = picture + gap;
-    float room = height - top;
+    float least = std::floor(height * PAD_BELOW_LEAST_PICTURE);
+    picture = picture < least ? picture : least;
+    float room = height - picture - gap;
     const PadLayout* below = pad_layouts_get(layouts, below_id);
-    PadFrame frame = pad_frame_fit_into(below->width, below->height, 0.0f, top, width, room > 0.0f ? room : 0.0f);
+    PadFrame frame = pad_frame_fit_into(below->width, below->height, 0.0f, 0.0f, width, room > 0.0f ? room : 0.0f);
     if (frame.dp_scale >= PAD_MIN_BELOW_SCALE)
     {
+        frame.y = std::floor(height - below->height * frame.dp_scale);
         placement.id = below_id;
         placement.frame = frame;
         placement.below = true;
-        placement.picture_height = picture;
+        placement.picture_height = std::floor(frame.y - gap);
         return placement;
     }
     placement.id = PadLayoutId::remote_overlay_portrait;

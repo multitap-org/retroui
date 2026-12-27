@@ -57,11 +57,11 @@ void pad_layouts_reset(PadLayouts* layouts);
 
 // Where the pad goes around a picture (REMOTE PLAY's stream, piccolo's game):
 //   landscape: remote_overlay_landscape over the picture, at the bottom;
-//   portrait:  remote_below under the picture (which keeps the top, as wide
-//              as the screen) if the pad stays big enough for fingers there,
-//              else remote_overlay_portrait over a tall picture (the DS).
+//   portrait:  remote_below at the bottom, the picture all the room above it
+//              (picture_height), if the pad stays big enough for fingers there,
+//              else remote_overlay_portrait over the picture.
 // With a controller arranged (pad_layouts_arrange), its layouts in the first
-// two; a tall picture keeps the whole RetroPad.
+// two; the overlay over the picture keeps the whole RetroPad.
 struct PadPlacement
 {
     PadLayoutId id             = PadLayoutId::remote_overlay_landscape;
@@ -73,6 +73,10 @@ struct PadPlacement
 // Under this the pad below the picture would be too small for fingers
 // (retro pixels per dp; the mockups' size is 0.5).
 constexpr float PAD_MIN_BELOW_SCALE = 0.3f;
+
+// Upright, the least of the screen's height a picture taller than the screen
+// is wide keeps above the pad (a wider one keeps its own height across the top).
+constexpr float PAD_BELOW_LEAST_PICTURE = 0.4f;
 
 // `width` x `height`: the screen in retro pixels; `aspect` the picture's
 // (width / height; 0 = unknown, square); `gap` retro pixels between the

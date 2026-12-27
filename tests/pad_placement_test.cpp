@@ -1,6 +1,8 @@
 // pad_layouts_place: where the touch pad goes around a picture (piccolo's
 // on-screen pad and piccoletto's REMOTE PLAY share it).
 
+#include <cmath>
+
 #include "hud_squares.h"
 #include "pad_layouts.h"
 #include "test_check.h"
@@ -82,17 +84,26 @@ int main()
               side.frame.y + landscape->height * side.frame.dp_scale >= 194.0f,
           "landscape: down at the bottom");
 
-    // Upright with a 4:3 picture (195 x 422): the pad fits under it.
+    // Upright with a 4:3 picture (195 x 422): the pad at the bottom, all the room above it the picture's.
+    const PadLayout* remote_below = pad_layouts_get(layouts, PadLayoutId::remote_below);
     PadPlacement upright = pad_layouts_place(layouts, 195.0f, 422.0f, 4.0f / 3.0f, 12.0f);
     check(upright.id == PadLayoutId::remote_below && upright.below, "portrait 4:3: below the picture");
-    check(upright.picture_height == 146.0f, "portrait 4:3: the picture keeps 195 / (4/3), whole pixels");
-    check(upright.frame.y >= upright.picture_height + 12.0f, "portrait 4:3: under the picture and the gap");
+    check(upright.picture_height >= 146.0f, "portrait 4:3: at least 195 / (4/3), the picture across the top");
+    check(near(upright.picture_height, upright.frame.y - 12.0f), "portrait 4:3: all the room above the pad and the gap");
+    check(near(upright.frame.y + remote_below->height * upright.frame.dp_scale, 422.0f), "portrait 4:3: the pad at the bottom");
     check(upright.frame.dp_scale >= PAD_MIN_BELOW_SCALE, "portrait 4:3: big enough");
 
-    // Upright with a picture taller than 2:3 (1:2): too little room, over the picture.
+    // Upright with a picture taller than 2:3 (1:2, a DS's two screens): still
+    // under it, the picture fitted into a share of the screen at least.
     PadPlacement tall = pad_layouts_place(layouts, 195.0f, 422.0f, 0.5f, 4.0f);
-    check(tall.id == PadLayoutId::remote_overlay_portrait && !tall.below, "portrait 1:2: the overlay");
-    check(tall.picture_height == 422.0f, "portrait 1:2: the picture keeps the screen");
+    check(tall.id == PadLayoutId::remote_below && tall.below, "portrait 1:2: below the picture");
+    check(tall.picture_height >= std::floor(422.0f * PAD_BELOW_LEAST_PICTURE), "portrait 1:2: the picture's share");
+    check(tall.frame.dp_scale >= PAD_MIN_BELOW_SCALE, "portrait 1:2: big enough");
+
+    // A screen barely taller than wide: no room under the picture, over it.
+    PadPlacement square = pad_layouts_place(layouts, 180.0f, 190.0f, 0.5f, 4.0f);
+    check(square.id == PadLayoutId::remote_overlay_portrait && !square.below, "nearly square: the overlay");
+    check(square.picture_height == 190.0f, "nearly square: the picture keeps the screen");
 
     // A controller's own arrangement, sideways and under the picture; a tall
     // picture keeps the whole RetroPad.
@@ -107,8 +118,10 @@ int main()
     PadPlacement below = pad_layouts_place(layouts, 195.0f, 422.0f, 4.0f / 3.0f, 12.0f);
     check(below.id == PadLayoutId::arranged_below && below.below && below.frame.dp_scale == upright.frame.dp_scale,
           "arranged: under the picture, the whole pad's size");
-    check(pad_layouts_place(layouts, 195.0f, 422.0f, 0.5f, 4.0f).id == PadLayoutId::remote_overlay_portrait,
-          "arranged: a tall picture keeps the RetroPad");
+    check(pad_layouts_place(layouts, 195.0f, 422.0f, 0.5f, 4.0f).id == PadLayoutId::arranged_below,
+          "arranged: under a tall picture too");
+    check(pad_layouts_place(layouts, 180.0f, 190.0f, 0.5f, 4.0f).id == PadLayoutId::remote_overlay_portrait,
+          "arranged: the overlay keeps the RetroPad");
     PadArrangement retropad;
     pad_layouts_arrange(layouts, &retropad, &none);
     check(pad_layouts_place(layouts, 422.0f, 195.0f, 4.0f / 3.0f, 4.0f).id == PadLayoutId::remote_overlay_landscape,
