@@ -492,6 +492,8 @@ bool retro_ui_checkbox(const char* label, bool* value);
 // retro_ui_end_list() always goes with retro_ui_begin_list().
 bool retro_ui_begin_list(const char* id, float width, float height);   // 0 = the space left
 void retro_ui_end_list();
+// The next list shows from its first item, wherever it was scrolled to (its items are others now).
+void retro_ui_next_list_from_top();
 
 // The raised edge of a button around the last item (e.g. a color swatch),
 // in a theme whose buttons have one; nothing in a flat theme.

@@ -330,6 +330,11 @@ bool retro_ui_begin_list(const char* id, float width, float height)
                              ImGuiChildFlags_AlwaysUseWindowPadding | ImGuiChildFlags_NavFlattened);
 }
 
+void retro_ui_next_list_from_top()
+{
+    ImGui::SetNextWindowScroll(ImVec2(-1.0f, 0.0f));   // (negative: left as it is)
+}
+
 void retro_ui_end_list()
 {
     if (retro_ui_page_mode())
