@@ -555,6 +555,11 @@ void retro_ui_scrollbars(int32_t scale);
 // UI is up (while a game plays without it, the theme cursor isn't drawn).
 void retro_ui_cursor(int32_t scale, bool visible);
 
+// A player's mouse over the game: the same arrow in `color`, its tip at x, y
+// (screen pixels). It hides the system's cursor this frame. One call each,
+// after the UI.
+void retro_ui_player_cursor(int32_t scale, float x, float y, uint32_t color);
+
 // With the palette's shadows: a drop shadow under every letter ImGui will
 // draw, `scale` pixels down and right, in the text shadow color. For
 // debug_ui_set_draw_data_hook(), between finishing the frame and drawing it.

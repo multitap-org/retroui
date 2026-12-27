@@ -172,30 +172,18 @@ static const char* const CURSOR_SHAPE_HD[] = {
 };
 constexpr int CURSOR_ROWS_HD = static_cast<int>(sizeof(CURSOR_SHAPE_HD) / sizeof(CURSOR_SHAPE_HD[0]));
 
-void retro_ui_cursor(int32_t scale, bool visible)
+// The arrow with its tip at x, y (screen pixels), its body in `color`.
+static void draw_cursor(int32_t scale, float x, float y, uint32_t color)
 {
-    // The system's cursor is only hidden for ours (other themes keep it).
-    // Through ImGui: its SDL backend sets the system cursor every frame, so
-    // hiding it with SDL directly doesn't last.
-    bool ours = retro_ui_palette()->theme_cursor && visible;
-    if (retro_ui_palette()->theme_cursor)
-    {
-        ImGui::SetMouseCursor(ImGuiMouseCursor_None);
-    }
-    ImGuiIO& io = ImGui::GetIO();
-    if (!ours || !ImGui::IsMousePosValid(&io.MousePos))
-    {
-        return;
-    }
     bool hd = retro_ui_palette()->hd_font;
     const char* const* shape = hd ? CURSOR_SHAPE_HD : CURSOR_SHAPE;
     int rows = hd ? CURSOR_ROWS_HD : CURSOR_ROWS;
     float block = static_cast<float>(scale);
     float cell_size = hd ? std::fmax(std::floor(block * 0.5f), 1.0f) : block;
     ImDrawList* draw_list = ImGui::GetForegroundDrawList();
-    ImVec2 tip(static_cast<float>(static_cast<int32_t>(io.MousePos.x)), static_cast<float>(static_cast<int32_t>(io.MousePos.y)));
+    ImVec2 tip(std::floor(x), std::floor(y));
     ImU32 shadow = (retro_ui_color_imgui(retro_ui_palette()->text_shadow) & ~IM_COL32_A_MASK) | (128u << IM_COL32_A_SHIFT);
-    ImU32 body = retro_ui_color_imgui(retro_ui_palette()->cursor);
+    ImU32 body = retro_ui_color_imgui(color);
     ImU32 edge = retro_ui_color_imgui(retro_ui_palette()->cursor_edge);
     // With the palette's shadows: the shape again, 2 pixels down and right.
     for (int pass = retro_ui_palette()->shadows ? 0 : 1; pass < 2; pass++)
@@ -210,13 +198,36 @@ void retro_ui_cursor(int32_t scale, bool visible)
                 {
                     continue;
                 }
-                ImU32 color = pass == 0 ? shadow : (cell == 'e' ? edge : body);
+                ImU32 cell_color = pass == 0 ? shadow : (cell == 'e' ? edge : body);
                 ImVec2 min(tip.x + offset + static_cast<float>(column) * cell_size,
                            tip.y + offset + static_cast<float>(row) * cell_size);
-                draw_list->AddRectFilled(min, ImVec2(min.x + cell_size, min.y + cell_size), color);
+                draw_list->AddRectFilled(min, ImVec2(min.x + cell_size, min.y + cell_size), cell_color);
             }
         }
     }
+}
+
+void retro_ui_cursor(int32_t scale, bool visible)
+{
+    // The system's cursor is only hidden for ours (other themes keep it).
+    // Through ImGui: its SDL backend sets the system cursor every frame, so
+    // hiding it with SDL directly doesn't last.
+    bool ours = retro_ui_palette()->theme_cursor && visible;
+    if (retro_ui_palette()->theme_cursor)
+    {
+        ImGui::SetMouseCursor(ImGuiMouseCursor_None);
+    }
+    ImGuiIO& io = ImGui::GetIO();
+    if (ours && ImGui::IsMousePosValid(&io.MousePos))
+    {
+        draw_cursor(scale, io.MousePos.x, io.MousePos.y, retro_ui_palette()->cursor);
+    }
+}
+
+void retro_ui_player_cursor(int32_t scale, float x, float y, uint32_t color)
+{
+    ImGui::SetMouseCursor(ImGuiMouseCursor_None);   // the system's, for this frame
+    draw_cursor(scale, x, y, color);
 }
 
 // --- Text shadows -----------------------------------------------------------
