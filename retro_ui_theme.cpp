@@ -48,7 +48,6 @@ static const char* const COLOR_KEYS[] = {
     "ui_color_button_text",
     "ui_color_field_text",
     "ui_color_cursor",
-    "ui_color_cursor_edge",
     "ui_color_pad_background",
     "ui_color_pad_dpad",
     "ui_color_pad_dpad_held",
@@ -206,92 +205,90 @@ uint32_t* retro_ui_palette_color(RetroUiPalette* palette, uint32_t index)
     case 29:
         return &palette->cursor;
     case 30:
-        return &palette->cursor_edge;
-    case 31:
         return &palette->pad_background;
-    case 32:
+    case 31:
         return &palette->pad_dpad;
-    case 33:
+    case 32:
         return &palette->pad_dpad_held;
-    case 34:
+    case 33:
         return &palette->pad_dpad_text;
-    case 35:
+    case 34:
         return &palette->pad_a;
-    case 36:
+    case 35:
         return &palette->pad_a_held;
-    case 37:
+    case 36:
         return &palette->pad_a_text;
-    case 38:
+    case 37:
         return &palette->pad_b;
-    case 39:
+    case 38:
         return &palette->pad_b_held;
-    case 40:
+    case 39:
         return &palette->pad_b_text;
-    case 41:
+    case 40:
         return &palette->pad_x;
-    case 42:
+    case 41:
         return &palette->pad_x_held;
-    case 43:
+    case 42:
         return &palette->pad_x_text;
-    case 44:
+    case 43:
         return &palette->pad_y;
-    case 45:
+    case 44:
         return &palette->pad_y_held;
-    case 46:
+    case 45:
         return &palette->pad_y_text;
-    case 47:
+    case 46:
         return &palette->pad_shoulder;
-    case 48:
+    case 47:
         return &palette->pad_shoulder_held;
-    case 49:
+    case 48:
         return &palette->pad_shoulder_text;
-    case 50:
+    case 49:
         return &palette->pad_stick;
-    case 51:
+    case 50:
         return &palette->pad_stick_held;
-    case 52:
+    case 51:
         return &palette->pad_stick_nub;
-    case 53:
+    case 52:
         return &palette->pad_center;
-    case 54:
+    case 53:
         return &palette->pad_center_held;
-    case 55:
+    case 54:
         return &palette->pad_center_text;
-    case 56:
+    case 55:
         return &palette->pad_border;
-    case 57:
+    case 56:
         return &palette->lit;
-    case 58:
+    case 57:
         return &palette->lit_done;
-    case 59:
+    case 58:
         return &palette->edge;
-    case 60:
+    case 59:
         return &palette->button_idle;
-    case 61:
+    case 60:
         return &palette->button_idle_text;
-    case 62:
+    case 61:
         return &palette->face_a;
-    case 63:
+    case 62:
         return &palette->face_b;
-    case 64:
+    case 63:
         return &palette->face_x;
-    case 65:
+    case 64:
         return &palette->face_y;
-    case 66:
+    case 65:
         return &palette->control;
-    case 67:
+    case 66:
         return &palette->override_core;
-    case 68:
+    case 67:
         return &palette->override_folder;
-    case 69:
+    case 68:
         return &palette->override_game;
-    case 70:
+    case 69:
         return &palette->player_1;
-    case 71:
+    case 70:
         return &palette->player_2;
-    case 72:
+    case 71:
         return &palette->player_3;
-    case 73:
+    case 72:
         return &palette->player_4;
     default:
         return &palette->text;

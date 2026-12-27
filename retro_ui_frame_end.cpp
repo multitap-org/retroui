@@ -136,7 +136,7 @@ void retro_ui_scrollbars(int32_t scale)
 // --- The cursor -------------------------------------------------------------
 
 // The theme cursor: an arrow, 8 x 8 retro pixels, the tip at the top left.
-// 'e' is the edge (cursor_edge), 'o' the body (cursor).
+// 'e' is the edge, 'o' the body.
 static const char* const CURSOR_SHAPE[] = {
     "eeeee...",
     "ooee....",
@@ -172,7 +172,8 @@ static const char* const CURSOR_SHAPE_HD[] = {
 };
 constexpr int CURSOR_ROWS_HD = static_cast<int>(sizeof(CURSOR_SHAPE_HD) / sizeof(CURSOR_SHAPE_HD[0]));
 
-// The arrow with its tip at x, y (screen pixels), its body in `color`.
+// The arrow with its tip at x, y (screen pixels), all in `color`: its edge is a
+// darker shade of it, never another color (Andrés, 2026-12-27: like ZSNES's).
 static void draw_cursor(int32_t scale, float x, float y, uint32_t color)
 {
     bool hd = retro_ui_palette()->hd_font;
@@ -184,7 +185,7 @@ static void draw_cursor(int32_t scale, float x, float y, uint32_t color)
     ImVec2 tip(std::floor(x), std::floor(y));
     ImU32 shadow = (retro_ui_color_imgui(retro_ui_palette()->text_shadow) & ~IM_COL32_A_MASK) | (128u << IM_COL32_A_SHIFT);
     ImU32 body = retro_ui_color_imgui(color);
-    ImU32 edge = retro_ui_color_imgui(retro_ui_palette()->cursor_edge);
+    ImU32 edge = retro_ui_color_imgui(retro_ui_color_darker(retro_ui_color_darker(color)));
     // With the palette's shadows: the shape again, 2 pixels down and right.
     for (int pass = retro_ui_palette()->shadows ? 0 : 1; pass < 2; pass++)
     {
