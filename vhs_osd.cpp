@@ -82,6 +82,9 @@ void vhs_osd_fill(VhsOsd* osd, const VhsEffect* effect, const VhsOsdWords* words
         std::snprintf(osd->top_left, sizeof(osd->top_left), "\xE2\x96\xB6\xE2\x96\xB6 %s", words->fast_forward);
         vhs_osd_time(static_cast<int64_t>(facts->seconds), false, osd->bottom_left, sizeof(osd->bottom_left));
         break;
+    case VhsMode::play:
+        std::snprintf(osd->top_left, sizeof(osd->top_left), "%s \xE2\x96\xB6", words->play);
+        break;
     case VhsMode::slow_motion:
         std::snprintf(osd->top_left, sizeof(osd->top_left), "\xE2\x96\xB6 %s", words->slow_motion);
         break;
