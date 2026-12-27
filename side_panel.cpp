@@ -233,7 +233,7 @@ void side_panel_page(SidePanel* panel)
 // ---------------------------------------------------------------------------
 // Drawing
 
-static float help_bar_height(const TouchUi* ui, float panel_width)
+float side_panel_help_bar_height(const TouchUi* ui, float panel_width)
 {
     float text_width = panel_width - 2.0f * HELP_PAD - 1.0f;   // edge to edge, right of the border
     float letter = touch_ui_text_width(ui, "0", TouchText::help);
@@ -301,7 +301,7 @@ bool side_panel_begin(const TouchUi* ui, const char* id, SidePanel* panel, uint6
     frame->width = side_panel_width(screen_width, screen_height, touch);
     frame->x = touch_sidebar_x(screen_width, frame->width, eased);
     frame->now_ms = now_ms;
-    frame->help_height = help_bar_height(ui, frame->width);
+    frame->help_height = side_panel_help_bar_height(ui, frame->width);
     // The guide's line as it was drawn last frame (at UI HELP SIZE, guide_bar.cpp).
     float guide = retro_ui_guide_height() > 0.0f ? retro_ui_guide_height() : SIDE_PANEL_GUIDE;
     frame->guide_height = touch && !panel->touch_guide ? 0.0f : guide;
@@ -442,7 +442,7 @@ float side_panel_strip_begin(const TouchUi* ui, SidePanel* panel, SidePanelFrame
     frame->strip_width = width;
     // The help bar is in the list's column, right of the strip (Andrés,
     // 2026-12-21): its lines for that width, the list above it.
-    frame->help_height = help_bar_height(ui, frame->width - width + 1.0f);
+    frame->help_height = side_panel_help_bar_height(ui, frame->width - width + 1.0f);
     frame->list_bottom = frame->strip_bottom - (frame->help_over ? 0.0f : frame->help_height);
     frame->focus = TouchFocus{};
     frame->clip_top = top;
@@ -900,6 +900,27 @@ bool side_panel_last_held(const SidePanelFrame* frame)
     return frame->held;
 }
 
+void side_panel_help_bar_draw(const TouchUi* ui, float x, float y, float width, float height, const char* name,
+                              const char* help, bool why, bool line_left)
+{
+    float block = static_cast<float>(ui->scale);
+    RetroUiInternalHelpBar bar;
+    bar.min = ImVec2(std::floor(x * block), std::floor(y * block));
+    bar.max = ImVec2(std::floor((x + width) * block), std::floor((y + height) * block));
+    bar.block = block;
+    bar.line_left = line_left;
+    if (name != nullptr)   // (else its space stays empty)
+    {
+        bar.name = name;   // (a page's row may have no name: its help alone)
+        bar.text = help != nullptr ? help : "";
+        bar.why = why;
+    }
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    draw_list->PushClipRect(bar.min, bar.max, true);
+    retro_ui_internal_help_bar_draw(draw_list, retro_ui_internal_font(ui->font), &bar);
+    draw_list->PopClipRect();
+}
+
 void side_panel_help_bar(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame)
 {
     if (frame->input == SidePanelInput::touch && !frame->picked_drawn)
@@ -947,21 +968,7 @@ void side_panel_help_bar(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fr
         panel->bar_y = y;
         panel->bar_height = height;
     }
+    side_panel_help_bar_draw(ui, x, y, width, height, frame->help_name, frame->help_text, frame->help_why,
+                             frame->strip_width > 1.0f);   // a line between it and the strip
     panel->move_to = 0;   // its item isn't drawn any more
-    float block = static_cast<float>(ui->scale);
-    RetroUiInternalHelpBar bar;
-    bar.min = ImVec2(std::floor(x * block), std::floor(y * block));
-    bar.max = ImVec2(std::floor((x + width) * block), std::floor((y + height) * block));
-    bar.block = block;
-    bar.line_left = frame->strip_width > 1.0f;   // between it and the strip
-    if (frame->help_name != nullptr)   // (else its space stays empty)
-    {
-        bar.name = frame->help_name;   // (a page's row may have no name: its help alone)
-        bar.text = frame->help_text != nullptr ? frame->help_text : "";
-        bar.why = frame->help_why;
-    }
-    ImDrawList* draw_list = ImGui::GetWindowDrawList();
-    draw_list->PushClipRect(bar.min, bar.max, true);
-    retro_ui_internal_help_bar_draw(draw_list, retro_ui_internal_font(ui->font), &bar);
-    draw_list->PopClipRect();
 }

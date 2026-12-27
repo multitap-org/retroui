@@ -284,3 +284,11 @@ void side_panel_host_leave(SidePanel* panel);
 // The help bar at the panel's bottom (keyboard / gamepad, touch): the focused
 // or picked item's name and help; nothing when there's none (its space stays).
 void side_panel_help_bar(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame);
+
+// The bar alone, for a screen that isn't a panel (piccoletto's SETTINGS): its
+// height for that width, room for the longest help, and drawn with "NAME: help"
+// (`name` nullptr: empty). `why`: a greyed item's, in amber. `line_left`: a line
+// at its left too.
+float side_panel_help_bar_height(const TouchUi* ui, float width);
+void side_panel_help_bar_draw(const TouchUi* ui, float x, float y, float width, float height, const char* name,
+                              const char* help, bool why, bool line_left);
