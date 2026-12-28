@@ -61,6 +61,7 @@ struct GuideBar
 // panel's row is already drawn under it. Sets retro_ui_set_guide_height to the
 // lines it takes (0 when not shown). Upright (taller than wide), a line that
 // doesn't fit takes two, with no short forms (Andrés, r2a046); elsewhere
-// what doesn't fit goes, the extra items first, then from the end.
-void guide_bar_draw(const GuideBar* bar, RetroUiFont* pixel_font, int32_t scale, float left, float right,
-                    float screen_height, bool row);
+// what doesn't fit goes, the extra items first, then from the end. Returns
+// where the line starts (retro pixels; `right`: nothing drawn).
+float guide_bar_draw(const GuideBar* bar, RetroUiFont* pixel_font, int32_t scale, float left, float right,
+                     float screen_height, bool row);

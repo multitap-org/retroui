@@ -672,6 +672,9 @@ void retro_ui_text_wrapped(const char* text);              // wraps at the windo
 void retro_ui_dim_text_wrapped_at(const char* text, float wrap_x);
 void retro_ui_text_wrapped_at(const char* text, float wrap_x);   // the same in the text's color
 void retro_ui_text_colored(uint32_t argb, const char* text);
+// A text that names keys (key_text.h), in lines as wide as what is left, in
+// `argb`. `stop`: the keys' focus stops on it, so a long text scrolls with them.
+void retro_ui_key_text(const char* id, const char* text, uint32_t argb, bool stop);
 void retro_ui_text_wrapped_colored(uint32_t argb, const char* text);
 // The same with room for one more letter and its space at the right of its
 // first line: a retro_ui_hold_ring after it stays in the window.

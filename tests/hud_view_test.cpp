@@ -277,6 +277,15 @@ int main()
     check(key_text_width("PRESS", &chip) == 29.0f, "key text: no key, the words' width");
     check(key_text_width(words, &chip) == 36.0f + 41.0f + 8.0f + 47.0f, "key text: a chip as wide as its name and its sides");
     check(key_text_inside(words, 11) && !key_text_inside(words, 5) && !key_text_inside(words, 15), "key text: inside the name");
+    // Its lines: cut at a space, at '\n', never inside a key; a word too wide alone keeps its line.
+    const char* left = "AAAA BB\nCC";
+    char line[96] = {};
+    check(key_text_next_line(&left, &chip, 30.0f, line, sizeof(line)) && std::strcmp(line, "AAAA") == 0 &&
+              key_text_next_line(&left, &chip, 30.0f, line, sizeof(line)) && std::strcmp(line, "BB") == 0 &&
+              key_text_next_line(&left, &chip, 30.0f, line, sizeof(line)) && std::strcmp(line, "CC") == 0 &&
+              !key_text_next_line(&left, &chip, 30.0f, line, sizeof(line)),
+          "key text: its lines");
+    check(key_text_height(words, &chip, 60.0f) == 3.0f * KEY_TEXT_LINE, "key text: PAGE UP stays whole on its line");
     HudCard keyed = {};
     std::snprintf(words, sizeof(words), "AAAAAAAAAAAAAAAAAAAAAA %s TO PLAY", key);
     hud_view_card_text(&keyed, words);

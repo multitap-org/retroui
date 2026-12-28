@@ -16,6 +16,7 @@
 #include "imgui_internal.h"   // what the keys took
 
 #include "host_utf8.h"
+#include "key_text.h"
 #include "pixel_font_imgui.h"
 #include "port_indicators.h"
 #include "retro_ui.h"
@@ -146,6 +147,22 @@ void retro_ui_text_wrapped_at(const char* text, float wrap_x)
 void retro_ui_text_colored(uint32_t argb, const char* text)
 {
     ImGui::TextColored(retro_ui_color_vec4(argb), "%s", text);
+}
+
+void retro_ui_key_text(const char* id, const char* text, uint32_t argb, bool stop)
+{
+    KeyTextChip chip;
+    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT + 0.5f);
+    float width = std::floor(ImGui::GetContentRegionAvail().x / block);
+    ImVec2 at = ImGui::GetCursorScreenPos();
+    key_text_draw_lines(text, &chip, std::floor(at.x), std::floor(at.y) + block, width, block, argb);
+    ImVec2 size(width * block, key_text_height(text, &chip, width) * block);
+    if (!stop)
+    {
+        ImGui::Dummy(size);
+        return;
+    }
+    ImGui::InvisibleButton(id, size, ImGuiButtonFlags_EnableNav);
 }
 
 const char* retro_ui_internal_take_label()

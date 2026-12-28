@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "pixel_font.h"
+#include "pixel_font_imgui.h"   // the hold ring's bytes
 #include "retro_ui.h"
 
 constexpr char MARK_OPEN = '\x02';   // (control characters: no text or key name has them)
@@ -30,9 +31,15 @@ bool key_text_inside(const char* text, size_t index)
     return inside;
 }
 
-// The next part of the line in `part`: words, or a key's name (`*key`).
-// False at the end.
-static bool next_part(const char** cursor, char* part, bool* key)
+enum class Part
+{
+    words,
+    key,    // a key's name
+    ring,   // the hold ring
+};
+
+// The next part of the line in `part`. False at the end.
+static bool next_part(const char** cursor, char* part, Part* kind)
 {
     const char* from = *cursor;
     while (*from == MARK_CLOSE)
@@ -43,12 +50,16 @@ static bool next_part(const char** cursor, char* part, bool* key)
     {
         return false;
     }
-    *key = *from == MARK_OPEN;
-    from += *key ? 1 : 0;
-    size_t length = 0;
-    while (from[length] != '\0' && from[length] != MARK_OPEN && from[length] != MARK_CLOSE)
+    size_t length = pixel_font_imgui_ring_bytes(from);
+    *kind = length > 0 ? Part::ring : (*from == MARK_OPEN ? Part::key : Part::words);
+    from += *kind == Part::key ? 1 : 0;
+    if (*kind != Part::ring)
     {
-        length++;
+        while (from[length] != '\0' && from[length] != MARK_OPEN && from[length] != MARK_CLOSE &&
+               pixel_font_imgui_ring_bytes(from + length) == 0)
+        {
+            length++;
+        }
     }
     std::snprintf(part, PART_MAX, "%.*s", static_cast<int>(length), from);
     *cursor = from + length;
@@ -72,13 +83,13 @@ static float chip_width(const char* name, const KeyTextChip* chip)
 float key_text_width(const char* text, const KeyTextChip* chip)
 {
     char part[PART_MAX];
-    bool key = false;
+    Part kind = Part::words;
     float width = 0.0f;
     float gap = 0.0f;   // after the last letter: not part of the line's width
-    while (next_part(&text, part, &key))
+    while (next_part(&text, part, &kind))
     {
-        width += key ? chip_width(part, chip) : advance(part);
-        gap = key || part[0] == '\0' ? 0.0f : 1.0f;
+        width += kind == Part::key ? chip_width(part, chip) : advance(part);
+        gap = kind == Part::key || part[0] == '\0' ? 0.0f : 1.0f;
     }
     return width - gap;
 }
@@ -87,12 +98,13 @@ void key_text_draw(const char* text, const KeyTextChip* chip, float x, float y, 
 {
     const RetroUiPalette* palette = retro_ui_palette();
     char part[PART_MAX];
-    bool key = false;
-    while (next_part(&text, part, &key))
+    Part kind = Part::words;
+    while (next_part(&text, part, &kind))
     {
-        if (!key)
+        if (kind != Part::key)
         {
-            retro_ui_layer_text(x, y, part, retro_ui_color_with_alpha(color, fade));
+            uint32_t words = kind == Part::ring ? palette->check : color;
+            retro_ui_layer_text(x, y, part, retro_ui_color_with_alpha(words, fade));
             x += advance(part) * block;
             continue;
         }
@@ -103,5 +115,61 @@ void key_text_draw(const char* text, const KeyTextChip* chip, float x, float y, 
         retro_ui_layer_text(x + chip->left * block, y - chip->label_up * block, part,
                             retro_ui_color_with_alpha(palette->button_text, fade));
         x += width;
+    }
+}
+
+// --- Several lines -----------------------------------------------------------
+
+bool key_text_next_line(const char** text, const KeyTextChip* chip, float width, char* line, size_t line_size)
+{
+    const char* from = *text;
+    if (*from == '\0')
+    {
+        return false;
+    }
+    size_t taken = 0;   // the longest that fits so far, ended at a space
+    size_t end = 0;
+    for (;; end++)
+    {
+        bool stop = from[end] == '\0' || from[end] == '\n';
+        if (!stop && (from[end] != ' ' || key_text_inside(from, end)))
+        {
+            continue;
+        }
+        std::snprintf(line, line_size, "%.*s", static_cast<int>(end), from);
+        if (taken > 0 && key_text_width(line, chip) > width)
+        {
+            break;
+        }
+        taken = end;
+        if (stop)
+        {
+            break;
+        }
+    }
+    std::snprintf(line, line_size, "%.*s", static_cast<int>(taken), from);
+    from += taken;
+    *text = *from == '\0' ? from : from + 1;   // (past the space or the '\n')
+    return true;
+}
+
+float key_text_height(const char* text, const KeyTextChip* chip, float width)
+{
+    char line[PART_MAX];
+    float height = 0.0f;
+    while (key_text_next_line(&text, chip, width, line, sizeof(line)))
+    {
+        height += KEY_TEXT_LINE;
+    }
+    return height;
+}
+
+void key_text_draw_lines(const char* text, const KeyTextChip* chip, float x, float y, float width, float block, uint32_t color)
+{
+    char line[PART_MAX];
+    while (key_text_next_line(&text, chip, width, line, sizeof(line)))
+    {
+        key_text_draw(line, chip, x, y, block, color, 1.0f);
+        y += KEY_TEXT_LINE * block;
     }
 }

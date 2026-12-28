@@ -154,8 +154,8 @@ static void draw_background(float x, float top, float width, float block)
 
 // A line of text at the right, in the items' place, a ring before it when
 // `ring` is 0..1 (the pixel font's spinner frame for it: REMAP ALL's
-// SKIPPING IN 3).
-static void draw_text(const char* text, float ring, float right, float screen_height, float block, bool background)
+// SKIPPING IN 3). Returns its left edge.
+static float draw_text(const char* text, float ring, float right, float screen_height, float block, bool background)
 {
     char glyph[4] = {};
     if (ring >= 0.0f)
@@ -183,16 +183,18 @@ static void draw_text(const char* text, float ring, float right, float screen_he
         retro_ui_layer_text((x + SIDE_GAP) * block, text_y * block, glyph, 0xFFFFDC50u);
     }
     key_text_draw(text, &WORDS_KEY, (x + SIDE_GAP + ring_width) * block, text_y * block, block, retro_ui_palette()->text_highlight, 1.0f);
+    return x;
 }
 
 // One line of items, right aligned at `right`, its top at `top` (retro pixels).
-// `last`: the bottom line, which ends with the tail.
-static void draw_items(const GuideBar* bar, const GuideBarItem* items, uint32_t count, float right, float top, float block,
-                       bool background, bool last)
+// `last`: the bottom line, which ends with the tail. Returns its left edge.
+static float draw_items(const GuideBar* bar, const GuideBarItem* items, uint32_t count, float right, float top, float block,
+                        bool background, bool last)
 {
     const RetroUiPalette* palette = retro_ui_palette();
     float width = line_width(bar, items, count, block);
-    float x = std::floor(right - width);
+    float edge = std::floor(right - width);
+    float x = edge;
     if (!background)
     {
         draw_background(x, top, width, block);
@@ -234,6 +236,7 @@ static void draw_items(const GuideBar* bar, const GuideBarItem* items, uint32_t 
     {
         retro_ui_layer_text((x + ITEM_GAP) * block, text_y, bar->tail, palette->text_disabled);
     }
+    return edge;
 }
 
 // Upright, a line that doesn't fit takes two. Returns where the items split
@@ -274,14 +277,14 @@ static bool split_note(const char* note, char* first, char* second, size_t size)
     return true;
 }
 
-void guide_bar_draw(const GuideBar* bar, RetroUiFont* pixel_font, int32_t scale, float left, float right,
-                    float screen_height, bool row)
+float guide_bar_draw(const GuideBar* bar, RetroUiFont* pixel_font, int32_t scale, float left, float right,
+                     float screen_height, bool row)
 {
     bool strip = bar->strip && !row;
     if (!bar->shown && !strip)
     {
         retro_ui_set_guide_height(0.0f);
-        return;
+        return right;
     }
     // At UI HELP SIZE, as the help bars (Andrés, 2026-12-21: "la barra haz que
     // use ui help size"): the measures that came in the UI's retro pixels go
@@ -332,36 +335,38 @@ void guide_bar_draw(const GuideBar* bar, RetroUiFont* pixel_font, int32_t scale,
     {
         bool fits = bar->text[0] != '\0' && key_text_width(bar->text, &WORDS_KEY) + 2.0f * SIDE_GAP <= right - left;
         const char* line = fits || bar->text_short[0] == '\0' ? bar->text : bar->text_short;
-        draw_text(line, -1.0f, right, screen_height, block, background);
+        float edge = draw_text(line, -1.0f, right, screen_height, block, background);
         retro_ui_end_layer();
-        return;
+        return edge / to_help;
     }
+    float edge = right;
     if (note)
     {
         if (note_split)
         {
-            draw_text(first, bar->note_ring, right, screen_height - SIDE_PANEL_GUIDE, block, background);
-            draw_text(second, -1.0f, right, screen_height, block, background);
+            edge = draw_text(first, bar->note_ring, right, screen_height - SIDE_PANEL_GUIDE, block, background);
+            edge = std::fmin(edge, draw_text(second, -1.0f, right, screen_height, block, background));
         }
         else
         {
-            draw_text(bar->note, bar->note_ring, right, screen_height, block, background);
+            edge = draw_text(bar->note, bar->note_ring, right, screen_height, block, background);
         }
         retro_ui_end_layer();
-        return;
+        return edge / to_help;
     }
     float top = std::floor(screen_height) - SIDE_PANEL_GUIDE;
     if (split < count)
     {
-        draw_items(bar, items, split, right, top - SIDE_PANEL_GUIDE, block, background, false);
-        draw_items(bar, items + split, count - split, right, top, block, background, true);
+        edge = draw_items(bar, items, split, right, top - SIDE_PANEL_GUIDE, block, background, false);
+        edge = std::fmin(edge, draw_items(bar, items + split, count - split, right, top, block, background, true));
         retro_ui_end_layer();
-        return;
+        return edge / to_help;
     }
     fit(bar, items, &count, right - left, block);
     if (count > 0)
     {
-        draw_items(bar, items, count, right, top, block, background, true);
+        edge = draw_items(bar, items, count, right, top, block, background, true);
     }
     retro_ui_end_layer();
+    return edge / to_help;
 }

@@ -346,6 +346,16 @@ int  retro_ui_tab_switch(int current, int count);
 constexpr int32_t RETRO_UI_MENU_NONE = -1;        // nothing picked
 constexpr int32_t RETRO_UI_MENU_SEPARATOR = -2;
 
+// Something drawn, for who points at it (a tour's arrow): window pixels.
+struct RetroUiSpot
+{
+    bool  found = false;   // it was drawn this frame
+    float x = 0.0f;
+    float y = 0.0f;
+    float width = 0.0f;
+    float height = 0.0f;
+};
+
 struct RetroUiMenuItem
 {
     const char* label;
@@ -367,9 +377,10 @@ struct RetroUiMenu
 // RETRO_UI_MENU_NONE. `open_menu`: open menus[open_menu] now, with the
 // keyboard / gamepad focus on its first item (to start navigating without a
 // mouse); RETRO_UI_MENU_NONE: nothing to open. `menus` may hold more than the bar's `menu_count`: the ones items
-// open (RetroUiMenuItem::submenu), at any depth.
+// open (RetroUiMenuItem::submenu), at any depth. `spot` (may be nullptr): where
+// the item with `spot_id` is, if its menu is open.
 int32_t retro_ui_menu_bar(RetroUiFont* pixel_font, int32_t scale, const RetroUiMenu* menus, int32_t menu_count,
-                          int32_t open_menu);
+                          int32_t open_menu, int32_t spot_id, RetroUiSpot* spot);
 
 // The menu bar's height in window pixels at `scale` (what's below it is the
 // screen's free area).
