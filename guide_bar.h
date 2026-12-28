@@ -51,7 +51,7 @@ struct GuideBar
     const char*  note = "";
     float        note_ring = -1.0f;
     // Or a line of text instead of the items (PRESS START TO PLAY): `text`,
-    // or `text_short` where `text` doesn't fit (or is "").
+    // or `text_short` where `text` doesn't fit (or is ""). Its keys are chips (key_text_mark).
     const char*  text = "";
     const char*  text_short = "";
 };

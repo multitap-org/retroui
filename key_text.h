@@ -1,0 +1,32 @@
+#pragma once
+
+// A line of text that names a key or a button: the name is drawn as a chip,
+// so it reads as something to press (Andrés, 2026-12-28), never as one more
+// word. The name goes in the text between two marks (key_text_mark), in place
+// of a translated text's %s. No GUI state: whoever draws the line calls it.
+
+#include <cstddef>
+#include <cstdint>
+
+// `key` between its marks, for a text's %s ("PRESS %s TO PLAY").
+void key_text_mark(char* out, size_t out_size, const char* key);
+
+// How the chip looks where the line is drawn, retro pixels.
+struct KeyTextChip
+{
+    float height = 0.0f;
+    float lip = 0.0f;     // its bottom rows, darker
+    float left = 0.0f;    // from its left edge to the name
+    float sides = 0.0f;   // its width more than the name's
+    float label_up = 0.0f;   // the name this much above the line's words
+};
+
+// The byte at `index` is inside a key's name: no place to cut the line.
+bool key_text_inside(const char* text, size_t index);
+
+// Retro pixels. A text without marks is as wide as pixel_font_measure says.
+float key_text_width(const char* text, const KeyTextChip* chip);
+
+// Inside a layer, from (x, y) in window pixels, y the words' top; the chip
+// starts one retro pixel above it. `color`: the words'; `fade`: 0..1, all of it.
+void key_text_draw(const char* text, const KeyTextChip* chip, float x, float y, float block, uint32_t color, float fade);

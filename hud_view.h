@@ -90,7 +90,9 @@ enum class HudIcon
 struct HudCard
 {
     char     chip[16] = {};      // the title chip ("PORT 1"); empty: no chip
-    char     title[96] = {};     // after it ("SN30 PRO"); wraps onto a second line when too wide
+    // After it ("SN30 PRO"); wraps onto a second line when too wide. A key named in it (key_text_mark) is a
+    // chip; in `before` too.
+    char     title[96] = {};
     char     corner[16] = {};    // right of the title line ("5", "SILENCIO")
     char     before[48] = {};    // the second line; all three empty: one line only
     char     key[16] = {};
@@ -147,7 +149,7 @@ bool hud_view_add_card(HudStack* stack, const HudCard* card);
 bool hud_view_add_icon(HudStack* stack, HudIcon icon, const char* label);
 
 // A plain message as a card's text: on the title line, and wrapped at a
-// space onto the second line when it's wider than the card.
+// space onto a second and a third line when it's wider than the card.
 void hud_view_card_text(HudCard* card, const char* text);
 
 // A card's alpha `age_ms` after it came: whole for `shown_ms`, then down to 0 over `fade_ms`.

@@ -5,6 +5,7 @@
 #include <cstring>
 
 #include "hud_view.h"
+#include "key_text.h"
 #include "pixel_font.h"
 #include "touch_fingers.h"
 #include "test_check.h"
@@ -265,6 +266,26 @@ int main()
     check(std::strcmp(stack->icons[0].label, "ABCDEFGHIJKLMN") == 0, "a cut label keeps whole characters");
     hud_view_add_icon(stack, HudIcon::pause, "ABCDE\xC3\xA9");
     check(std::strcmp(stack->icons[1].label, "ABCDE\xC3\xA9") == 0, "a label that fits is kept whole");
+
+    // A key named in the words is a chip: wider than its letters, and the
+    // line isn't cut inside it.
+    char key[16] = {};
+    key_text_mark(key, sizeof(key), "PAGE UP");
+    char words[96] = {};
+    std::snprintf(words, sizeof(words), "PRESS %s TO PLAY", key);
+    KeyTextChip chip = {10.0f, 2.0f, 4.0f, 8.0f, 1.0f};
+    check(key_text_width("PRESS", &chip) == 29.0f, "key text: no key, the words' width");
+    check(key_text_width(words, &chip) == 36.0f + 41.0f + 8.0f + 47.0f, "key text: a chip as wide as its name and its sides");
+    check(key_text_inside(words, 11) && !key_text_inside(words, 5) && !key_text_inside(words, 15), "key text: inside the name");
+    HudCard keyed = {};
+    std::snprintf(words, sizeof(words), "AAAAAAAAAAAAAAAAAAAAAA %s TO PLAY", key);
+    hud_view_card_text(&keyed, words);
+    check(std::strcmp(keyed.title, "AAAAAAAAAAAAAAAAAAAAAA") == 0, "a message isn't cut inside a key's name");
+
+    // A message longer than two lines takes three, whole.
+    HudCard longer = {};
+    hud_view_card_text(&longer, "PICCOLO HAS THE MOUSE. A SECOND MOUSE JOINS WITH A CLICK. PRESS F1 TO LET GO.");
+    check(hud_view_card_height(&longer) > hud_view_card_height(&first) && hud_view_card_fits(&longer), "a long message: three lines, whole");
 
     // A row of steps is the card's second line (VOLUME, ZOOM).
     HudCard level = {};

@@ -78,6 +78,7 @@ add_library(retroui STATIC
     dvr_view_phone.cpp
     hud_view.cpp
     hud_chip.cpp
+    key_text.cpp
     stats_hud.cpp
     vhs_osd.cpp
     touch_header.cpp
