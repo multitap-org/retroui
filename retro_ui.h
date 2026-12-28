@@ -352,7 +352,6 @@ struct RetroUiMenuItem
     int32_t     id;
     bool        enabled = true;
     int32_t     submenu = 0;   // opens menus[submenu] (its id isn't picked); 0 = a plain item
-    float       hold = 0.0f;   // picked once held this many seconds, its ring before the label; 0 = by a press
 };
 
 struct RetroUiMenu

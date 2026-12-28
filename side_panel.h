@@ -241,7 +241,7 @@ struct SidePanelItem
     uint32_t    hold_ms = 0;         // held this long with A / Enter: side_panel_last_held (0: no hold)
     bool        hold_ring = true;    // ...its ring before the label, filling while held (false: a bar under it
                                      // instead, where a label has no room: a slot's number)
-    bool        hold_pointer = false;   // ...and with a finger or the mouse (CLOSE GAME, HARD RESET: a tap does nothing)
+    bool        hold_pointer = false;   // ...and with a finger or the mouse (RESET ALL: a tap does nothing)
     uint32_t    face = 0;            // 0: the style's; else this face color (an unreadable slot)
 };
 
