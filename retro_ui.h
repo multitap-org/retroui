@@ -352,6 +352,7 @@ struct RetroUiMenuItem
     int32_t     id;
     bool        enabled = true;
     int32_t     submenu = 0;   // opens menus[submenu] (its id isn't picked); 0 = a plain item
+    float       hold = 0.0f;   // picked once held this many seconds, its ring before the label; 0 = by a press
 };
 
 struct RetroUiMenu
@@ -364,12 +365,12 @@ struct RetroUiMenu
 
 // The menu bar at the top of the window. Call between ImGui::NewFrame() and
 // rendering. Returns the id of the item picked this frame, or
-// RETRO_UI_MENU_NONE. `open_first_menu`: open menus[0] now, with the
+// RETRO_UI_MENU_NONE. `open_menu`: open menus[open_menu] now, with the
 // keyboard / gamepad focus on its first item (to start navigating without a
-// mouse). `menus` may hold more than the bar's `menu_count`: the ones items
+// mouse); RETRO_UI_MENU_NONE: nothing to open. `menus` may hold more than the bar's `menu_count`: the ones items
 // open (RetroUiMenuItem::submenu), at any depth.
 int32_t retro_ui_menu_bar(RetroUiFont* pixel_font, int32_t scale, const RetroUiMenu* menus, int32_t menu_count,
-                          bool open_first_menu);
+                          int32_t open_menu);
 
 // The menu bar's height in window pixels at `scale` (what's below it is the
 // screen's free area).

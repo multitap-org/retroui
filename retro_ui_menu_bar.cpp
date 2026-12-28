@@ -3,9 +3,12 @@
 
 #include "retro_ui.h"
 
+#include <cstdio>
+
 #include "imgui.h"
 #include "imgui_internal.h"   // ImGuiWindow, the window list
 #include "pixel_font_imgui.h"   // PIXEL_FONT_UTF8_ARROW_RIGHT
+#include "retro_ui_controls.h"   // retro_ui_item_hold
 #include "retro_ui_internal.h"
 
 // --- Pieces of the bar ------------------------------------------------------
@@ -97,6 +100,33 @@ static bool menu_item(const char* label)
     return clicked;
 }
 
+// An item held `seconds` to pick it: its label has the hold's ring before it,
+// filling meanwhile. A press alone does nothing and leaves the menu open.
+// (Not MenuItem: it isn't active while the mouse is held on it, only once let go.)
+static bool menu_item_held(const char* label, float seconds)
+{
+    constexpr size_t TEXT_MAX = 160;
+    char text[TEXT_MAX];
+    retro_ui_hold_label(label, 0.0f, text, sizeof(text));   // (the ring is as wide full as empty)
+    char id[TEXT_MAX + 8];
+    std::snprintf(id, sizeof(id), "%s###held", text);
+    ImVec2 item_position = next_text_position(0.0f);
+    push_invisible_text();
+    ImGui::Selectable(id, false, ImGuiSelectableFlags_NoAutoClosePopups |
+                                     static_cast<ImGuiSelectableFlags>(ImGuiSelectableFlags_SetNavIdOnHover));
+    ImGui::PopStyleColor();
+    bool lit = ImGui::IsItemHovered();
+    bool done = false;
+    float progress = retro_ui_item_hold(seconds, &done);
+    retro_ui_hold_label(label, progress, text, sizeof(text));
+    draw_label(ImGui::GetWindowDrawList(), item_position, text, lit);
+    if (done)
+    {
+        ImGui::CloseCurrentPopup();   // as a pick
+    }
+    return done;
+}
+
 // An item that can't be picked: greyed out, never lit. Its label is ours
 // (draw_label's colors), so ImGui's disabled alpha alone wouldn't grey it.
 static void menu_item_disabled(const char* label)
@@ -184,7 +214,7 @@ static int32_t dropdown(const RetroUiMenu* menus, const RetroUiMenu* menu, float
         {
             menu_item_disabled(item->label);
         }
-        else if (menu_item(item->label))
+        else if (item->hold > 0.0f ? menu_item_held(item->label, item->hold) : menu_item(item->label))
         {
             below = item->id;
         }
@@ -240,7 +270,7 @@ float retro_ui_menu_bar_height(int32_t scale)
 }
 
 int32_t retro_ui_menu_bar(ImFont* pixel_font, int32_t scale, const RetroUiMenu* menus, int32_t menu_count,
-                          bool open_first_menu)
+                          int32_t open_menu)
 {
     int32_t picked = RETRO_UI_MENU_NONE;
     float block = static_cast<float>(scale);
@@ -273,7 +303,7 @@ int32_t retro_ui_menu_bar(ImFont* pixel_font, int32_t scale, const RetroUiMenu* 
         retro_ui_internal_draw_bevel(ImGui::GetWindowPos(), ImGui::GetWindowSize(), block, retro_ui_palette()->bar_light, retro_ui_palette()->bar_dark, false);
         for (int32_t m = 0; m < menu_count; m++)
         {
-            int32_t id = bar_menu(menus, &menus[m], block, open_first_menu && m == 0);
+            int32_t id = bar_menu(menus, &menus[m], block, m == open_menu);
             if (id != RETRO_UI_MENU_NONE)
             {
                 picked = id;
