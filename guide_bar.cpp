@@ -7,6 +7,7 @@
 #include <cstdio>
 #include <cstring>
 
+#include "key_text.h"
 #include "pixel_font.h"
 #include "pixel_font_imgui.h"   // the hold ring
 #include "retro_ui.h"
@@ -147,6 +148,9 @@ static void draw_chip(const char* key, GuideBarFace face, bool lit, float x, flo
     retro_ui_layer_text((x + CHIP_PADDING) * block, (y + 1.0f) * block, key, label);
 }
 
+// A key named in a line of text, as an item's chip.
+static constexpr KeyTextChip WORDS_KEY = {CHIP_HEIGHT, CHIP_LIP, CHIP_PADDING, 2.0f * CHIP_PADDING, 0.0f};
+
 static void draw_background(float x, float top, float width, float block)
 {
     retro_ui_layer_rect(x * block, top * block, width * block, SIDE_PANEL_GUIDE * block,
@@ -169,7 +173,7 @@ static void draw_text(const char* text, float ring, float right, float screen_he
     }
     float ring_width = glyph[0] != '\0' ? text_width(glyph, block) + 4.0f : 0.0f;
     float top = std::floor(screen_height) - SIDE_PANEL_GUIDE;
-    float width = ring_width + text_width(text, block) + 2.0f * SIDE_GAP;
+    float width = ring_width + key_text_width(text, &WORDS_KEY) + 2.0f * SIDE_GAP;
     float x = std::floor(right - width);
     if (!background)
     {
@@ -183,7 +187,7 @@ static void draw_text(const char* text, float ring, float right, float screen_he
         retro_ui_layer_text((x + SIDE_GAP) * block, text_y * block, full, 0x55FFDC50u);
         retro_ui_layer_text((x + SIDE_GAP) * block, text_y * block, glyph, 0xFFFFDC50u);
     }
-    retro_ui_layer_text((x + SIDE_GAP + ring_width) * block, text_y * block, text, retro_ui_palette()->text_highlight);
+    key_text_draw(text, &WORDS_KEY, (x + SIDE_GAP + ring_width) * block, text_y * block, block, retro_ui_palette()->text_highlight, 1.0f);
 }
 
 // One line of items, right aligned at `right`, its top at `top` (retro pixels).
@@ -331,7 +335,7 @@ void guide_bar_draw(const GuideBar* bar, RetroUiFont* pixel_font, int32_t scale,
     }
     if (bar->shown && text)
     {
-        bool fits = bar->text[0] != '\0' && text_width(bar->text, block) + 2.0f * SIDE_GAP <= right - left;
+        bool fits = bar->text[0] != '\0' && key_text_width(bar->text, &WORDS_KEY) + 2.0f * SIDE_GAP <= right - left;
         const char* line = fits || bar->text_short[0] == '\0' ? bar->text : bar->text_short;
         draw_text(line, -1.0f, right, screen_height, block, background);
         retro_ui_end_layer();

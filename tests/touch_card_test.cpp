@@ -9,6 +9,7 @@
 #include <cstring>
 #include <string>
 
+#include "key_text.h"
 #include "touch_ui.h"
 
 static int g_failures = 0;
@@ -125,6 +126,17 @@ static void test_layout()
     check_true(layout.cut && ends_with_dots(last) && measure(nullptr, last, TouchText::normal) <= 147.0f &&
                    std::strlen(last) == 24,
                "one long word cut: as many characters as fit with the dots");
+
+    // A key's name stays whole: never cut at the space inside it (24 bytes a line here).
+    char key[24] = {};
+    char press[64] = {};
+    key_text_mark(key, sizeof(key), "PAGE UP");
+    std::snprintf(press, sizeof(press), "PRESS THE BUTTON %s", key);
+    TouchCard keyed;
+    keyed.title = "X";
+    keyed.text = press;
+    touch_card_layout(&keyed, 195.0f, 400.0f, normal, measure, nullptr, &layout);
+    check_true(layout.line_count == 2 && std::strcmp(layout.lines[1], key) == 0, "a key's name goes whole to the next line");
 }
 
 int main()
