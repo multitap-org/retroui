@@ -118,6 +118,40 @@ static void test_tap_over()
     check(!pressed && board_mouse(&view, &now_ms, 20.0f, false), "tap over: closes on letting go");
 }
 
+// The tabs drawn for a while from `*now_ms` on.
+static void draw_tabs(PortsView* view, uint64_t* now_ms)
+{
+    for (uint32_t frame = 0; frame < 100; frame++)
+    {
+        ImGui::GetIO().DeltaTime = 0.05f;
+        ImGui::NewFrame();
+        PortsViewText text;
+        ports_view_draw_tabs(view, ImGui::GetFont(), 1, &text, false, false, false, *now_ms);
+        ImGui::Render();
+        *now_ms += 50;
+    }
+}
+
+// Nobody on a port: the tabs stay up; somebody joined, they go down.
+static void test_tabs_waiting()
+{
+    PortsView view;
+    view.port_count = 2;
+    uint64_t now_ms = 1000;
+    draw_tabs(&view, &now_ms);
+    check(!ports_view_tabs_visible(&view), "tabs: down with nothing to show");
+    view.waiting = true;
+    draw_tabs(&view, &now_ms);
+    check(ports_view_tabs_visible(&view) && view.height[0] > 0.0f && view.height[1] >= view.height[0],
+          "tabs: up for as long as nobody is on a port");
+    view.waiting = false;
+    view.ports[0].chips.push_back(chip(1));
+    bool changed[PORTS_VIEW_MAX_PORTS] = {true};
+    ports_view_pop(&view, changed, now_ms);
+    draw_tabs(&view, &now_ms);
+    check(!ports_view_tabs_visible(&view), "tabs: somebody joined, they go down after a while");
+}
+
 int main()
 {
     headless_imgui_begin(480.0f, 270.0f);
@@ -252,6 +286,7 @@ int main()
     io.DisplaySize = ImVec2(480.0f, 270.0f);
 
     test_tap_over();
+    test_tabs_waiting();
 
     ImGui::DestroyContext();
     return test_result("ports board");

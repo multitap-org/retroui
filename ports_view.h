@@ -153,6 +153,10 @@ struct PortsView
     bool            gui_lit = false;
     bool            gui_usable = false;
 
+    // Nobody is on a port yet (the frontend sets it every frame): every tab
+    // stays up, whole, until somebody is.
+    bool            waiting = false;
+
     // The tabs (ports_view keeps these).
     uint64_t popped_ms = 0;                        // when they rose for a change (0 = not up)
     bool     changed[PORTS_VIEW_MAX_PORTS] = {};   // these rise whole
@@ -191,7 +195,7 @@ float ports_view_tabs_right(const PortsView* view);
 bool ports_view_tabs_visible(const PortsView* view);
 
 // The tabs, behind every window. `peek`: at their first line when nothing
-// changed; `hidden`: down (the board covers them); `front`: above every
+// changed (whole while `waiting`); `hidden`: down (the board covers them); `front`: above every
 // window (a frontend that draws its screens in a window), else behind them.
 void ports_view_draw_tabs(PortsView* view, RetroUiFont* pixel_font, int32_t scale, const PortsViewText* text, bool peek,
                           bool hidden, bool front, uint64_t now_ms);

@@ -783,11 +783,11 @@ void ports_view_draw_tabs(PortsView* view, ImFont* pixel_font, int32_t scale, co
     for (uint32_t p = 0; p < count; p++)
     {
         float target = 0.0f;
-        if (!hidden && view->popped_ms != 0)
+        if (!hidden && (view->waiting || (view->popped_ms != 0 && view->changed[p])))
         {
-            target = view->changed[p] ? tab_height(view, &view->ports[p]) : PEEK;
+            target = tab_height(view, &view->ports[p]);
         }
-        else if (!hidden && peek)
+        else if (!hidden && (view->popped_ms != 0 || peek))
         {
             target = PEEK;
         }
@@ -807,11 +807,12 @@ void ports_view_draw_tabs(PortsView* view, ImFont* pixel_font, int32_t scale, co
         }
         any_up = any_up || view->height[p] > 0.0f;
     }
-    // Down to their first line (or gone): the greyed chips go now.
+    // Down to their first line (or gone): the greyed chips go now. (Waiting,
+    // the tabs don't go down: the chips go when the change's time is over.)
     bool settled = view->popped_ms == 0;
     for (uint32_t p = 0; p < count && settled; p++)
     {
-        settled = view->height[p] <= PEEK;
+        settled = view->waiting || view->height[p] <= PEEK;
     }
     if (settled)
     {
