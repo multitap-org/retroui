@@ -125,6 +125,11 @@ void retro_ui_layer_clip(float x, float y, float width, float height)
     ImGui::GetWindowDrawList()->PushClipRect(ImVec2(x, y), ImVec2(x + width, y + height), true);
 }
 
+void retro_ui_layer_clip_screen()
+{
+    ImGui::GetWindowDrawList()->PushClipRect(ImVec2(0.0f, 0.0f), ImGui::GetIO().DisplaySize, false);
+}
+
 void retro_ui_layer_unclip()
 {
     ImGui::GetWindowDrawList()->PopClipRect();

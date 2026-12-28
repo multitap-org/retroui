@@ -405,6 +405,7 @@ void  retro_ui_layer_text_fit(const char* text, float width, char* out, size_t o
 void  retro_ui_layer_image(uint64_t texture, float x, float y, float width, float height, float u_max, float v_max,
                            uint32_t argb);
 void  retro_ui_layer_clip(float x, float y, float width, float height);
+void  retro_ui_layer_clip_screen();   // no clip but the screen's, past the window's own edges too
 void  retro_ui_layer_unclip();
 
 // The button guide and what's drawn over it (Andrés, 2026-12-05). The guide is
