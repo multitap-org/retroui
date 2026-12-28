@@ -15,6 +15,11 @@ void key_text_mark(char* out, size_t out_size, const char* key)
     std::snprintf(out, out_size, "%c%s%c", MARK_OPEN, key, MARK_CLOSE);
 }
 
+bool key_text_marked(const char* text)
+{
+    return std::strchr(text, MARK_OPEN) != nullptr;
+}
+
 bool key_text_inside(const char* text, size_t index)
 {
     bool inside = false;

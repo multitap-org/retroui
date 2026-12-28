@@ -41,7 +41,7 @@ static void copy_text(char* out, size_t size, const char* text)
 }
 
 // A key named inside a card's words, as the second line's key chip.
-static constexpr KeyTextChip WORDS_KEY = {KEY, CHIP_LIP, CHIP_PADDING, 2.0f * CHIP_PADDING, 1.0f};
+static constexpr KeyTextChip WORDS_KEY = {};
 
 static float text_width(const char* text)
 {

@@ -11,15 +11,19 @@
 // `key` between its marks, for a text's %s ("PRESS %s TO PLAY").
 void key_text_mark(char* out, size_t out_size, const char* key);
 
-// How the chip looks where the line is drawn, retro pixels.
+// How the chip looks where the line is drawn, retro pixels: as here in cards
+// and screens, the button guide's own there.
 struct KeyTextChip
 {
-    float height = 0.0f;
-    float lip = 0.0f;     // its bottom rows, darker
-    float left = 0.0f;    // from its left edge to the name
-    float sides = 0.0f;   // its width more than the name's
-    float label_up = 0.0f;   // the name this much above the line's words
+    float height = 10.0f;
+    float lip = 2.0f;     // its bottom rows, darker
+    float left = 4.0f;    // from its left edge to the name
+    float sides = 8.0f;   // its width more than the name's
+    float label_up = 1.0f;   // the name this much above the line's words
 };
+
+// `text` names a key.
+bool key_text_marked(const char* text);
 
 // The byte at `index` is inside a key's name: no place to cut the line.
 bool key_text_inside(const char* text, size_t index);

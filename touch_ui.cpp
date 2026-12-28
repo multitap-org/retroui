@@ -9,6 +9,7 @@
 #include "imgui_internal.h"   // the focus without starting to type
 
 #include "host_utf8.h"
+#include "key_text.h"
 #include "pixel_font_imgui.h"
 #include "retro_ui.h"
 #include "retro_ui_internal.h"   // the HD font and the sampler text needs
@@ -161,8 +162,21 @@ float touch_ui_height(const TouchUi* ui)
     return std::floor((ImGui::GetIO().DisplaySize.y - retro_ui_bottom_reserved()) / static_cast<float>(ui->scale));
 }
 
+// A key named in a text (key_text_mark) is a chip.
+static constexpr KeyTextChip WORDS_KEY = {};
+
+// Window pixels per pixel of the font.
+static float font_pixel(const TouchUi* ui, TouchText size)
+{
+    return font_size(ui, size) / PIXEL_FONT_IMGUI_UNIT;
+}
+
 float touch_ui_text_width(const TouchUi* ui, const char* text, TouchText size)
 {
+    if (key_text_marked(text))
+    {
+        return key_text_width(text, &WORDS_KEY) * font_pixel(ui, size) / static_cast<float>(ui->scale);
+    }
     ImVec2 measured = retro_ui_internal_font(ui->font)->CalcTextSizeA(font_size(ui, size), FLT_MAX, 0.0f, text);
     return measured.x / static_cast<float>(ui->scale);
 }
@@ -181,6 +195,13 @@ float touch_ui_imgui_font_size(const TouchUi* ui, TouchText size)
 
 float touch_ui_text(const TouchUi* ui, float x, float y, const char* text, uint32_t argb, TouchText size)
 {
+    if (key_text_marked(text))
+    {
+        ImGui::PushFont(retro_ui_internal_font(ui->font), touch_ui_imgui_font_size(ui, size));
+        key_text_draw(text, &WORDS_KEY, px(ui, x), px(ui, y), font_pixel(ui, size), argb, 1.0f);
+        ImGui::PopFont();
+        return touch_ui_text_width(ui, text, size);
+    }
     ImGui::GetWindowDrawList()->AddText(retro_ui_internal_font(ui->font), font_size(ui, size), ImVec2(px(ui, x), px(ui, y)), retro_ui_color_imgui(argb), text);
     return touch_ui_text_width(ui, text, size);
 }
@@ -610,7 +631,7 @@ static const char* card_next_line(TouchCardMeasure measure, const void* user, To
     size_t best = 0;
     for (size_t cut = 1; cut <= length; cut++)
     {
-        if (cut < length && start[cut] != ' ')
+        if (cut < length && (start[cut] != ' ' || key_text_inside(start, cut)))
         {
             continue;
         }
