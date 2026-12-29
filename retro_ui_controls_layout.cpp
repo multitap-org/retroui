@@ -288,6 +288,29 @@ float retro_ui_label_column_width(float widest)
     return widest + retro_ui_item_spacing() * 2.0f;
 }
 
+void retro_ui_begin_dim(bool dim)
+{
+    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(dim ? ImGuiCol_TextDisabled : ImGuiCol_Text));
+}
+
+void retro_ui_end_dim()
+{
+    ImGui::PopStyleColor();
+}
+
+void retro_ui_progress_bar(float progress)
+{
+    float filled = progress < 0.0f ? 0.0f : (progress > 1.0f ? 1.0f : progress);
+    ImVec2 at = ImGui::GetCursorScreenPos();
+    float width = std::floor(ImGui::GetContentRegionAvail().x);
+    float height = std::floor(ImGui::GetFrameHeight() * 0.5f);
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    const RetroUiPalette* palette = retro_ui_palette();
+    draw_list->AddRectFilled(at, ImVec2(at.x + width, at.y + height), retro_ui_color_imgui(palette->panel_dark));
+    draw_list->AddRectFilled(at, ImVec2(at.x + std::floor(width * filled), at.y + height), retro_ui_color_imgui(palette->highlight));
+    ImGui::Dummy(ImVec2(width, height));
+}
+
 void retro_ui_dim_text(const char* text, const char* help)
 {
     ImGui::TextDisabled("%s", text);

@@ -296,6 +296,16 @@ int main()
     hud_view_card_text(&longer, "PICCOLO HAS THE MOUSE. A SECOND MOUSE JOINS WITH A CLICK. PRESS F1 TO LET GO.");
     check(hud_view_card_height(&longer) > hud_view_card_height(&first) && hud_view_card_fits(&longer), "a long message: three lines, whole");
 
+    // A name on a line of its own (NETPLAY's guest with another game).
+    HudCard named = {};
+    std::snprintf(named.title, sizeof(named.title), "%s", "WANTS TO JOIN");
+    std::snprintf(named.key, sizeof(named.key), "%s", "START");
+    float without = hud_view_card_height(&named);
+    std::snprintf(named.line, sizeof(named.line), "%s", "POKEMON SAPPHIRE");
+    check(hud_view_card_height(&named) > without && hud_view_card_fits(&named), "a line of its own: one line taller, whole");
+    std::snprintf(named.line, sizeof(named.line), "%s", "A NAME THAT IS MUCH TOO LONG FOR ONE LINE OF ANY CARD THERE IS");
+    check(!hud_view_card_fits(&named), "a line of its own too wide: doesn't fit");
+
     // A row of steps is the card's second line (VOLUME, ZOOM).
     HudCard level = {};
     std::snprintf(level.title, sizeof(level.title), "%s", "VOLUME");

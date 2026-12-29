@@ -777,6 +777,27 @@ bool retro_ui_section_header_open(const char* id, const char* label, bool open)
     return retro_ui_section_header(id, label, false);
 }
 
+bool retro_ui_section_header_side(const char* id, const char* label, const char* side, bool open_at_first)
+{
+    bool open = retro_ui_section_header(id, label, open_at_first);
+    const ImGuiStyle& style = ImGui::GetStyle();
+    ImVec2 min = ImGui::GetItemRectMin();
+    ImVec2 max = ImGui::GetItemRectMax();
+    // Where the label ends (retro_ui_collapsing_header), and a letter's room after it.
+    float label_end = min.x + ImGui::GetFontSize() * 2.0f + style.FramePadding.x * 3.0f + ImGui::CalcTextSize(label).x;
+    float room = max.x - style.FramePadding.x - label_end;
+    if (side[0] == '\0' || room <= ImGui::GetFontSize())
+    {
+        return open;
+    }
+    char shown[256] = {};
+    retro_ui_internal_fit(side, room, shown, sizeof(shown));
+    ImVec2 at(std::floor(max.x - style.FramePadding.x - ImGui::CalcTextSize(shown).x), std::floor(min.y + style.FramePadding.y));
+    const RetroUiPalette* palette = retro_ui_palette();
+    ImGui::GetWindowDrawList()->AddText(at, retro_ui_color_imgui(ImGui::IsItemHovered() ? palette->text_highlight : palette->text), shown);
+    return open;
+}
+
 // --- Tabs -------------------------------------------------------------------
 
 // Tabs split the bar's full width equally; how the width is known on the first

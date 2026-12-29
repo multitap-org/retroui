@@ -497,6 +497,16 @@ bool retro_ui_countdown_button(const char* format, int seconds, const char* id);
 // so their edges line up with the rows around.
 bool retro_ui_choice_buttons_equal(const char* id, const char* const* labels, uint32_t count, uint32_t* current,
                                    float width);
+// The same, each button with a help of its own (shown while it's greyed out
+// too: it says why); one that isn't `enabled` can't be chosen.
+struct RetroUiChoiceButton
+{
+    const char* label   = nullptr;
+    bool        enabled = true;
+    const char* help    = nullptr;   // nullptr: none
+};
+bool retro_ui_choice_buttons_help(const char* id, const RetroUiChoiceButton* buttons, uint32_t count, uint32_t* current,
+                                  float width);
 
 // ImGui::Checkbox with the pixel font's check mark instead of ImGui's
 // line-drawn one. Same return value. Use inside the theme.

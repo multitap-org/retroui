@@ -94,7 +94,8 @@ struct HudCard
     // chip; in `before` too.
     char     title[96] = {};
     char     corner[16] = {};    // right of the title line ("5", "SILENCIO")
-    char     before[48] = {};    // the second line; all three empty: one line only
+    char     line[80] = {};      // a line of its own under the title, in the accent color (a name that matters); empty: none
+    char     before[48] = {};    // the last line; all three empty: none
     char     key[16] = {};
     char     after[24] = {};
     float    key_fill = 0.0f;    // 0..1 of the key chip lit (a button being held); with `hold`, of its ring

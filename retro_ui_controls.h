@@ -311,7 +311,13 @@ bool retro_ui_begin_table(const char* id, const RetroUiColumn* columns, uint32_t
 bool retro_ui_table_row(uint32_t index, const char* label, bool selected);
 // The row's next cell.
 void retro_ui_table_cell(const char* text);
+// The same for anything else (ping bars and a text beside them): what is drawn next goes in it.
+void retro_ui_table_next_cell();
 void retro_ui_end_table();
+// A table in parts, each under a title of its own: the headers once, then a
+// table without them per part. With the same columns and width they line up.
+void retro_ui_table_headers(const char* id, const RetroUiColumn* columns, uint32_t count, float cell_padding);
+bool retro_ui_begin_table_part(const char* id, const RetroUiColumn* columns, uint32_t count, float cell_padding);
 
 // --- retro_ui_controls_buttons.cpp: buttons outside a row, tiles ------------
 
@@ -514,6 +520,9 @@ bool retro_ui_section_header(const char* id, const char* label, bool open_at_fir
 // one section of several open at a time). True while it's open: false once
 // its header was clicked to close it.
 bool retro_ui_section_header_open(const char* id, const char* label, bool open);
+// retro_ui_section_header with `side` at the bar's right end (what the section
+// is about now), cut short when it doesn't fit beside the label.
+bool retro_ui_section_header_side(const char* id, const char* label, const char* side, bool open_at_first);
 
 // Tabs: a bar of tabs, one shown at a time, its contents below:
 //   if (retro_ui_begin_tabs("id")) {
@@ -709,6 +718,14 @@ void retro_ui_unindent_by(float width);
 // The scroll area (or window) scrolls so the last line is in its middle: a
 // row waiting for a key stays in view while BIND ALL goes down the list.
 void retro_ui_scroll_here();
+
+// Text drawn until the matching end is in the greyed color when `dim`, and
+// still works (a full room's row: it can be read, not joined).
+void retro_ui_begin_dim(bool dim);
+void retro_ui_end_dim();
+// A bar filling from the left (`progress` 0..1), as wide as what is left and
+// half a control tall.
+void retro_ui_progress_bar(float progress);
 
 // Greys out (and disables) what comes until the matching end, when `disabled`.
 void retro_ui_begin_disabled(bool disabled);

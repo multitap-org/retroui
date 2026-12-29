@@ -209,8 +209,8 @@ bool retro_ui_clipped_step(uint32_t* first, uint32_t* end)
 
 // --- Tables -----------------------------------------------------------------
 
-// retro_ui_end_table pops the padding retro_ui_begin_table pushed (only when it's open).
-bool retro_ui_begin_table(const char* id, const RetroUiColumn* columns, uint32_t count, float cell_padding)
+// retro_ui_end_table pops the padding begin_table pushed (only when it's open).
+static bool begin_table(const char* id, const RetroUiColumn* columns, uint32_t count, float cell_padding)
 {
     ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(cell_padding, ImGui::GetStyle().CellPadding.y));
     if (!ImGui::BeginTable(id, static_cast<int>(count), ImGuiTableFlags_SizingFixedFit))
@@ -229,8 +229,30 @@ bool retro_ui_begin_table(const char* id, const RetroUiColumn* columns, uint32_t
             ImGui::TableSetupColumn(columns[i].label, ImGuiTableColumnFlags_WidthStretch);
         }
     }
+    return true;
+}
+
+bool retro_ui_begin_table(const char* id, const RetroUiColumn* columns, uint32_t count, float cell_padding)
+{
+    if (!begin_table(id, columns, count, cell_padding))
+    {
+        return false;
+    }
     ImGui::TableHeadersRow();
     return true;
+}
+
+bool retro_ui_begin_table_part(const char* id, const RetroUiColumn* columns, uint32_t count, float cell_padding)
+{
+    return begin_table(id, columns, count, cell_padding);
+}
+
+void retro_ui_table_headers(const char* id, const RetroUiColumn* columns, uint32_t count, float cell_padding)
+{
+    if (retro_ui_begin_table(id, columns, count, cell_padding))
+    {
+        retro_ui_end_table();
+    }
 }
 
 bool retro_ui_table_row(uint32_t index, const char* label, bool selected)
@@ -243,6 +265,11 @@ bool retro_ui_table_row(uint32_t index, const char* label, bool selected)
     bool clicked = ImGui::Selectable(imgui_label, selected, ImGuiSelectableFlags_SpanAllColumns);
     ImGui::PopID();
     return clicked;
+}
+
+void retro_ui_table_next_cell()
+{
+    ImGui::TableNextColumn();
 }
 
 void retro_ui_table_cell(const char* text)

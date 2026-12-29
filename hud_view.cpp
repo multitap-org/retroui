@@ -293,7 +293,7 @@ float hud_view_card_height(const HudCard* card)
 {
     TitleLines lines = {};
     split_title(card, &lines);
-    uint32_t count = lines.count + (has_second_line(card) ? 1u : 0u);
+    uint32_t count = lines.count + (card->line[0] != '\0' ? 1u : 0u) + (has_second_line(card) ? 1u : 0u);
     return ONE_LINE_HEIGHT + SECOND_LINE * static_cast<float>(count - 1);
 }
 
@@ -345,7 +345,7 @@ bool hud_view_card_fits(const HudCard* card)
     TitleLines lines = {};
     split_title(card, &lines);
     bool title = !lines.cut && text_width(lines.first) <= title_room(card) && text_width(lines.second) <= line_room();
-    return title && (card->steps > 0 || second_line_width(card) <= line_room());
+    return title && text_width(card->line) <= line_room() && (card->steps > 0 || second_line_width(card) <= line_room());
 }
 
 // Newer cards go below older ones: a card's place counts the cards newer
@@ -626,6 +626,14 @@ static void draw_card(const HudCard* card, HudRect rect, float block, uint64_t n
     }
     // The second line (the action) is always the last.
     float action_y = chip_y + SECOND_LINE * static_cast<float>(lines.count) * block;
+    if (card->line[0] != '\0')
+    {
+        float line_left = x + PAD_LEFT * block;
+        retro_ui_layer_clip(line_left, y, width - (PAD_LEFT + PAD_RIGHT) * block, height);
+        retro_ui_layer_text(line_left, action_y + block, card->line, retro_ui_color_with_alpha(palette->check, fade));
+        retro_ui_layer_unclip();
+        action_y += SECOND_LINE * block;
+    }
     if (card->corner[0] != '\0')
     {
         float corner_x = x + width - PAD_RIGHT * block - text_width(card->corner) * block;

@@ -214,14 +214,56 @@ bool retro_ui_countdown_button(const char* format, int seconds, const char* id)
     return retro_ui_button(label);
 }
 
-// Both choice rows: `width` 0 fits each button to its label, one retro pixel
-// apart (one control); otherwise the buttons split `width` equally, as far
-// apart as any two items (they line up with rows of equal buttons).
-static bool choice_buttons(const char* id, const char* const* labels, uint32_t count, uint32_t* current, float width)
+// One button of a choice row, where the cursor is: pressed in while it's the chosen one. True when clicked.
+static bool choice_button(uint32_t index, const char* label, bool chosen, float width)
 {
     float block = retro_ui_internal_block();
+    ImGui::PushID(static_cast<int>(index));
+    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
+    bool clicked = ImGui::Button(label, ImVec2(width, 0.0f));
+    ImGui::PopStyleColor();
+    ImGui::PopID();
+    chosen = chosen || clicked;
+    ImVec2 min = ImGui::GetItemRectMin();
+    ImVec2 max = ImGui::GetItemRectMax();
+    bool held = ImGui::IsItemActive() && ImGui::IsItemHovered();
+    const RetroUiPalette* palette = retro_ui_palette();
+    ImDrawList* draw_list = ImGui::GetWindowDrawList();
+    if (chosen)
+    {
+        // Pressed in: the highlight color, sunken (dark top and left).
+        draw_list->AddRectFilled(min, max, retro_ui_color_imgui(palette->highlight));
+        draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), retro_ui_color_imgui(palette->button_dark));
+        draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), retro_ui_color_imgui(palette->button_dark));
+    }
+    else
+    {
+        draw_button_face(min, max, held);
+        if (!held && !greyed())
+        {
+            draw_raised(min, max, block);
+        }
+    }
+    uint32_t color = chosen ? palette->text_highlight : palette->button_text;
+    if (greyed() && !chosen)
+    {
+        color = palette->text_disabled;
+    }
+    const char* end = ImGui::FindRenderedTextEnd(label);
+    ImVec2 text = ImGui::CalcTextSize(label, end);
+    float x = std::floor(min.x + (max.x - min.x - (text.x - block)) * 0.5f) + (chosen ? block : 0.0f);
+    float y = std::floor(min.y + (max.y - min.y - text.y) * 0.5f) + (chosen || held ? block : 0.0f);
+    draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(color), label, end);
+    return clicked;
+}
+
+bool retro_ui_choice_buttons_help(const char* id, const RetroUiChoiceButton* buttons, uint32_t count, uint32_t* current,
+                                  float width)
+{
+    float row = width > 0.0f ? width : ImGui::GetContentRegionAvail().x;
+    row = row > 1.0f ? row : 1.0f;
+    float gap = ImGui::GetStyle().ItemSpacing.x;
     bool changed = false;
-    float gap = width > 0.0f ? ImGui::GetStyle().ItemSpacing.x : block;
     ImGui::PushID(id);
     for (uint32_t i = 0; i < count; i++)
     {
@@ -229,49 +271,18 @@ static bool choice_buttons(const char* id, const char* const* labels, uint32_t c
         {
             ImGui::SameLine(0.0f, gap);
         }
-        ImVec2 size = ImVec2(0.0f, 0.0f);
-        if (width > 0.0f)
-        {
-            // Whole pixels; the last takes what rounding left, so the row ends at `width`.
-            size.x = retro_ui_internal_equal_column(width, gap, count, i);
-        }
-        ImGui::PushID(static_cast<int>(i));
-        ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(0.0f, 0.0f, 0.0f, 0.0f));
-        bool clicked = ImGui::Button(labels[i], size);
-        ImGui::PopStyleColor();
-        ImGui::PopID();
-        if (clicked && i != *current)
+        retro_ui_begin_disabled(!buttons[i].enabled);
+        // Whole pixels; the last takes what rounding left, so the row ends at its width.
+        if (choice_button(i, buttons[i].label, i == *current, retro_ui_internal_equal_column(row, gap, count, i)) && i != *current)
         {
             *current = i;
             changed = true;
         }
-        ImVec2 min = ImGui::GetItemRectMin();
-        ImVec2 max = ImGui::GetItemRectMax();
-        bool chosen = i == *current;
-        bool held = ImGui::IsItemActive() && ImGui::IsItemHovered();
-        ImDrawList* draw_list = ImGui::GetWindowDrawList();
-        if (chosen)
+        if (buttons[i].help != nullptr)
         {
-            // Pressed in: the highlight color, sunken (dark top and left).
-            draw_list->AddRectFilled(min, max, retro_ui_color_imgui(retro_ui_palette()->highlight));
-            draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), retro_ui_color_imgui(retro_ui_palette()->button_dark));
-            draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), retro_ui_color_imgui(retro_ui_palette()->button_dark));
+            retro_ui_disabled_item_tooltip(buttons[i].help);
         }
-        else
-        {
-            draw_button_face(min, max, held);
-            if (!held)
-            {
-                draw_raised(min, max, block);
-            }
-        }
-        const char* end = ImGui::FindRenderedTextEnd(labels[i]);
-        ImVec2 text = ImGui::CalcTextSize(labels[i], end);
-        bool down = chosen || held;
-        float x = static_cast<float>(static_cast<int32_t>(min.x + (max.x - min.x - (text.x - block)) * 0.5f)) + (chosen ? block : 0.0f);
-        float y = static_cast<float>(static_cast<int32_t>(min.y + (max.y - min.y - text.y) * 0.5f)) + (down ? block : 0.0f);
-        draw_list->AddText(ImVec2(x, y), retro_ui_color_imgui(chosen ? retro_ui_palette()->text_highlight : retro_ui_palette()->button_text), labels[i],
-                           end);
+        retro_ui_end_disabled();
     }
     ImGui::PopID();
     return changed;
@@ -281,7 +292,24 @@ bool retro_ui_choice_buttons_equal(const char* id, const char* const* labels, ui
                                    float width)
 {
     float row = width > 0.0f ? width : ImGui::GetContentRegionAvail().x;
-    return choice_buttons(id, labels, count, current, row > 1.0f ? row : 1.0f);
+    row = row > 1.0f ? row : 1.0f;
+    float gap = ImGui::GetStyle().ItemSpacing.x;
+    bool changed = false;
+    ImGui::PushID(id);
+    for (uint32_t i = 0; i < count; i++)
+    {
+        if (i > 0)
+        {
+            ImGui::SameLine(0.0f, gap);
+        }
+        if (choice_button(i, labels[i], i == *current, retro_ui_internal_equal_column(row, gap, count, i)) && i != *current)
+        {
+            *current = i;
+            changed = true;
+        }
+    }
+    ImGui::PopID();
+    return changed;
 }
 
 // --- Checkbox with the font's check mark ------------------------------------
