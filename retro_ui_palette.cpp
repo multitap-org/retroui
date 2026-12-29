@@ -1048,10 +1048,10 @@ void retro_ui_internal_push_theme_colors()
     ImGui::PushStyleColor(ImGuiCol_SliderGrabActive, retro_ui_color_vec4(palette->highlight));
     ImGui::PushStyleColor(ImGuiCol_Tab, retro_ui_color_vec4(palette->bar_dark));
     ImGui::PushStyleColor(ImGuiCol_TabHovered, retro_ui_color_vec4(palette->highlight));
-    ImGui::PushStyleColor(ImGuiCol_TabSelected, retro_ui_color_vec4(palette->bar_face));
+    ImGui::PushStyleColor(ImGuiCol_TabSelected, retro_ui_color_vec4(retro_ui_chosen_tab_color(palette)));
     ImGui::PushStyleColor(ImGuiCol_TabSelectedOverline, retro_ui_color_vec4(palette->text_highlight));
     ImGui::PushStyleColor(ImGuiCol_TabDimmed, retro_ui_color_vec4(palette->bar_dark));
-    ImGui::PushStyleColor(ImGuiCol_TabDimmedSelected, retro_ui_color_vec4(palette->bar_face));
+    ImGui::PushStyleColor(ImGuiCol_TabDimmedSelected, retro_ui_color_vec4(retro_ui_chosen_tab_color(palette)));
     ImGui::PushStyleColor(ImGuiCol_Separator, retro_ui_color_vec4(palette->panel_dark));
 }
 

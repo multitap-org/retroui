@@ -110,6 +110,16 @@ uint32_t retro_ui_color_on(uint32_t face)
     return contrast(palette->text_highlight, face) >= contrast(palette->panel_dark, face) ? palette->text_highlight : palette->panel_dark;
 }
 
+uint32_t retro_ui_chosen_tab_color(const RetroUiPalette* palette)
+{
+    constexpr float TAB_CONTRAST_LEAST = 1.2f;   // under it two tabs side by side look the same
+    if (contrast(palette->bar_face, palette->bar_dark) >= TAB_CONTRAST_LEAST)
+    {
+        return palette->bar_face;
+    }
+    return retro_ui_color_between(palette->highlight, palette->panel_face);
+}
+
 uint32_t retro_ui_widget_backdrop()
 {
     return (retro_ui_palette()->bar_face & 0x00FFFFFFu) | 0xCC000000u;

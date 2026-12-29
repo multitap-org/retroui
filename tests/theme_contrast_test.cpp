@@ -150,6 +150,10 @@ int main()
         check_reads(name, retro_ui_text_on_palette(p, p->panel_face), p->panel_face, 4.5f, "a name on a card");
         check_reads(name, retro_ui_text_on_palette(p, p->field_face), p->field_face, 4.5f, "a name on a field");
         check_reads(name, retro_ui_text_on_palette(p, p->bar_face), p->bar_face, 4.5f, "a title on a bar");
+        // The chosen tab beside the others (BLACK's were the same color).
+        uint32_t chosen = retro_ui_chosen_tab_color(p);
+        check_reads(name, chosen, p->bar_dark, 1.2f, "the chosen tab and the others");
+        check_reads(name, p->text, chosen, 3.0f, "the chosen tab's name");
         // The rounded HD font: the themes after the 32-bit era (Andrés, 2026-12-06: "post PSX"); the
         // rounded corners stay the two DOLPHIN themes' alone.
         bool dolphin = i == static_cast<int32_t>(RetroUiTheme::dolphin_white) || i == static_cast<int32_t>(RetroUiTheme::dolphin_black);

@@ -250,6 +250,10 @@ uint32_t retro_ui_ring_on_palette(const RetroUiPalette* palette, uint32_t face);
 uint32_t retro_ui_rest_text(const RetroUiPalette* palette, bool pressed);
 // Whether `text` reads on `surface` (WCAG 4.5, as retro_ui_text_on).
 bool retro_ui_color_reads_on(uint32_t text, uint32_t surface);
+// The chosen tab's color: the title bar's, or a chosen list row's in a theme
+// whose title bar looks like the other tabs (`bar_dark`): in BLACK both were
+// the same color (Andrés, 2026-12-29).
+uint32_t retro_ui_chosen_tab_color(const RetroUiPalette* palette);
 // Every widget's own backdrop over the game (Andrés, r2a073): the theme's
 // title-bar color (bar_face) at 80 %.
 uint32_t retro_ui_widget_backdrop();
