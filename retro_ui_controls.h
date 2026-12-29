@@ -698,6 +698,7 @@ void retro_ui_label_colored(uint32_t argb, const char* text);   // the same in a
 // all of it in the tooltip then. _label: lined up with the controls beside it.
 void retro_ui_text_fit(const char* text, float width);
 void retro_ui_label_fit(const char* text, float width);
+void retro_ui_label_fit_colored(uint32_t argb, const char* text, float width);
 
 void retro_ui_same_line();              // the next item goes on this line
 void retro_ui_same_line_at(float x);    // ...starting `x` from the window's left edge (a column)

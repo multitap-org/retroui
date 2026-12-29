@@ -273,6 +273,13 @@ void retro_ui_label_fit(const char* text, float width)
     retro_ui_text_fit(text, width);
 }
 
+void retro_ui_label_fit_colored(uint32_t argb, const char* text, float width)
+{
+    ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(argb));
+    retro_ui_label_fit(text, width);
+    ImGui::PopStyleColor();
+}
+
 float retro_ui_text_width(const char* text)
 {
     return ImGui::CalcTextSize(text).x;
