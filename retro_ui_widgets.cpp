@@ -244,10 +244,10 @@ static bool choice_button(uint32_t index, const char* label, bool chosen, float 
             draw_raised(min, max, block);
         }
     }
-    uint32_t color = chosen ? palette->text_highlight : palette->button_text;
+    uint32_t color = chosen ? palette->text_highlight : retro_ui_rest_text(palette, held);
     if (greyed() && !chosen)
     {
-        color = palette->text_disabled;
+        color = retro_ui_internal_window_text_disabled();
     }
     const char* end = ImGui::FindRenderedTextEnd(label);
     ImVec2 text = ImGui::CalcTextSize(label, end);

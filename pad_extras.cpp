@@ -526,8 +526,9 @@ void pad_extras_play(const PadExtras* extras, PadExtrasPlay* play, TouchFingers*
             fingers->crossings += entry >= 0 && entry != one->entry ? 1 : 0;   // a tick from one to the next
             one->entry = entry;
         }
-        // A tap inside one frame is held for it: `began` and `lifted` together.
-        if (finger->lifted && !(finger->began && !pad_extra_is_menu(extra)))
+        // A button's tap inside one frame (`began` and `lifted` together) is
+        // held for it; a menu or the mouse area ends with the lift.
+        if (finger->lifted && !(finger->began && extra->shape == PadExtraShape::button))
         {
             int32_t picked = one->entry;
             bool tapped = extra->shape == PadExtraShape::mouse_area && one->travel <= TAP_TRAVEL &&

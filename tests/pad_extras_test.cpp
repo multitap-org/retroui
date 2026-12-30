@@ -266,6 +266,12 @@ static void test_play()
     next(&fingers, 377.0f, 97.0f, true);
     frame(&extras, &play, &fingers, 332);
     check(!play.plays[1].tapped && play.mouse_dx == 0.0f, "a slide isn't a tap");
+    fingers.count = 0;
+    frame(&extras, &play, &fingers, 340);
+    down(&fingers, 357.0f, 97.0f);
+    fingers.fingers[0].lifted = true;
+    frame(&extras, &play, &fingers, 350);
+    check(play.plays[1].tapped, "down and up in one frame is a tap too");
 
     down(&fingers, 20.0f, 20.0f);
     frame(&extras, &play, &fingers, 400);

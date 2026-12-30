@@ -881,7 +881,7 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
             group_edit->dx += delta.x / pixels_per_dp;
             group_edit->dy += delta.y / pixels_per_dp;
         }
-        if (released && editor->snap)
+        if (released && editor->dragging && editor->snap && !pinching)   // (a tap only picks it)
         {
             group_edit->dx = snapped(group_edit->dx);
             group_edit->dy = snapped(group_edit->dy);

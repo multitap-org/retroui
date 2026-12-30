@@ -149,7 +149,8 @@ static int32_t menu_item_opens(const BarPass* pass, const RetroUiMenuItem* item)
     ImGui::PopStyleColor();
     if (!item->enabled)
     {
-        draw_list->AddText(ImGui::GetFont(), ImGui::GetFontSize(), position, retro_ui_color_imgui(retro_ui_palette()->text_disabled), item->label);
+        draw_list->AddText(ImGui::GetFont(), ImGui::GetFontSize(), position,
+                           retro_ui_color_imgui(retro_ui_menu_disabled_on_palette(retro_ui_palette())), item->label);
         return RETRO_UI_MENU_NONE;
     }
     bool lit = open || ImGui::IsItemHovered();
@@ -181,9 +182,7 @@ static int32_t dropdown(const BarPass* pass, const RetroUiMenu* menu, bool focus
     int32_t picked = RETRO_UI_MENU_NONE;
     if (menu->item_count == 0 && menu->empty_label != nullptr)
     {
-        ImGui::BeginDisabled();
-        menu_item(menu->empty_label);
-        ImGui::EndDisabled();
+        menu_item_disabled(menu->empty_label);
     }
     for (int32_t i = 0; i < menu->item_count; i++)
     {
