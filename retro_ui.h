@@ -245,6 +245,10 @@ uint32_t retro_ui_check_on_palette(const RetroUiPalette* palette, uint32_t box);
 // what reads there when that is too close to it, as a check mark.
 uint32_t retro_ui_ring_on(uint32_t face);
 uint32_t retro_ui_ring_on_palette(const RetroUiPalette* palette, uint32_t face);
+// A menu item that can't be picked: halfway from the text to the menu's face.
+// text_disabled is also the windows' secondary text, for reading, and in some
+// themes (INDIGO) it's nearly the text's own color (Andrés, 2026-12-30).
+uint32_t retro_ui_menu_disabled_on_palette(const RetroUiPalette* palette);
 // A button's text: at rest the idle face's own (when the theme has an idle
 // face), `pressed` the button's.
 uint32_t retro_ui_rest_text(const RetroUiPalette* palette, bool pressed);

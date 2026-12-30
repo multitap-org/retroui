@@ -106,7 +106,7 @@ static void menu_item_disabled(const char* label)
     ImGui::MenuItem(label, nullptr, false, false);
     ImGui::PopStyleColor();
     ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), ImGui::GetFontSize(), item_position,
-                                        retro_ui_color_imgui(retro_ui_palette()->text_disabled), label);
+                                        retro_ui_color_imgui(retro_ui_menu_disabled_on_palette(retro_ui_palette())), label);
 }
 
 // A line between items: an etched groove (a dark retro pixel over a light

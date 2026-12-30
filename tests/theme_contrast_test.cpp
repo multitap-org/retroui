@@ -118,6 +118,9 @@ int main()
         check_reads(name, p->text, p->bar_face, 4.5f, "text on a widget's backdrop (the title bar's color)");
         check_reads(name, p->text_disabled, p->panel_face, 3.0f, "secondary text on a window");
         check_reads(name, p->text_disabled, p->field_face, 3.0f, "a greyed button's label");
+        // Seen on the menu, and told from an item that can be picked (INDIGO's wasn't).
+        check_reads(name, retro_ui_menu_disabled_on_palette(p), p->menu_face, 1.9f, "a greyed menu item");
+        check_reads(name, p->text, retro_ui_menu_disabled_on_palette(p), 1.9f, "a menu item beside a greyed one");
         check_reads(name, p->section, p->panel_face, 3.0f, "a section title on a window");
         check_reads(name, p->button_text, p->button_face, 3.0f, "a button's label");
         check_reads(name, p->button_idle_text, p->button_idle, 3.0f, "a button's label at rest");

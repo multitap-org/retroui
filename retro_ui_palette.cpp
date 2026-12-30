@@ -1104,6 +1104,11 @@ static uint32_t halfway(uint32_t a, uint32_t b)
     return mixed;
 }
 
+uint32_t retro_ui_menu_disabled_on_palette(const RetroUiPalette* palette)
+{
+    return halfway(palette->text, palette->menu_face);
+}
+
 void retro_ui_internal_card_text_begin()
 {
     RetroUiPaletteState* state = &g_retro_ui.palette;
