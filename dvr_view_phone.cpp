@@ -184,6 +184,30 @@ static float track_offset(const StripSize* size, float away)
     return away * size->step + beside * (size->big_width - size->width) * 0.5f;
 }
 
+// How far picture `index`'s middle is from the strip's.
+static float picture_offset(const DvrView* view, const StripSize* size, uint32_t index)
+{
+    return track_offset(size, static_cast<float>(static_cast<int32_t>(index) - static_cast<int32_t>(view->selected)));
+}
+
+// The picture `at` from the strip's middle is on, or the nearest one.
+static uint32_t picture_at(const DvrView* view, const StripSize* size, float at)
+{
+    uint32_t nearest = view->selected;
+    float least = 0.0f;
+    for (uint32_t i = 0; i < view->count; i++)
+    {
+        float width = i == view->selected ? size->big_width : size->width;
+        float outside = std::fabs(at - picture_offset(view, size, i)) - width * 0.5f;   // 0 or less: on it
+        if (i == 0 || outside < least)
+        {
+            nearest = i;
+            least = outside;
+        }
+    }
+    return nearest;
+}
+
 // The pictures along `width`, the selected one bigger in the middle, the
 // track under them with the cursor; dragging it moves, a tap on a picture
 // goes there.
@@ -199,12 +223,11 @@ static void draw_strip(const TouchUi* ui, const DvrView* view, const DvrViewText
     touch_ui_push_clip(ui, x, y, width, tall);
     for (uint32_t i = 0; i < view->count; i++)
     {
-        float away = static_cast<float>(static_cast<int32_t>(i) - static_cast<int32_t>(view->selected));
         bool selected = i == view->selected;
         float w = selected ? size.big_width : size.width;
         float h = selected ? size.big_height : size.height;
         // Beside the selected one, each a step further (the bigger one pushes them out).
-        float center = middle + track_offset(&size, away);
+        float center = middle + picture_offset(view, &size, i);
         float left = std::floor(center - w * 0.5f);
         if (left + w < x || left > x + width)
         {
@@ -264,11 +287,10 @@ static void draw_strip(const TouchUi* ui, const DvrView* view, const DvrViewText
     }
     if (tapped && std::fabs(from) < TAP_SLOP)
     {
-        float down = (io.MouseClickedPos[0].x / block - middle) / size.step;
-        int32_t index = static_cast<int32_t>(view->selected) + static_cast<int32_t>(std::lround(down));
-        if (index >= 0 && index < static_cast<int32_t>(view->count) && index != static_cast<int32_t>(view->selected))
+        uint32_t index = picture_at(view, &size, io.MouseClickedPos[0].x / block - middle);
+        if (index != view->selected)
         {
-            input->clicked = index;
+            input->clicked = static_cast<int32_t>(index);
         }
     }
 }
