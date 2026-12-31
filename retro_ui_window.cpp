@@ -148,7 +148,7 @@ static void draw_title_bar()
 
 void retro_ui_begin_window(int32_t scale)
 {
-    retro_ui_internal_use_nearest_sampler();
+    retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
     draw_title_bar();
     if (retro_ui_page_mode() || g_retro_ui.window_frame.modal_page)
     {
@@ -249,16 +249,6 @@ void retro_ui_internal_choice_header(bool panel, bool* back, bool* close_all)
 void retro_ui_internal_modal_header_plain()
 {
     draw_modal_header(ImGui::GetCurrentWindow());
-}
-
-bool retro_ui_internal_modal_header()
-{
-    draw_modal_header(ImGui::GetCurrentWindow());
-    bool before = g_retro_ui.window_frame.modal_page;
-    g_retro_ui.window_frame.modal_page = true;
-    bool closed = retro_ui_close_button();
-    g_retro_ui.window_frame.modal_page = before;
-    return closed;
 }
 
 void retro_ui_end_window()

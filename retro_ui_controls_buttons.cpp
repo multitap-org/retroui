@@ -1,5 +1,5 @@
-// Buttons outside a row's control: id and move buttons, rows of equal-width
-// buttons, end buttons and tiles. The other parts of the controls are listed in
+// Buttons outside a row's control: id buttons, rows of equal-width buttons,
+// end buttons and tiles. The other parts of the controls are listed in
 // retro_ui_controls.h.
 
 #include "retro_ui_controls.h"
@@ -13,18 +13,13 @@
 #include "retro_ui.h"
 #include "retro_ui_internal.h"
 
-// --- Id and move buttons ----------------------------------------------------
+// --- Id buttons -------------------------------------------------------------
 
 bool retro_ui_id_button(const char* id, const char* label)
 {
     char imgui_label[300] = {};
     retro_ui_internal_label_with_id(imgui_label, sizeof(imgui_label), label, id);
     return retro_ui_button(imgui_label);
-}
-
-bool retro_ui_move_button(const char* id, bool up)
-{
-    return ImGui::ArrowButton(id, up ? ImGuiDir_Up : ImGuiDir_Down);
 }
 
 // --- Equal-width buttons ----------------------------------------------------
@@ -218,43 +213,9 @@ static void draw_tile_picture(const RetroUiTile* tile, const char* label)
 bool retro_ui_tile(const char* id, const char* label, const RetroUiTile* tile)
 {
     ImGui::PushID(id);
-    if (tile->face != 0)
-    {
-        ImGui::PushStyleColor(ImGuiCol_Button, retro_ui_color_vec4(tile->face));
-    }
-    if (tile->focus)
-    {
-        ImGui::SetKeyboardFocusHere();
-    }
-    bool chosen = false;
-    if (tile->picture_height > 0.0f)
-    {
-        // The button without its label: the picture and the label go over it.
-        chosen = retro_ui_button_sized("##tile", tile->width, tile->height) || (tile->pick_on_focus && ImGui::IsItemFocused());
-        draw_tile_picture(tile, label);
-    }
-    else
-    {
-        chosen = retro_ui_button_sized(label, tile->width, tile->height) || (tile->pick_on_focus && ImGui::IsItemFocused());
-    }
-    if (tile->chosen && tile->edge > 0.0f)
-    {
-        // The edge last, over the face and the picture (a frame border
-        // would be painted over by them), in the theme's light color.
-        ImVec2 min = ImGui::GetItemRectMin();
-        ImVec2 max = ImGui::GetItemRectMax();
-        float edge = std::floor(tile->edge) > 1.0f ? std::floor(tile->edge) : 1.0f;
-        ImU32 color = ImGui::GetColorU32(retro_ui_color_vec4(retro_ui_palette()->button_light));
-        ImDrawList* draw_list = ImGui::GetWindowDrawList();
-        draw_list->AddRectFilled(min, ImVec2(max.x, min.y + edge), color);
-        draw_list->AddRectFilled(ImVec2(min.x, max.y - edge), max, color);
-        draw_list->AddRectFilled(min, ImVec2(min.x + edge, max.y), color);
-        draw_list->AddRectFilled(ImVec2(max.x - edge, min.y), max, color);
-    }
-    if (tile->face != 0)
-    {
-        ImGui::PopStyleColor();
-    }
+    // The button without its label: the picture and the label go over it.
+    bool pressed = retro_ui_button_sized("##tile", tile->width, tile->height);
+    draw_tile_picture(tile, label);
     ImGui::PopID();
-    return chosen;
+    return pressed;
 }

@@ -25,8 +25,10 @@
 //   - RESET, held, asks the frontend to drop the scope's layout; DONE leaves
 //     (the frontend saves).
 //   - Dragged by its title it stays there; until then it goes where it covers
-//     least of what is edited, never on the picked one if it can. It is away
-//     while something is dragged or pinched, and its arrow leaves only the title.
+//     least of what is edited, never on the picked one if it can, and stays
+//     there until something else is picked, the page changes or something was
+//     moved. It is away while something is dragged or pinched, and its arrow
+//     leaves only the title.
 //
 // What a button plays and a menu's entries are the frontend's window's to
 // change (PadEditorRequest).
@@ -125,6 +127,13 @@ struct PadEditor
     float         pinch_distance = 0.0f;  // between the two fingers when the pinch began
     float         pinch_scale    = 1.0f;  // the picked one's size then
     bool          dragging       = false; // something was moving last frame: no menu
+    bool          moved_press    = false; // the fingers down pinched or slid: no tap until all are up
+    // The end of the screen the menu is at until it is dragged, and what it was
+    // chosen for: another one chooses again (never while its controls are used).
+    bool          menu_low       = false;
+    int32_t       menu_side      = -1;    // of moved[]; -1: not chosen yet
+    uint32_t      menu_picked    = 0;     // what is picked, among what is edited
+    PadEditorPage menu_page      = PadEditorPage::main;
     // The frontend's, set every frame: the gamepad's look (never nullptr) with
     // its groups' corners (PadLayouts::rounding), and the look of the added
     // buttons and the block. The menu changes them; the flags say so (the

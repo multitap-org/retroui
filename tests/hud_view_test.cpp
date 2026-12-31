@@ -89,6 +89,34 @@ int main()
     HudRect thin = hud_view_card_rect(stack, &narrow, 0);
     check(thin.shown && thin.x == HUD_VIEW_MARGIN && thin.width < HUD_VIEW_CARD_WIDTH, "narrow screen: the card narrows");
 
+    // Its title wraps and ends in "…" for the width it has, and it grows a line for that.
+    {
+        HudCard name = first;   // [PORT 1] ..., fits one line at the whole width
+        std::snprintf(name.title, sizeof(name.title), "%s", "SN30 PRO GAMEPAD");
+        char first_line[sizeof(HudCard::title)] = {};
+        char second_line[sizeof(HudCard::title) + 4] = {};
+        check(hud_view_card_title_lines(&name, first_line, sizeof(first_line), second_line, sizeof(second_line), thin.width) == 2 &&
+                  std::strcmp(first_line, "SN30 PRO") == 0 && std::strcmp(second_line, "GAMEPAD") == 0,
+              "narrow screen: the title wraps in time");
+        HudCard cut = first;
+        std::snprintf(cut.title, sizeof(cut.title), "%s", "NEW: 8BITDO ULTIMATE 2.4G WIRELESS CONTROLLER");
+        hud_view_card_title_lines(&cut, first_line, sizeof(first_line), second_line, sizeof(second_line), thin.width);
+        size_t length = std::strlen(second_line);
+        check(length >= 3 && std::strcmp(second_line + length - 3, "\xE2\x80\xA6") == 0, "narrow screen: too long, it ends in an ellipsis");
+        HudCard message = {};   // two lines at the whole width, split before the area is known
+        hud_view_card_text(&message, "REWIND IS OFF: TURN IT ON IN SETTINGS > GENERAL");
+        hud_view_card_title_lines(&message, first_line, sizeof(first_line), second_line, sizeof(second_line), thin.width);
+        check(std::strcmp(first_line, "REWIND IS OFF: TURN") == 0 && std::strcmp(second_line, "IT ON IN SETTINGS >") == 0 &&
+                  hud_view_card_height(&message, thin.width) > hud_view_card_height(&message),
+              "narrow screen: a message is split again, on three lines");
+        HudStack* one = new HudStack{};
+        hud_view_add_card(one, &name);
+        check(hud_view_card_rect(one, &narrow, 0).height == hud_view_card_height(&name, thin.width) &&
+                  hud_view_card_rect(one, &narrow, 0).height > hud_view_card_height(&name),
+              "narrow screen: the card is a line taller");
+        delete one;
+    }
+
     // A finger (or the mouse) held on a card with a press_id holds it; lifted
     // or slid off, it doesn't; one that went down elsewhere never does.
     {

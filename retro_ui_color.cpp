@@ -52,6 +52,11 @@ uint32_t retro_ui_color_between(uint32_t a, uint32_t b)
     return mixed;
 }
 
+uint32_t retro_ui_menu_disabled_on_palette(const RetroUiPalette* palette)
+{
+    return retro_ui_color_between(palette->text, palette->menu_face);
+}
+
 float retro_ui_ease_out(uint64_t now_ms, uint64_t started_ms, uint64_t duration_ms)
 {
     if (duration_ms == 0 || now_ms < started_ms || now_ms - started_ms >= duration_ms)

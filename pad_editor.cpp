@@ -101,6 +101,8 @@ void pad_editor_open(PadEditor* editor)
     editor->reset_held = 0.0f;
     editor->pinching = false;
     editor->dragging = false;
+    editor->moved_press = false;
+    editor->menu_side = -1;
 }
 
 static void pick_group(PadEditor* editor, PadGroup group)
@@ -219,6 +221,12 @@ static void edited_things(PadEditor* editor, const TouchUi* ui, const PadFrame* 
     }
 }
 
+// What a finger that holds something moved this frame, window pixels: nothing until it is a drag.
+static ImVec2 drag_delta()
+{
+    return ImGui::IsMouseDragging(ImGuiMouseButton_Left, DRAG_FROM) ? ImGui::GetIO().MouseDelta : ImVec2(0.0f, 0.0f);
+}
+
 // The frontend's block; true while a finger is on it.
 static bool drag_block(PadEditor* editor, const TouchUi* ui, const PadFrame* frame, const PadLayout* layout, bool pinching)
 {
@@ -233,7 +241,7 @@ static bool drag_block(PadEditor* editor, const TouchUi* ui, const PadFrame* fra
     {
         pad_editor_unpick(editor);
         editor->block_picked = true;
-        ImVec2 delta = ImGui::GetIO().MouseDelta;
+        ImVec2 delta = drag_delta();
         editor->block->dx = delta.x;
         editor->block->dy = delta.y;
     }
@@ -296,7 +304,7 @@ static bool drag_extras(PadEditor* editor, const TouchUi* ui, const PadFrame* fr
         {
             pad_editor_unpick(editor);
             editor->picked = static_cast<int32_t>(i - 1);
-            ImVec2 delta = ImGui::GetIO().MouseDelta;
+            ImVec2 delta = drag_delta();
             float scale = static_cast<float>(ui->scale);
             extra->x[side] = clampf(extra->x[side] + delta.x / (width * scale), 0.0f, 1.0f);
             extra->y[side] = clampf(extra->y[side] + delta.y / (height * scale), 0.0f, 1.0f);
@@ -307,6 +315,17 @@ static bool drag_extras(PadEditor* editor, const TouchUi* ui, const PadFrame* fr
         }
     }
     return any;
+}
+
+// Any finger down (or the mouse, whose release can come a frame after its finger's).
+static bool any_finger_down(const TouchFingers* fingers)
+{
+    bool down = ImGui::IsMouseDown(ImGuiMouseButton_Left);
+    for (int32_t i = 0; fingers != nullptr && i < fingers->count; i++)
+    {
+        down = down || !fingers->fingers[i].lifted;
+    }
+    return down;
 }
 
 // Two fingers down: the picked one's size follows the distance between
@@ -683,7 +702,9 @@ static uint32_t covered(const EditedThings* things, const PadExtraRect* menu)
 }
 
 // Where the menu goes, `menu`'s size known: where it was dragged, or at the top,
-// or at the bottom when that covers less. The whole of it on the screen.
+// or at the bottom when that covers less. The whole of it on the screen. The end
+// is kept: what is picked grows under a finger on SIZE, and the menu can't jump
+// away from that finger.
 static void place_menu(PadEditor* editor, const TouchUi* ui, const PadFrame* frame, const PadLayout* layout, PadExtraRect* menu)
 {
     float width = touch_ui_width(ui);
@@ -703,10 +724,14 @@ static void place_menu(PadEditor* editor, const TouchUi* ui, const PadFrame* fra
     low.y = std::fmax(0.0f, room_y - MENU_MARGIN);
     EditedThings things;
     edited_things(editor, ui, frame, layout, true, &things);
-    if (covered(&things, &low) < covered(&things, menu))
+    if (editor->menu_side != side || editor->menu_picked != things.picked || editor->menu_page != editor->page)
     {
-        *menu = low;
+        editor->menu_side = side;
+        editor->menu_picked = things.picked;
+        editor->menu_page = editor->page;
+        editor->menu_low = covered(&things, &low) < covered(&things, menu);
     }
+    *menu = editor->menu_low ? low : *menu;
 }
 
 static const char* title_text(PadEditor* editor, Picked kind)
@@ -808,6 +833,7 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
     editor->request = PadEditorRequest::none;
     editor->scope_picked = -1;
     bool pinching = pinch(editor, ui, layout);
+    editor->moved_press = editor->moved_press || pinching || ImGui::IsMouseDragging(ImGuiMouseButton_Left, DRAG_FROM);
     Picked kind = picked_kind(editor, layout);
 
     // The parts (not playable while editing), each group outlined.
@@ -877,7 +903,7 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
         {
             // Dragging: the finger's movement this frame, in dp.
             pick_group(editor, group);
-            ImVec2 delta = ImGui::GetIO().MouseDelta;
+            ImVec2 delta = drag_delta();
             group_edit->dx += delta.x / pixels_per_dp;
             group_edit->dy += delta.y / pixels_per_dp;
         }
@@ -887,11 +913,18 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
             group_edit->dy = snapped(group_edit->dy);
         }
     }
-    // A tap where there is nothing: nothing is picked.
-    if (touch_ui_area(ui, "##edit_empty", 0.0f, 0.0f, touch_ui_width(ui), touch_ui_height(ui), &held, TouchNav::taps_only))
+    // A tap where there is nothing: nothing is picked. (The finger that began a
+    // pinch or a swipe there is no tap when it lifts.)
+    if (touch_ui_area(ui, "##edit_empty", 0.0f, 0.0f, touch_ui_width(ui), touch_ui_height(ui), &held, TouchNav::taps_only) &&
+        !editor->moved_press)
     {
         pad_editor_unpick(editor);
     }
+    editor->moved_press = editor->moved_press && any_finger_down(ui->fingers);
     editor->dragging = pinching || (any && (editor->dragging || ImGui::IsMouseDragging(ImGuiMouseButton_Left, DRAG_FROM)));
+    if (editor->dragging)
+    {
+        editor->menu_side = -1;   // the menu is away: it comes back where it covers least now
+    }
     return done;
 }

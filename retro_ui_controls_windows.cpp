@@ -256,8 +256,7 @@ struct ThinBar
 {
     ImRect column;
     ImRect track;
-    float  thumb_top = 0.0f;
-    float  thumb_height = 0.0f;
+    RetroUiInternalThumb thumb;
 };
 
 static bool thin_bar(ImGuiWindow* window, ThinBar* bar)
@@ -274,13 +273,9 @@ static bool thin_bar(ImGuiWindow* window, ThinBar* bar)
     bar->column = ImRect(left, inner.Min.y, left + column, inner.Max.y);
     float x = left + RETRO_UI_THIN_SCROLL_GAP * block;
     bar->track = ImRect(x, inner.Min.y + block, x + RETRO_UI_THIN_SCROLL * block, inner.Max.y - block);
-    float height = bar->track.GetHeight();
     float visible = inner.GetHeight();
-    float least = RETRO_UI_THIN_SCROLL_THUMB_LEAST * block;
-    float thumb = height * visible / (visible + most);
-    bar->thumb_height = std::floor(thumb > least ? (thumb < height ? thumb : height) : least);
-    float ratio = ImSaturate(window->Scroll.y / most);
-    bar->thumb_top = std::floor(bar->track.Min.y + ratio * (height - bar->thumb_height));
+    bar->thumb = retro_ui_internal_thumb(bar->track.Min.y, bar->track.GetHeight(), visible, visible + most, window->Scroll.y,
+                                         RETRO_UI_THIN_SCROLL_THUMB_LEAST * block);
     return true;
 }
 
@@ -314,9 +309,8 @@ static void thin_bar_input()
         finger->thin_bar_held = 0;
         return;
     }
-    float room = bar.track.GetHeight() - bar.thumb_height;
-    float ratio = room > 0.0f ? ImSaturate((io.MousePos.y - bar.track.Min.y - bar.thumb_height * 0.5f) / room) : 0.0f;
-    ImGui::SetScrollY(window, std::floor(ratio * window->ScrollMax.y));
+    ImGui::SetScrollY(window, retro_ui_internal_thumb_scroll(io.MousePos.y, bar.track.Min.y, bar.track.GetHeight(),
+                                                             bar.thumb.height, window->ScrollMax.y));
     finger->drag_taken_frame = ImGui::GetFrameCount();   // the rows don't drag too
 }
 
@@ -333,7 +327,7 @@ static void draw_more_arrows()
     ImDrawList* draw = window->DrawList;
     draw->PushClipRect(window->Pos, ImVec2(window->Pos.x + window->Size.x, window->Pos.y + window->Size.y), false);
     draw->AddRectFilled(bar.track.Min, bar.track.Max, retro_ui_color_imgui(palette->panel_dark));
-    draw->AddRectFilled(ImVec2(bar.track.Min.x, bar.thumb_top), ImVec2(bar.track.Max.x, bar.thumb_top + bar.thumb_height),
+    draw->AddRectFilled(ImVec2(bar.track.Min.x, bar.thumb.top), ImVec2(bar.track.Max.x, bar.thumb.top + bar.thumb.height),
                         retro_ui_color_imgui(palette->highlight));
     draw->PopClipRect();
 }
@@ -1024,34 +1018,10 @@ void retro_ui_focus_past_here()
 
 // --- Modals and questions ---------------------------------------------------
 
-bool retro_ui_begin_modal(const RetroUiModal* modal, bool open)
-{
-    char title[300] = {};
-    retro_ui_internal_label_with_id(title, sizeof(title), modal->title != nullptr ? modal->title : "", modal->id);
-    if (open && !ImGui::IsPopupOpen(title))
-    {
-        ImGui::OpenPopup(title);
-    }
-    const ImGuiIO& io = ImGui::GetIO();
-    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Appearing,
-                            ImVec2(0.5f, 0.5f));
-    if (retro_ui_page_mode())
-    {
-        bool closed = false;
-        bool shown = retro_ui_internal_begin_page_popup(title, false, &closed);
-        return shown;   // (no X: every one of them has an answer that leaves it)
-    }
-    float width = modal->width > 0.0f ? modal->width
-                                      : static_cast<float>(static_cast<int>(ImGui::GetIO().DisplaySize.x * modal->width_share));
-    ImGui::SetNextWindowSize(ImVec2(width, modal->height), ImGuiCond_Appearing);
-    return ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove);
-}
-
-// --- A page's modals --------------------------------------------------------
-
-// A popup over the whole screen, dark, with the page's header: BeginPopupModal's
-// rules (EndPopup when true). *closed: its X was pressed (only with `closable`).
-bool retro_ui_internal_begin_page_popup(const char* title, bool closable, bool* closed)
+// A page's modal: a popup over the whole screen, dark, with the page's header
+// and no X (every one of them has an answer that leaves it). BeginPopupModal's
+// rules (EndPopup when true).
+static bool begin_page_popup(const char* title)
 {
     const ImGuiIO& io = ImGui::GetIO();
     float block = retro_ui_internal_block();
@@ -1072,15 +1042,29 @@ bool retro_ui_internal_begin_page_popup(const char* title, bool closable, bool* 
         return false;
     }
     retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
-    if (closable)
-    {
-        *closed = retro_ui_internal_modal_header();
-    }
-    else
-    {
-        retro_ui_internal_modal_header_plain();
-    }
+    retro_ui_internal_modal_header_plain();
     return true;
+}
+
+bool retro_ui_begin_modal(const RetroUiModal* modal, bool open)
+{
+    char title[300] = {};
+    retro_ui_internal_label_with_id(title, sizeof(title), modal->title != nullptr ? modal->title : "", modal->id);
+    if (open && !ImGui::IsPopupOpen(title))
+    {
+        ImGui::OpenPopup(title);
+    }
+    const ImGuiIO& io = ImGui::GetIO();
+    ImGui::SetNextWindowPos(ImVec2(io.DisplaySize.x * 0.5f, io.DisplaySize.y * 0.5f), ImGuiCond_Appearing,
+                            ImVec2(0.5f, 0.5f));
+    if (retro_ui_page_mode())
+    {
+        return begin_page_popup(title);
+    }
+    float width = modal->width > 0.0f ? modal->width
+                                      : static_cast<float>(static_cast<int>(ImGui::GetIO().DisplaySize.x * modal->width_share));
+    ImGui::SetNextWindowSize(ImVec2(width, modal->height), ImGuiCond_Appearing);
+    return ImGui::BeginPopupModal(title, nullptr, ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoMove);
 }
 
 // --- A choice's page ----------------------------------------------------------

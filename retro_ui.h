@@ -478,7 +478,6 @@ void  retro_ui_end_items();
 bool  retro_ui_item_button(const char* label, float width, bool primary);
 void  retro_ui_item_separator();
 float retro_ui_item_height();   // an item's height
-float retro_ui_item_step();     // ...and the gap under it (between begin and end): rows of items are this far apart
 
 // A countdown (e.g. "REVERT (12)" until it acts by itself): the seconds left
 // of `total_ms` started at `started_ms`, rounded up; all of them while
@@ -499,18 +498,13 @@ bool retro_ui_countdown_button(const char* format, int seconds, const char* id);
 // The buttons share `width` equally whatever their labels (0: the width left
 // on the line), as far apart as a row of equal buttons (retro_ui_equal_buttons),
 // so their edges line up with the rows around.
-bool retro_ui_choice_buttons_equal(const char* id, const char* const* labels, uint32_t count, uint32_t* current,
-                                   float width);
-// The same, each button with a help of its own (shown while it's greyed out
-// too: it says why); one that isn't `enabled` can't be chosen.
 struct RetroUiChoiceButton
 {
     const char* label   = nullptr;
-    bool        enabled = true;
-    const char* help    = nullptr;   // nullptr: none
+    bool        enabled = true;      // false: it can't be chosen
+    const char* help    = nullptr;   // its own, shown while it's greyed out too (it says why); nullptr: none
 };
-bool retro_ui_choice_buttons_help(const char* id, const RetroUiChoiceButton* buttons, uint32_t count, uint32_t* current,
-                                  float width);
+bool retro_ui_choice_buttons(const char* id, const RetroUiChoiceButton* buttons, uint32_t count, uint32_t* current, float width);
 
 // ImGui::Checkbox with the pixel font's check mark instead of ImGui's
 // line-drawn one. Same return value. Use inside the theme.
@@ -555,8 +549,7 @@ bool retro_ui_help_bar_on();   // keys or a gamepad drive the UI now
 void retro_ui_set_help_size_offset(int32_t offset);
 int32_t retro_ui_help_scale(int32_t scale);   // the help's scale for a UI scale (the button guide's too)
 constexpr float RETRO_UI_TOOLTIP_CHARACTERS = 40.0f;
-void retro_ui_item_tooltip(const char* text);
-void retro_ui_named_item_tooltip(const char* name, const char* text);   // the help bar shows "NAME: text"
+void retro_ui_item_tooltip(const char* text);   // (with its name for the help bar: retro_ui_item_help)
 void retro_ui_tooltip(const char* text);
 
 // Text inside a field (InputText, InputInt...) in the palette's field color.

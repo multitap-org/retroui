@@ -104,12 +104,7 @@ static void draw_scrollbar(ImGuiWindow* window, float block)
     draw_list->AddRectFilled(frame.Min, frame.Max, retro_ui_color_imgui(retro_ui_palette()->field_face), corner, corners);
     if (corner <= 0.0f && retro_ui_palette()->button_light != retro_ui_palette()->button_dark)
     {
-        ImU32 dark = retro_ui_color_imgui(retro_ui_palette()->panel_dark);
-        ImU32 light = retro_ui_color_imgui(retro_ui_palette()->panel_light);
-        draw_list->AddRectFilled(frame.Min, ImVec2(frame.Max.x, frame.Min.y + block), dark);
-        draw_list->AddRectFilled(frame.Min, ImVec2(frame.Min.x + block, frame.Max.y), dark);
-        draw_list->AddRectFilled(ImVec2(frame.Min.x, frame.Max.y - block), frame.Max, light);
-        draw_list->AddRectFilled(ImVec2(frame.Max.x - block, frame.Min.y), frame.Max, light);
+        retro_ui_internal_bevel_strips(draw_list, frame.Min, frame.Max, block, retro_ui_palette()->panel_dark, retro_ui_palette()->panel_light);
     }
     // The grip.
     ImVec2 min(track.Min.x, grip_y);

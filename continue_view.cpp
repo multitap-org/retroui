@@ -547,7 +547,6 @@ ContinueViewAction continue_view_draw_panel(ImFont* pixel_font, int32_t scale, c
     float pad = PANEL_PADDING * block;
     float line_gap = LINE_GAP * block;
     float font = ImGui::GetFontSize();
-    float name_font = font;
     float text_height = std::ceil(font);
 
     ImGui::SetNextWindowPos(ImVec2(g.x, g.y), ImGuiCond_Always);
@@ -590,7 +589,7 @@ ContinueViewAction continue_view_draw_panel(ImFont* pixel_font, int32_t scale, c
     float buttons_y = card_y + g.card_height - BUTTONS_AND_HINT * block;
     if (beside)
     {
-        words_y += draw_wrapped_lines(draw_list, name_font, words_x, words_y, column, NAME_LINE * block,
+        words_y += draw_wrapped_lines(draw_list, font, words_x, words_y, column, NAME_LINE * block,
                                       NAME_LINES_SIDE, card->game, retro_ui_text_on(palette->field_face)) + line_gap;
         words_y += draw_clipped(draw_list, font, words_x, words_y, column, card->core, palette->text_disabled) +
                    line_gap;
@@ -610,7 +609,7 @@ ContinueViewAction continue_view_draw_panel(ImFont* pixel_font, int32_t scale, c
     }
     else
     {
-        words_y += draw_clipped(draw_list, name_font, words_x, words_y, column, card->game,
+        words_y += draw_clipped(draw_list, font, words_x, words_y, column, card->game,
                                 retro_ui_text_on(palette->field_face)) +
                    line_gap;
         char line[CLIP_TEXT_MAX] = {};

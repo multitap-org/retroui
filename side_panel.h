@@ -17,14 +17,12 @@
 //             focused item (a greyed one says why, in amber);
 //   touch     a first tap picks an item and the help bar explains it; a second
 //             tap on it uses it (items marked `first_tap_acts` act at once).
-// The help bar's space is always kept, empty when there's nothing to explain
-// (the mouse too), so the list never moves; its text is one step smaller than
-// the panel's, never below 2x (TouchText::smaller; Andrés, 2026-12-01). It is
-// in the list's column, right of the strip, which goes down to the row kept
-// under both for the button guide (B6).
-// Except a finger on a screen wider than tall, which has no room to spare: the
-// bar takes no space there. It comes over the list while an item is picked, at
-// the end the item isn't in, so the list never moves either (2026-12-03).
+// The help bar always has its own room at the bottom, empty when there's
+// nothing to explain (the mouse too), so the list never moves and the bar
+// never covers it, a finger's either (Andrés, 2026-12-21: a tap on the last row
+// sent it to the top). Its text is at UI HELP SIZE (TouchText::help). It is in
+// the list's column, right of the strip, which goes down to the row kept under
+// both for the button guide (B6).
 //
 // Two columns at most: a strip of tabs at the left and the list. The arrows
 // and the d-pad move by side_panel_move, not by ImGui's nearest item: UP /
@@ -67,10 +65,6 @@ constexpr uint32_t SIDE_PANEL_WHY = 0xFFE8B840u;   // a greyed item's help: why 
 
 // Its width in retro pixels on a screen that size (whole pixels); `phone`: the phone UI.
 float side_panel_width(float screen_width, float screen_height, bool phone);
-
-// The help bar's text lines for that width (retro pixels) and letter width
-// (with its gap): room for the longest help, the same whatever is explained.
-int32_t side_panel_help_lines(float text_width, float letter_width);
 
 // One item as drawn last frame, for the arrows.
 struct SidePanelSpot
@@ -126,10 +120,6 @@ struct SidePanel
     uint32_t  focused = 0;           // the item with the focus last frame (0: none)
     uint32_t  list_focused = 0;      // the list's item that had it last (RIGHT from the tabs goes back to it)
     uint32_t  move_to = 0;           // an arrow's target: takes the focus when drawn
-    bool      bar_up = false;        // touch, sideways: where the bar was drawn over the list last frame
-    float     bar_y = 0.0f;
-    float     bar_height = 0.0f;
-    float     picked_y = 0.0f;       // the picked item, as drawn
     bool      focused_slider = false;   // `focused` is a slider: LEFT / RIGHT change it
     int32_t   slide = 0;             // ... this frame: -1 / +1
     uint32_t  hold_id = 0;           // the item held down with A / Enter (SidePanelItem::hold_ms), 0: none
@@ -154,10 +144,7 @@ struct SidePanelFrame
     float help_height = 0.0f;    // the help bar's space, kept always
     float guide_height = 0.0f;   // the button guide's row under it (0 on touch)
     uint64_t now_ms = 0;
-    bool  help_over = false;     // the bar takes no space: over the list
     bool  whole_rows = false;    // set by the caller: a key's list never shows half a row
-    bool  more_above = false;    // ... and has rows it doesn't show
-    bool  more_below = false;
     float clip_top = 0.0f;       // the column being drawn
     float clip_bottom = 0.0f;
     bool  in_strip = false;      // between strip_begin and strip_end (and the foot's begin and end)

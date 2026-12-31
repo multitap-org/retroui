@@ -6,20 +6,21 @@
 #include <SDL3/SDL.h>
 
 #include "imgui.h"
-#include "imgui_internal.h"   // ImFontLoader and the atlas packing functions a loader needs
+#include "imgui_internal.h"   // the atlas packing functions a loader needs
 
+#include "font_imgui_internal.h"
 #include "pixel_font.h"
 #include "ui_icons_imgui.h"
 
-// Whole-number pixel size of one font pixel for a requested font size.
-static int32_t block_size(float font_size)
+// --- What the HD font shares (font_imgui_internal.h) ------------------------
+
+int32_t font_imgui_block(float font_size)
 {
     int32_t size = static_cast<int32_t>(font_size / PIXEL_FONT_IMGUI_UNIT);
     return size < 1 ? 1 : size;
 }
 
-// ImGui reserves glyph index 0 for "not found", so index = code point + 1.
-static int loader_glyph_index(ImFontAtlas* atlas, ImFontConfig* src, ImWchar codepoint)
+int font_imgui_glyph_index(ImFontAtlas* atlas, ImFontConfig* src, ImWchar codepoint)
 {
     (void)atlas;
     (void)src;
@@ -29,6 +30,42 @@ static int loader_glyph_index(ImFontAtlas* atlas, ImFontConfig* src, ImWchar cod
     return found ? static_cast<int>(codepoint) + 1 : 0;
 }
 
+bool font_imgui_baked_init(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked* baked, void* loader_data)
+{
+    (void)atlas;
+    (void)src;
+    (void)loader_data;
+    float block = static_cast<float>(font_imgui_block(baked->Size));
+    baked->Ascent = block * static_cast<float>(PIXEL_FONT_CELL_HEIGHT - 1);
+    baked->Descent = -block;
+    return true;
+}
+
+bool font_imgui_glyph_blank(uint32_t codepoint, uint8_t rows[PIXEL_FONT_CELL_HEIGHT])
+{
+    pixel_font_glyph_rows(codepoint, rows);
+    bool any_pixel = false;
+    for (int32_t y = 0; y < PIXEL_FONT_CELL_HEIGHT; y++)
+    {
+        any_pixel = any_pixel || rows[y] != 0;
+    }
+    return !any_pixel;
+}
+
+void font_imgui_config(ImFontConfig* config, ImFontLoader* loader, const char* name)
+{
+    loader->Name = name;
+    loader->FontSrcGetGlyphIndexFromCodepoint = font_imgui_glyph_index;
+    loader->FontBakedInit = font_imgui_baked_init;
+
+    config->FontLoader = loader;
+    config->SizePixels = PIXEL_FONT_IMGUI_UNIT;
+    config->PixelSnapH = true;
+    std::snprintf(config->Name, sizeof(config->Name), "%s", name);
+}
+
+// --- The pixel font ---------------------------------------------------------
+
 static bool loader_src_init(ImFontAtlas* atlas, ImFontConfig* src)
 {
     (void)atlas;
@@ -36,26 +73,11 @@ static bool loader_src_init(ImFontAtlas* atlas, ImFontConfig* src)
     return true;   // nothing to load: the glyphs are compiled in
 }
 
-// Line metrics: the 8-pixel cell is the line (2 rows for accents above the
-// letter, 1 below it).
-static bool loader_baked_init(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked* baked, void* loader_data)
-{
-    (void)atlas;
-    (void)loader_data;
-    if (!src->MergeMode)
-    {
-        float block = static_cast<float>(block_size(baked->Size));
-        baked->Ascent = block * static_cast<float>(PIXEL_FONT_CELL_HEIGHT - 1);
-        baked->Descent = -block;
-    }
-    return true;
-}
-
 static bool loader_load_glyph(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked* baked, void* loader_data,
                               int glyph_index, ImFontGlyph* out_glyph, float* out_advance_x)
 {
     (void)loader_data;
-    int32_t block = block_size(baked->Size);
+    int32_t block = font_imgui_block(baked->Size);
     uint32_t codepoint = static_cast<uint32_t>(glyph_index - 1);
     float advance = static_cast<float>(pixel_font_advance(codepoint) * block);
 
@@ -68,13 +90,7 @@ static bool loader_load_glyph(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked
     out_glyph->AdvanceX = advance;
 
     uint8_t rows[PIXEL_FONT_CELL_HEIGHT] = {};
-    pixel_font_glyph_rows(codepoint, rows);
-    bool any_pixel = false;
-    for (int32_t y = 0; y < PIXEL_FONT_CELL_HEIGHT; y++)
-    {
-        any_pixel = any_pixel || rows[y] != 0;
-    }
-    if (!any_pixel)
+    if (font_imgui_glyph_blank(codepoint, rows))
     {
         return true;   // space: advance only, nothing to draw
     }
@@ -122,27 +138,13 @@ static bool loader_load_glyph(ImFontAtlas* atlas, ImFontConfig* src, ImFontBaked
     return true;
 }
 
-// The loader and the config both ways of adding the font share.
-static void pixel_font_config(ImFontConfig* config, bool merge)
-{
-    static ImFontLoader loader;   // always filled the same: ImGui keeps its address while the font lives
-    loader.Name = "piccolo pixel font";
-    loader.FontSrcInit = loader_src_init;
-    loader.FontSrcGetGlyphIndexFromCodepoint = loader_glyph_index;
-    loader.FontBakedInit = loader_baked_init;
-    loader.FontBakedLoadGlyph = loader_load_glyph;
-
-    config->FontLoader = &loader;
-    config->SizePixels = PIXEL_FONT_IMGUI_UNIT;
-    config->PixelSnapH = true;
-    config->MergeMode = merge;
-    std::snprintf(config->Name, sizeof(config->Name), "%s", "piccolo pixel font");
-}
-
 ImFont* pixel_font_imgui_add()
 {
+    static ImFontLoader loader;   // always filled the same
+    loader.FontSrcInit = loader_src_init;
+    loader.FontBakedLoadGlyph = loader_load_glyph;
     ImFontConfig config;
-    pixel_font_config(&config, false);
+    font_imgui_config(&config, &loader, "piccolo pixel font");
 
     ImFont* font = ImGui::GetIO().Fonts->AddFont(&config);
     if (font == nullptr)

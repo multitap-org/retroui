@@ -13,7 +13,6 @@
 #include "imgui_internal.h"   // FindRenderedTextEnd
 
 #include "pixel_font_imgui.h"
-#include "port_indicators.h"
 #include "retro_ui.h"
 #include "retro_ui_context.h"
 #include "retro_ui_internal.h"
@@ -23,12 +22,11 @@
 float retro_ui_internal_take_control_width()
 {
     RetroUiRowState* state = &g_retro_ui.row;
-    float width = ImGui::GetContentRegionAvail().x - state->reserved - state->next_reserved;
+    float width = ImGui::GetContentRegionAvail().x - state->reserved;
     if (state->next_width > 0.0f)
     {
         width = state->next_width;
     }
-    state->next_reserved = 0.0f;
     state->next_width = 0.0f;
     return width;
 }
@@ -129,16 +127,12 @@ int retro_ui_row_box_clicked()
 // One box's width and the three boxes' with their gaps.
 static float marker_box_width()
 {
-    float text = ImGui::GetTextLineHeight();
-    float pixel = std::floor(text / 8.0f) > 1.0f ? std::floor(text / 8.0f) : 1.0f;   // a retro pixel
-    return ImGui::CalcTextSize("W").x + 2.0f * pixel;
+    return ImGui::CalcTextSize("W").x + 2.0f * retro_ui_internal_block();
 }
 
 static float marker_boxes_width()
 {
-    float text = ImGui::GetTextLineHeight();
-    float pixel = std::floor(text / 8.0f) > 1.0f ? std::floor(text / 8.0f) : 1.0f;
-    return 3.0f * marker_box_width() + 2.0f * pixel;
+    return 3.0f * marker_box_width() + 2.0f * retro_ui_internal_block();
 }
 
 float retro_ui_marker_column_width()
@@ -166,31 +160,19 @@ static void draw_layer_square(ImDrawList* draw, ImVec2 at, float side, float blo
 }
 
 // The marker column: three boxes (core, folder, game), a square in each filled
-// whose layer holds a value; rows without boxes keep their room (and a single
-// `marker` goes in the first). Each box's tooltip says what its layer is.
+// whose layer holds a value; rows without boxes keep their room. Each box's
+// tooltip says what its layer is.
 static void draw_marker_boxes(const RetroUiRow* row)
 {
     g_retro_ui.row.box_clicked = -1;
-    float text = ImGui::GetTextLineHeight();
-    float pixel = std::floor(text / 8.0f) > 1.0f ? std::floor(text / 8.0f) : 1.0f;   // a retro pixel
+    float pixel = retro_ui_internal_block();
     float box_width = marker_box_width();
-    float box_height = text + 2.0f * pixel;
+    float box_height = ImGui::GetTextLineHeight() + 2.0f * pixel;
     float gap = pixel;
     float total = marker_boxes_width();
     ImVec2 corner = ImGui::GetCursorScreenPos();
     float top = corner.y + std::floor((ImGui::GetFrameHeight() - box_height) * 0.5f);
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    if (!row->marker_boxes && row->marker != nullptr)
-    {
-        ImVec2 size = ImGui::CalcTextSize(row->marker);
-        ImVec2 at(corner.x + std::floor((box_width - size.x) * 0.5f), top + std::floor((box_height - size.y) * 0.5f));
-        draw->AddText(at, retro_ui_color_imgui(row->marker_color), row->marker);
-        if (row->marker_help != nullptr && ImGui::IsMouseHoveringRect(at, ImVec2(at.x + size.x, at.y + size.y)) &&
-            ImGui::IsWindowHovered(ImGuiHoveredFlags_AllowWhenBlockedByActiveItem))
-        {
-            retro_ui_tooltip(row->marker_help);
-        }
-    }
     float square = CARD_SQUARE * pixel;   // the cards' squares, each in its box's place
     for (int i = 0; i < 3 && row->marker_boxes; i++)
     {
@@ -367,7 +349,7 @@ static bool card_bottom_row(const RetroUiRow* row)
             // The row's caller asks for it after its begin, before this is drawn: the next frame's begin hands it out.
             ImGui::GetCurrentWindow()->StateStorage.SetInt(g_retro_ui.card.id + 1u, i + 1);
         }
-        if (lit && row->box_help[i] != nullptr && !retro_ui_internal_help_item(nullptr, row->box_help[i]))
+        if (lit && row->box_help[i] != nullptr)
         {
             retro_ui_item_tooltip(row->box_help[i]);
         }
@@ -393,9 +375,9 @@ static bool card_bottom_row(const RetroUiRow* row)
         draw->AddText(ImGui::GetItemRectMin(),
                       retro_ui_color_imgui(!reset_usable ? palette->text_disabled : hovered ? palette->highlight : palette->text),
                       label);
-        if (reset_usable && row->end_button_help != nullptr && !retro_ui_internal_help_item(row->end_button, row->end_button_help))
+        if (reset_usable && row->end_button_help != nullptr)
         {
-            retro_ui_item_tooltip(row->end_button_help);
+            retro_ui_item_help(row->end_button, row->end_button_help);
         }
     }
     else
@@ -486,7 +468,6 @@ void retro_ui_row_begin(const RetroUiRow* row)
     // has the line's whole width.
     bool end_on_line = row->end_button != nullptr && !(card && row->marker_boxes);
     g_retro_ui.row.reserved = end_on_line ? end_button_width(row) + retro_ui_item_spacing() : 0.0f;
-    g_retro_ui.row.next_reserved = 0.0f;
     if (card)
     {
         // The boxes are its bottom row's squares: one tapped last frame.
@@ -494,7 +475,7 @@ void retro_ui_row_begin(const RetroUiRow* row)
         g_retro_ui.row.box_clicked = storage->GetInt(g_retro_ui.card.id + 1u, 0) - 1;
         storage->SetInt(g_retro_ui.card.id + 1u, 0);
     }
-    else if (row->marker_column || row->marker_boxes || row->marker != nullptr)
+    else if (row->marker_column || row->marker_boxes)
     {
         draw_marker_boxes(row);
         ImGui::SameLine();
@@ -616,10 +597,7 @@ bool retro_ui_row_end(const RetroUiRow* row)
         ImGui::PopID();
         if (usable && row->end_button_help != nullptr)
         {
-            if (!retro_ui_internal_help_item(row->end_button, row->end_button_help))
-            {
-                retro_ui_item_tooltip(row->end_button_help);
-            }
+            retro_ui_item_help(row->end_button, row->end_button_help);
         }
     }
     if (card_with_layers)
@@ -638,26 +616,11 @@ bool retro_ui_row_end(const RetroUiRow* row)
         retro_ui_internal_help_picked(row->label, row->enabled ? row->help : row->disabled_help, !row->enabled);
     }
     g_retro_ui.row.reserved = 0.0f;
-    g_retro_ui.row.next_reserved = 0.0f;
     g_retro_ui.row.focused = !g_retro_ui.row.focus_before && ImGui::GetCurrentContext()->NavIdIsAlive;
     if (!card_with_layers)
     {
         card_end(row);
     }
-    ImGui::PopID();
-    return pressed;
-}
-
-void retro_ui_reserve_button(const char* label)
-{
-    g_retro_ui.row.next_reserved += retro_ui_button_width(label) + retro_ui_item_spacing();
-}
-
-bool retro_ui_row_button(const char* id, const char* label)
-{
-    ImGui::SameLine();
-    ImGui::PushID(id);
-    bool pressed = retro_ui_button(label);
     ImGui::PopID();
     return pressed;
 }
@@ -716,67 +679,65 @@ bool retro_ui_switch(const char* id, const char* label, bool* value)
     return pressed;
 }
 
-// A number on a page: ◀ value ▶. The arrows move it a step (held, they go on);
-// a press on the value types one.
-static bool page_number(const char* id, int32_t* value, int32_t step, const char* format)
+// A number's field, `number` an int or a float as `type` says. On a page
+// ◀ value ▶: an arrow (held, it goes on) sets *arrow to -1 or 1 and the caller
+// moves the number its step, a press on the value types one. Elsewhere ImGui's
+// field with its - and + (none of them an *arrow: they already moved the
+// number `step`, or `fast_step` with Ctrl; nullptr: the same). True when
+// something changed.
+static bool number_field(const char* id, ImGuiDataType type, void* number, const void* step, const void* fast_step,
+                         const char* format, int* arrow)
 {
+    *arrow = 0;
     float width = retro_ui_internal_take_control_width();
-    width = width > 0.0f ? width : ImGui::GetContentRegionAvail().x + width;
-    float arrow = ImGui::GetFrameHeight();
-    int number = static_cast<int>(*value);
-    int each = step > 0 ? step : 1;
+    bool page = retro_ui_page_mode();
+    float side = ImGui::GetFrameHeight();   // an arrow's width
+    bool less = false;
+    bool more = false;
     ImGui::PushID(id);
-    ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
-    bool less = retro_ui_button_sized("\xE2\x97\x80##less", arrow, 0.0f);
-    ImGui::PopItemFlag();
-    ImGui::SameLine(0.0f, 0.0f);
-    ImGui::SetNextItemWidth(std::fmax(width - 2.0f * arrow, 1.0f));
+    if (page)
+    {
+        width = width > 0.0f ? width : ImGui::GetContentRegionAvail().x + width;
+        width = std::fmax(width - 2.0f * side, 1.0f);
+        ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
+        less = retro_ui_button_sized("\xE2\x97\x80##less", side, 0.0f);
+        ImGui::PopItemFlag();
+        ImGui::SameLine(0.0f, 0.0f);
+    }
+    ImGui::SetNextItemWidth(width);
     retro_ui_push_field_text();
-    bool changed = ImGui::InputScalar("##number", ImGuiDataType_S32, &number, nullptr, nullptr, format);
+    bool typed = ImGui::InputScalar("##number", type, number, page ? nullptr : step, page ? nullptr : fast_step, format);
     retro_ui_pop_field_text();
-    ImGui::SameLine(0.0f, 0.0f);
-    ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
-    bool more = retro_ui_button_sized("\xE2\x96\xB6##more", arrow, 0.0f);
-    ImGui::PopItemFlag();
+    if (page)
+    {
+        ImGui::SameLine(0.0f, 0.0f);
+        ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
+        more = retro_ui_button_sized("\xE2\x96\xB6##more", side, 0.0f);
+        ImGui::PopItemFlag();
+        *arrow = (more ? 1 : 0) - (less ? 1 : 0);
+    }
     ImGui::PopID();
-    number += (more ? each : 0) - (less ? each : 0);
-    *value = static_cast<int32_t>(number);
-    return changed || less || more;
+    return typed || less || more;
+}
+
+// The whole numbers' (`fast_step` 0: none).
+static bool whole_number_field(const char* id, int32_t* value, int32_t step, int32_t fast_step, const char* format)
+{
+    int32_t each = step > 0 ? step : 1;
+    int arrow = 0;
+    bool changed = number_field(id, ImGuiDataType_S32, value, &each, fast_step > 0 ? &fast_step : nullptr, format, &arrow);
+    *value += arrow * each;
+    return changed;
 }
 
 bool retro_ui_number_field_steps(const char* id, int32_t* value, int32_t step, int32_t fast_step)
 {
-    if (retro_ui_page_mode())
-    {
-        return page_number(id, value, step, "%d");
-    }
-    ImGui::PushID(id);
-    int number = static_cast<int>(*value);
-    ImGui::SetNextItemWidth(retro_ui_internal_take_control_width());
-    retro_ui_push_field_text();
-    bool changed = ImGui::InputInt("##number", &number, step > 0 ? step : 1, static_cast<int>(fast_step));
-    retro_ui_pop_field_text();
-    ImGui::PopID();
-    *value = static_cast<int32_t>(number);
-    return changed;
+    return whole_number_field(id, value, step, fast_step, "%d");
 }
 
 bool retro_ui_number_field_unit(const char* id, int32_t* value, int32_t step, const char* format)
 {
-    if (retro_ui_page_mode())
-    {
-        return page_number(id, value, step, format);
-    }
-    ImGui::PushID(id);
-    int number = static_cast<int>(*value);
-    int each = step > 0 ? step : 1;
-    ImGui::SetNextItemWidth(retro_ui_internal_take_control_width());
-    retro_ui_push_field_text();
-    bool changed = ImGui::InputScalar("##number", ImGuiDataType_S32, &number, &each, nullptr, format);
-    retro_ui_pop_field_text();
-    ImGui::PopID();
-    *value = static_cast<int32_t>(number);
-    return changed;
+    return whole_number_field(id, value, step, 0, format);
 }
 
 bool retro_ui_real_field(const char* id, float* value, float min, float max, float step, const char* format)
@@ -784,40 +745,12 @@ bool retro_ui_real_field(const char* id, float* value, float min, float max, flo
     float before = *value;
     float each = step > 0.0f ? step : (max - min) / 100.0f;
     float number = *value;
-    bool changed = false;
-    ImGui::PushID(id);
-    if (retro_ui_page_mode())
-    {
-        float width = retro_ui_internal_take_control_width();
-        width = width > 0.0f ? width : ImGui::GetContentRegionAvail().x + width;
-        float arrow = ImGui::GetFrameHeight();
-        ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
-        bool less = retro_ui_button_sized("\xE2\x97\x80##less", arrow, 0.0f);
-        ImGui::PopItemFlag();
-        ImGui::SameLine(0.0f, 0.0f);
-        ImGui::SetNextItemWidth(std::fmax(width - 2.0f * arrow, 1.0f));
-        retro_ui_push_field_text();
-        changed = ImGui::InputScalar("##number", ImGuiDataType_Float, &number, nullptr, nullptr, format);
-        retro_ui_pop_field_text();
-        ImGui::SameLine(0.0f, 0.0f);
-        ImGui::PushItemFlag(ImGuiItemFlags_ButtonRepeat, true);
-        bool more = retro_ui_button_sized("\xE2\x96\xB6##more", arrow, 0.0f);
-        ImGui::PopItemFlag();
-        number += (more ? each : 0.0f) - (less ? each : 0.0f);
-        changed = changed || less || more;
-    }
-    else
-    {
-        ImGui::SetNextItemWidth(retro_ui_internal_take_control_width());
-        retro_ui_push_field_text();
-        changed = ImGui::InputScalar("##number", ImGuiDataType_Float, &number, &each, nullptr, format);
-        retro_ui_pop_field_text();
-    }
-    ImGui::PopID();
-    if (!changed)
+    int arrow = 0;
+    if (!number_field(id, ImGuiDataType_Float, &number, &each, nullptr, format, &arrow))
     {
         return false;
     }
+    number += static_cast<float>(arrow) * each;
     number = min + std::round((number - min) / each) * each;   // (a typed 0.37 with a 0.05 step: 0.35)
     *value = number < min ? min : number > max ? max : number;
     return *value != before;
@@ -826,13 +759,6 @@ bool retro_ui_real_field(const char* id, float* value, float min, float max, flo
 bool retro_ui_number_field(const char* id, int32_t* value, int32_t step)
 {
     return retro_ui_number_field_steps(id, value, step, 8);
-}
-
-float retro_ui_number_field_width(const char* widest)
-{
-    // The text with its padding, and the - and + buttons (a control's height
-    // square each) with theirs.
-    return ImGui::CalcTextSize(widest).x + ImGui::GetFrameHeight() * 2.0f + ImGui::GetStyle().FramePadding.x * 4.0f;
 }
 
 // The keyboard's LEFT and RIGHT on a slider that has the focus (not taken): -1,
@@ -961,9 +887,8 @@ bool retro_ui_color_field(const char* id, uint32_t* argb)
     ImGui::AlignTextToFramePadding();
     ImGui::TextDisabled("#%06X", static_cast<unsigned>(*argb & 0xFFFFFFu));
     ImGui::PopID();
-    // The swatch has its own size: a width or reserved button set for this
-    // control is used up here, not left for the next one.
-    g_retro_ui.row.next_reserved = 0.0f;
+    // The swatch has its own size: a width set for this control is used up
+    // here, not left for the next one.
     g_retro_ui.row.next_width = 0.0f;
     return changed;
 }

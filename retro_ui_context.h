@@ -196,10 +196,7 @@ struct RetroUiRowState
 {
     bool    stacked = false;               // retro_ui_set_rows_stacked
     ImVec2  corner = {};                   // where it starts
-    // Room kept on the right of the controls: the row's end button (for every
-    // control in the row) and a reserved button (for the next control only).
-    float   reserved = 0.0f;
-    float   next_reserved = 0.0f;
+    float   reserved = 0.0f;               // room kept on the right of its controls: its end button's
     float   next_width = 0.0f;             // the next control's, set by retro_ui_next_width (0: none)
     bool    focus_before = false;          // the focus was already drawn when it began
     bool    focused = false;               // the row just ended had it (retro_ui_row_focused)
@@ -225,7 +222,6 @@ struct RetroUiCardState
 // retro_ui_controls_choice.cpp: the next choice, and the next item of its list.
 struct RetroUiChoiceState
 {
-    bool     open_next = false;                 // retro_ui_next_choice_open
     bool     arrows_next = false;               // retro_ui_next_choice_arrows, on a page
     bool     arrow_less = false;                // ... which of them can be used
     bool     arrow_more = false;

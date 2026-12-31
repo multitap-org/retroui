@@ -23,7 +23,7 @@ void retro_ui_internal_true_pixel_sampler();                                    
 ImFont* retro_ui_internal_font(ImFont* pixel_font);   // the HD font while the palette asks for it, else `pixel_font`
 // The sampler text needs: nearest for the pixel font, linear for the HD font.
 // Every place that begins a draw list for text (or goes back to text after a
-// picture) calls one of these, never the nearest callback itself (what stays in the
+// picture) calls this, never the nearest callback itself (what stays in the
 // pixel font under an HD theme: retro_ui_internal_true_pixel_sampler).
 void retro_ui_internal_text_sampler(ImDrawList* draw_list);
 
@@ -36,7 +36,6 @@ void retro_ui_internal_text_sampler(ImDrawList* draw_list);
 constexpr float RETRO_UI_SWATCH_WIDTH = 6.0f;   // retro pixels each
 float retro_ui_internal_swatches(ImDrawList* draw_list, float x, float y, float block, float height, const uint32_t* colors,
                                  uint32_t count);
-void retro_ui_internal_use_nearest_sampler();   // = retro_ui_internal_text_sampler on the window's draw list
 void retro_ui_internal_use_linear_sampler();
 
 // retro_ui_palette.cpp: Text on a card. A card's face is button_idle, so
@@ -56,6 +55,10 @@ uint32_t retro_ui_internal_window_text_disabled();
 float retro_ui_internal_corner(float block);
 void retro_ui_internal_draw_bevel(ImVec2 position, ImVec2 size, float block, uint32_t light, uint32_t dark, bool sides);
 void retro_ui_internal_draw_window_shadow(float block);
+// The square edge alone, four strips `block` thick inside the rectangle:
+// `light` at the top and left, then `dark` at the bottom and right (a sunken
+// edge: the two swapped).
+void retro_ui_internal_bevel_strips(ImDrawList* draw_list, ImVec2 min, ImVec2 max, float block, uint32_t light, uint32_t dark);
 
 // retro_ui_frame_end.cpp: Each window's own scale. retro_ui_window_begin
 // keeps the block it was given in the window's storage; the passes after the
@@ -77,6 +80,19 @@ void retro_ui_internal_ring_over(ImDrawList* draw_list, ImFont* font, float size
 // 1, from the current font's size: the theme's scale without passing it around.
 float retro_ui_internal_block();
 
+// retro_ui_internal.cpp: The thin scroll bar's thumb (a page's lists, the side
+// panel): its place on a track for a `view` tall window on `content`, at least
+// `least` tall, on whole pixels. All in the same unit, whichever it is.
+struct RetroUiInternalThumb
+{
+    float top = 0.0f;
+    float height = 0.0f;
+};
+RetroUiInternalThumb retro_ui_internal_thumb(float track_top, float track_height, float view, float content, float scroll,
+                                             float least);
+// The scroll (0..`most`) that puts the thumb's middle under a finger at `pointer`.
+float retro_ui_internal_thumb_scroll(float pointer, float track_top, float track_height, float thumb_height, float most);
+
 // retro_ui_internal.cpp: Clicks
 bool retro_ui_internal_clicked_in(float x, float y, float width, float height);
 // The pointer is down inside the rect, and went down there (a held STOP,
@@ -93,11 +109,9 @@ void retro_ui_internal_label_with_id(char* out, size_t out_size, const char* lab
 // retro_ui_window.cpp: A page's modal
 void retro_ui_internal_modal_page(bool modal);   // the page being begun is one (its header, its X)
 uint32_t retro_ui_internal_modal_dark();         // its screen's color, ARGB
-void retro_ui_internal_modal_header_plain();
+void retro_ui_internal_modal_header_plain();     // a popup's: its title alone
 bool retro_ui_internal_begin_page_list(const char* id, float width, float height);   // a list box on a page (retro_ui_begin_list)
 bool retro_ui_internal_finger_waits();           // in a finger area: the finger hasn't gone sideways
-bool retro_ui_internal_begin_page_popup(const char* title, bool closable, bool* closed);   // retro_ui_controls_windows.cpp
-bool retro_ui_internal_modal_header();           // a popup's: draws it; true when its X was pressed
 // A choice's page (retro_ui_begin_choice on a page; retro_ui_controls_windows.cpp):
 // over the page that holds it, in its place; BeginPopupModal's rules (end it
 // with retro_ui_internal_end_choice_page when true). *back: its ◀ (or the
@@ -108,7 +122,7 @@ void retro_ui_internal_end_choice_page();
 void retro_ui_internal_choice_header(bool panel, bool* back, bool* close_all);
 // retro_ui_controls_fields.cpp: no card is picked in the window being drawn (a page that opens).
 void retro_ui_internal_forget_picked_card();
-// ... the width the next control fills (retro_ui_next_width and a reserved button are used up)
+// ... the width the next control fills (retro_ui_next_width is used up)
 float retro_ui_internal_take_control_width();
 // retro_ui_controls_fields.cpp: LEFT / RIGHT on a control that has the focus and owns them: -1, 0 or 1, repeating while held
 int retro_ui_internal_arrow_slide(ImGuiID control);

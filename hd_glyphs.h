@@ -17,8 +17,7 @@
 constexpr int32_t HD_GLYPH_COLUMNS = 10;   // the letter's width, in half pixels
 constexpr int32_t HD_GLYPH_ROWS    = 10;   // the letter's height
 constexpr int32_t HD_MARK_ROWS     = 4;    // above the letter, for accents
-constexpr int32_t HD_BELOW_ROWS    = 2;    // below the letter (cedilla)
-constexpr int32_t HD_CELL_ROWS     = 16;   // marks + letter + below
+constexpr int32_t HD_CELL_ROWS     = 16;   // marks + letter + 2 below it (cedilla)
 
 // Builds the glyphs from the readable table in hd_glyphs.cpp, checking it
 // (rows of exactly 10 '#'/'.' characters, nothing defined twice, accented
@@ -39,4 +38,3 @@ bool hd_glyph_drawn(uint32_t codepoint);
 
 // The hand-drawn glyphs (tests, previews).
 uint32_t hd_glyph_count();
-uint32_t hd_glyph_codepoint(uint32_t index);

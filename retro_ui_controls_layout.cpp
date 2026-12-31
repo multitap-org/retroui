@@ -7,8 +7,6 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdarg>
-#include <string>
-
 #include <cstdio>
 #include <cstring>
 
@@ -125,9 +123,7 @@ void retro_ui_text_format(const char* format, ...)
 
 void retro_ui_text_wrapped(const char* text)
 {
-    ImGui::PushTextWrapPos(0.0f);
-    ImGui::TextUnformatted(text);
-    ImGui::PopTextWrapPos();
+    retro_ui_text_wrapped_at(text, 0.0f);
 }
 
 void retro_ui_dim_text_wrapped_at(const char* text, float wrap_x)
@@ -152,7 +148,7 @@ void retro_ui_text_colored(uint32_t argb, const char* text)
 void retro_ui_key_text(const char* id, const char* text, uint32_t argb, bool stop)
 {
     KeyTextChip chip;
-    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT + 0.5f);
+    float block = retro_ui_internal_block();
     float width = std::floor(ImGui::GetContentRegionAvail().x / block);
     ImVec2 at = ImGui::GetCursorScreenPos();
     key_text_draw_lines(text, &chip, std::floor(at.x), std::floor(at.y) + block, width, block, argb);
@@ -375,16 +371,6 @@ void retro_ui_spacing()
 void retro_ui_separator()
 {
     ImGui::Separator();
-}
-
-void retro_ui_indent()
-{
-    ImGui::Indent();
-}
-
-void retro_ui_unindent()
-{
-    ImGui::Unindent();
 }
 
 void retro_ui_indent_by(float width)

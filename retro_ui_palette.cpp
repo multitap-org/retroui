@@ -1004,15 +1004,7 @@ void retro_ui_danger_palette(const RetroUiPalette* base, RetroUiPalette* out)
 // it can be told apart from the hovered one (the highlight) next to it.
 static uint32_t selected_color()
 {
-    uint32_t a = g_retro_ui.palette.current.highlight;
-    uint32_t b = g_retro_ui.palette.current.panel_face;
-    uint32_t mixed = 0xFF000000u;
-    for (int shift = 0; shift <= 16; shift += 8)
-    {
-        uint32_t channel = (((a >> shift) & 0xFFu) + ((b >> shift) & 0xFFu)) / 2;
-        mixed |= channel << shift;
-    }
-    return mixed;
+    return retro_ui_color_between(g_retro_ui.palette.current.highlight, g_retro_ui.palette.current.panel_face);
 }
 
 void retro_ui_internal_push_theme_colors()
@@ -1091,24 +1083,6 @@ const RetroUiPalette* retro_ui_palette()
     return &g_retro_ui.palette.current;
 }
 
-// Each channel halfway from `a` to `b`, opaque.
-static uint32_t halfway(uint32_t a, uint32_t b)
-{
-    uint32_t mixed = 0xFF000000u;
-    for (uint32_t shift = 0; shift < 24; shift += 8)
-    {
-        uint32_t from = (a >> shift) & 0xFFu;
-        uint32_t to = (b >> shift) & 0xFFu;
-        mixed |= ((from + to) / 2u) << shift;
-    }
-    return mixed;
-}
-
-uint32_t retro_ui_menu_disabled_on_palette(const RetroUiPalette* palette)
-{
-    return halfway(palette->text, palette->menu_face);
-}
-
 void retro_ui_internal_card_text_begin()
 {
     RetroUiPaletteState* state = &g_retro_ui.palette;
@@ -1120,7 +1094,7 @@ void retro_ui_internal_card_text_begin()
     state->window_text = state->current.text;
     state->window_text_disabled = state->current.text_disabled;
     state->current.text = state->current.button_idle_text;
-    state->current.text_disabled = halfway(state->current.button_idle_text, state->current.button_idle);
+    state->current.text_disabled = retro_ui_color_between(state->current.button_idle_text, state->current.button_idle);
     ImGui::PushStyleColor(ImGuiCol_Text, retro_ui_color_vec4(state->current.text));
     ImGui::PushStyleColor(ImGuiCol_TextDisabled, retro_ui_color_vec4(state->current.text_disabled));
 }

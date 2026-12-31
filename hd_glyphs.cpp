@@ -492,8 +492,3 @@ uint32_t hd_glyph_count()
 {
     return g_count;
 }
-
-uint32_t hd_glyph_codepoint(uint32_t index)
-{
-    return index < g_count ? g_built[index].codepoint : 0;
-}

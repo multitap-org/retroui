@@ -108,6 +108,7 @@ struct HudCard
     char     step_labels[HUD_VIEW_MAX_STEP_LABELS][8] = {};   // the first steps' labels; empty: a plain box
     float    alpha = 1.0f;       // the widget fades its card out with this
     uint64_t since_ms = 0;       // when it appeared: it slides in, and orders the stack
+    bool     message = false;    // `title` and `before` are one text (hud_view_card_text)
 };
 
 struct HudIconChip
@@ -150,7 +151,8 @@ bool hud_view_add_card(HudStack* stack, const HudCard* card);
 bool hud_view_add_icon(HudStack* stack, HudIcon icon, const char* label);
 
 // A plain message as a card's text: on the title line, and wrapped at a
-// space onto a second and a third line when it's wider than the card.
+// space onto a second and a third line when it's wider than the card (split
+// for the whole width; a narrower card splits it again when it is drawn).
 void hud_view_card_text(HudCard* card, const char* text);
 
 // A card's alpha `age_ms` after it came: whole for `shown_ms`, then down to 0 over `fade_ms`.
@@ -163,12 +165,16 @@ constexpr uint64_t HUD_VIEW_CARD_FADE_MS = 500;
 bool hud_view_timed_alpha(uint64_t since_ms, uint64_t now_ms, float* alpha);
 
 // A card's height in retro pixels (one to three lines: the title's one or
-// two, then the second line).
-float hud_view_card_height(const HudCard* card);
+// two, then the second line), `width` wide.
+float hud_view_card_height(const HudCard* card, float width = HUD_VIEW_CARD_WIDTH);
+
+// How wide the cards are in `area`: HUD_VIEW_CARD_WIDTH, or what there is on a narrower screen.
+float hud_view_card_width(const HudArea* area);
 
 // The title as the card draws it: the first line's part and the wrapped rest
-// ("" when it fits one line; ending in "…" when cut). Returns its lines, 1 or 2.
-uint32_t hud_view_card_title_lines(const HudCard* card, char* first, size_t first_size, char* second, size_t second_size);
+// ("" when it fits one line; ending in "…" when cut), `width` wide. Returns its lines, 1 or 2.
+uint32_t hud_view_card_title_lines(const HudCard* card, char* first, size_t first_size, char* second, size_t second_size,
+                                   float width = HUD_VIEW_CARD_WIDTH);
 
 // Whether a card's title (on its one or two lines, not cut) and second line
 // fit its width unclipped (tests check every card's text with it).

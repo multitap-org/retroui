@@ -146,6 +146,13 @@ if(MULTITAP_BUILD_TESTS)
     add_test(NAME retroui_pad_grace COMMAND retroui_pad_grace_test)
     set_tests_properties(retroui_pad_grace PROPERTIES PASS_REGULAR_EXPRESSION "pad grace: all checks passed")
 
+    # EDIT LAYOUT's gestures: a tap, a swipe and a pinch where there is nothing, the menu's place.
+    add_executable(retroui_pad_editor_test tests/pad_editor_test.cpp tests/headless_imgui.cpp)
+    target_link_libraries(retroui_pad_editor_test PRIVATE host_test retroui)
+    multitap_set_project_flags(retroui_pad_editor_test)
+    add_test(NAME retroui_pad_editor COMMAND retroui_pad_editor_test)
+    set_tests_properties(retroui_pad_editor PROPERTIES PASS_REGULAR_EXPRESSION "pad editor: all checks passed")
+
     # The icons: every drawing read, whole pixels and smooth edges at the sizes shown.
     add_executable(retroui_ui_icons_test tests/ui_icons_test.cpp)
     target_link_libraries(retroui_ui_icons_test PRIVATE host_test retroui_core)

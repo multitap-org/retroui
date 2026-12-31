@@ -80,11 +80,6 @@ static bool arrows_field(const char* preview, float width)
     return pressed;
 }
 
-void retro_ui_next_choice_open()
-{
-    g_retro_ui.choice.open_next = true;
-}
-
 // A choice on a page: its field (as the combo's), and its list as a page of
 // its own in the page's place (Andrés, 2026-12-20, one panel version 2: as
 // QUICK MENU > CORE SETTINGS > SAVE TO, never a popup a tap falls through):
@@ -101,9 +96,7 @@ static bool begin_page_choice(const char* preview)
     retro_ui_internal_label_with_id(title, sizeof(title), name != nullptr ? name : "", "page_choice");
     bool arrows = g_retro_ui.choice.arrows_next;
     g_retro_ui.choice.arrows_next = false;
-    bool open_now = g_retro_ui.choice.open_next;
-    g_retro_ui.choice.open_next = false;
-    if ((arrows ? arrows_field(preview, width) : retro_ui_combo_field("##field", preview, width)) || open_now)
+    if (arrows ? arrows_field(preview, width) : retro_ui_combo_field("##field", preview, width))
     {
         ImGui::OpenPopup(title);
     }
@@ -317,16 +310,6 @@ static bool choice_row(const char* shown, bool selected)
     return picked;
 }
 
-bool retro_ui_choice_item(uint32_t index, const char* label, bool selected)
-{
-    ImGui::PushID(static_cast<int>(index));
-    char shown[512] = {};
-    retro_ui_shown_text(label, shown, sizeof(shown));
-    bool picked = choice_row(shown, selected);
-    ImGui::PopID();
-    return picked && !selected;
-}
-
 bool retro_ui_choice_item_repick(uint32_t index, const char* label, bool selected)
 {
     ImGui::PushID(static_cast<int>(index));
@@ -335,6 +318,11 @@ bool retro_ui_choice_item_repick(uint32_t index, const char* label, bool selecte
     bool picked = choice_row(shown, selected);
     ImGui::PopID();
     return picked;
+}
+
+bool retro_ui_choice_item(uint32_t index, const char* label, bool selected)
+{
+    return retro_ui_choice_item_repick(index, label, selected) && !selected;
 }
 
 void retro_ui_end_choice()

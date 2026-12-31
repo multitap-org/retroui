@@ -6,6 +6,20 @@
 #include <cstdio>
 #include <cstring>
 
+constexpr uint32_t LONGEST_HELP = 130;   // letters, its name and what wrapping loses included
+constexpr uint32_t LINES_LEAST = 2;
+
+uint32_t retro_ui_help_line_count(uint32_t columns)
+{
+    if (columns == 0)
+    {
+        return LINES_LEAST;
+    }
+    uint32_t lines = (LONGEST_HELP + columns - 1) / columns;
+    lines = lines < LINES_LEAST ? LINES_LEAST : lines;
+    return lines < RETRO_UI_HELP_LINES_MAX ? lines : RETRO_UI_HELP_LINES_MAX;
+}
+
 static bool starts_character(char byte)
 {
     return (static_cast<unsigned char>(byte) & 0xC0u) != 0x80u;   // not the rest of a UTF-8 character

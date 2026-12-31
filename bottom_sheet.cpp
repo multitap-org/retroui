@@ -169,7 +169,7 @@ void bottom_sheet_begin_window(const char* id, BottomSheetPlace* place, RetroUiF
     ImGui::PopStyleVar(2);
     float block = static_cast<float>(scale > 0 ? scale : 1);
     retro_ui_push_theme(pixel_font, scale > 0 ? scale : 1);   // (its cards' tooltips in the theme's look)
-    retro_ui_internal_use_nearest_sampler();
+    retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
     // The help line (a pad or the keys): its own row at the sheet's bottom,
     // which ends above the button guide's line; the cards end above it.
     float help = retro_ui_internal_help_height(id, block);

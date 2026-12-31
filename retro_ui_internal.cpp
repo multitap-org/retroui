@@ -55,11 +55,6 @@ void retro_ui_internal_text_sampler(ImDrawList* draw_list)
                            nullptr);
 }
 
-void retro_ui_internal_use_nearest_sampler()
-{
-    retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
-}
-
 void retro_ui_internal_use_linear_sampler()
 {
     ImGui::GetWindowDrawList()->AddCallback(ImGui::GetPlatformIO().DrawCallback_SetSamplerLinear, nullptr);
@@ -67,13 +62,23 @@ void retro_ui_internal_use_linear_sampler()
 
 // --- Bevel and shadow -------------------------------------------------------
 
-// ImGui's borders are one flat color, so the raised edge is drawn by hand:
-// light top/left, dark bottom/right, one retro pixel (`block` window pixels) thick.
 float retro_ui_internal_corner(float block)
 {
     return static_cast<float>(retro_ui_palette()->corner_radius) * block;
 }
 
+void retro_ui_internal_bevel_strips(ImDrawList* draw_list, ImVec2 min, ImVec2 max, float block, uint32_t light, uint32_t dark)
+{
+    ImU32 first = retro_ui_color_imgui(light);
+    ImU32 second = retro_ui_color_imgui(dark);
+    draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), first);
+    draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), first);
+    draw_list->AddRectFilled(ImVec2(min.x, max.y - block), max, second);
+    draw_list->AddRectFilled(ImVec2(max.x - block, min.y), max, second);
+}
+
+// ImGui's borders are one flat color, so the raised edge is drawn by hand:
+// light top/left, dark bottom/right, one retro pixel (`block` window pixels) thick.
 void retro_ui_internal_draw_bevel(ImVec2 position, ImVec2 size, float block, uint32_t light, uint32_t dark, bool sides)
 {
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
@@ -87,13 +92,13 @@ void retro_ui_internal_draw_bevel(ImVec2 position, ImVec2 size, float block, uin
                            corner - in, 0, block);
         return;
     }
-    draw_list->AddRectFilled(position, ImVec2(end.x, position.y + block), retro_ui_color_imgui(light));
-    draw_list->AddRectFilled(ImVec2(position.x, end.y - block), end, retro_ui_color_imgui(dark));
     if (sides)
     {
-        draw_list->AddRectFilled(position, ImVec2(position.x + block, end.y), retro_ui_color_imgui(light));
-        draw_list->AddRectFilled(ImVec2(end.x - block, position.y), end, retro_ui_color_imgui(dark));
+        retro_ui_internal_bevel_strips(draw_list, position, end, block, light, dark);
+        return;
     }
+    draw_list->AddRectFilled(position, ImVec2(end.x, position.y + block), retro_ui_color_imgui(light));
+    draw_list->AddRectFilled(ImVec2(position.x, end.y - block), end, retro_ui_color_imgui(dark));
 }
 
 // With the palette's shadows: a drop shadow to the right of and below the
@@ -125,6 +130,27 @@ void retro_ui_internal_draw_window_shadow(float block)
         draw_list->PathFillConcave(color);
     }
     draw_list->PopClipRect();
+}
+
+// --- The thin scroll bar ----------------------------------------------------
+
+RetroUiInternalThumb retro_ui_internal_thumb(float track_top, float track_height, float view, float content, float scroll,
+                                             float least)
+{
+    RetroUiInternalThumb thumb;
+    float height = content > 0.0f ? track_height * view / content : track_height;
+    thumb.height = std::floor(height > least ? std::fmin(height, track_height) : least);
+    float most = content - view;
+    float ratio = most > 0.0f ? ImSaturate(scroll / most) : 0.0f;
+    thumb.top = std::floor(track_top + ratio * (track_height - thumb.height));
+    return thumb;
+}
+
+float retro_ui_internal_thumb_scroll(float pointer, float track_top, float track_height, float thumb_height, float most)
+{
+    float room = track_height - thumb_height;
+    float ratio = room > 0.0f ? ImSaturate((pointer - track_top - thumb_height * 0.5f) / room) : 0.0f;
+    return std::floor(ratio * most);
 }
 
 // --- Clicks -----------------------------------------------------------------

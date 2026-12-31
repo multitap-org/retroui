@@ -73,7 +73,6 @@ int32_t retro_ui_help_scale(int32_t scale)
 }
 
 constexpr uint32_t HELP_LINES = 2;
-constexpr float    HELP_LETTERS_UPRIGHT = 130.0f;   // an upright phone's bar holds this many letters, name included
 
 // Two lines; a phone held upright is narrow, so it gets as many as its help
 // needs (P62: none cut short), the same for every item.
@@ -85,10 +84,7 @@ static uint32_t bar_lines(float block)
     }
     float letter = 6.0f * small_block(block);   // the pixel font's advance
     float columns = std::floor((ImGui::GetIO().DisplaySize.x - 2.0f * HELP_PAD * block) / letter);
-    float lines = columns >= 1.0f ? std::ceil(HELP_LETTERS_UPRIGHT / columns) : static_cast<float>(RETRO_UI_HELP_LINES_MAX);
-    uint32_t count = static_cast<uint32_t>(lines);
-    count = count < HELP_LINES ? HELP_LINES : count;
-    return count < RETRO_UI_HELP_LINES_MAX ? count : RETRO_UI_HELP_LINES_MAX;
+    return retro_ui_help_line_count(columns >= 1.0f ? static_cast<uint32_t>(columns) : 0);
 }
 
 static float bar_height(float block)

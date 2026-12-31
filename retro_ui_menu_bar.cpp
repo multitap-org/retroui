@@ -65,10 +65,7 @@ static void draw_title_box(ImDrawList* draw_list, ImVec2 label_position, const c
     ImVec2 min(label_position.x - 3.0f * block, bar_top + block);
     ImVec2 max(label_position.x + text_width + 3.0f * block, bar_bottom - block);
     draw_list->AddRectFilled(min, max, retro_ui_color_imgui(lit ? retro_ui_palette()->highlight : retro_ui_palette()->menu_box_face));
-    draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), retro_ui_color_imgui(retro_ui_palette()->menu_box_light));
-    draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), retro_ui_color_imgui(retro_ui_palette()->menu_box_light));
-    draw_list->AddRectFilled(ImVec2(min.x, max.y - block), max, retro_ui_color_imgui(retro_ui_palette()->menu_box_dark));
-    draw_list->AddRectFilled(ImVec2(max.x - block, min.y), max, retro_ui_color_imgui(retro_ui_palette()->menu_box_dark));
+    retro_ui_internal_bevel_strips(draw_list, min, max, block, retro_ui_palette()->menu_box_light, retro_ui_palette()->menu_box_dark);
 }
 
 // The bar's background: face at the top and bottom, center in the middle
@@ -172,7 +169,7 @@ static void keep_spot(RetroUiSpot* spot)
 static int32_t dropdown(const BarPass* pass, const RetroUiMenu* menu, bool focus_first)
 {
     float block = pass->block;
-    retro_ui_internal_use_nearest_sampler();
+    retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
     retro_ui_internal_draw_window_shadow(block);
     retro_ui_internal_draw_bevel(ImGui::GetWindowPos(), ImGui::GetWindowSize(), block, retro_ui_palette()->menu_box_light, retro_ui_palette()->menu_box_dark, true);
     if (focus_first && pass->spot == nullptr)
@@ -301,7 +298,7 @@ int32_t retro_ui_menu_bar(ImFont* pixel_font, int32_t scale, const RetroUiMenu* 
     if (ImGui::BeginMainMenuBar())
     {
         draw_bar_gradient(block);
-        retro_ui_internal_use_nearest_sampler();
+        retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
         retro_ui_internal_draw_bevel(ImGui::GetWindowPos(), ImGui::GetWindowSize(), block, retro_ui_palette()->bar_light, retro_ui_palette()->bar_dark, false);
         for (int32_t m = 0; m < menu_count; m++)
         {

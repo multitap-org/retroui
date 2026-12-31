@@ -106,15 +106,15 @@ static size_t trim_spaces(const char* text, size_t length)
     return length;
 }
 
-// A line's room inside the card; the title line's, less its chip and corner.
-static float line_room()
+// A line's room inside a card `width` wide; the title line's, less its chip and corner.
+static float line_room(float width)
 {
-    return HUD_VIEW_CARD_WIDTH - PAD_LEFT - PAD_RIGHT;
+    return width - PAD_LEFT - PAD_RIGHT;
 }
 
-static float title_room(const HudCard* card)
+static float title_room(const HudCard* card, float width)
 {
-    float room = line_room();
+    float room = line_room(width);
     if (card->chip[0] != '\0')
     {
         room -= text_width(card->chip) + 2.0f * CHIP_PADDING + WORD_GAP;
@@ -135,11 +135,33 @@ struct TitleLines
     bool     cut = false;   // the second line ends in "…"
 };
 
-static void split_title(const HudCard* card, TitleLines* lines)
+// `text`, too wide for `room`: as much of it as fits with "…" after it.
+static void cut_text(char* out, size_t size, const char* text, float room)
+{
+    size_t length = std::strlen(text);
+    size_t keep = 0;
+    for (size_t i = next_character(text, 0); i <= length && i > 0; i = next_character(text, i))
+    {
+        char candidate[sizeof(HudCard::title) + 4] = {};
+        std::snprintf(candidate, sizeof(candidate), "%.*s%s", static_cast<int>(trim_spaces(text, i)), text, ELLIPSIS);
+        if (text_width(candidate) > room)
+        {
+            break;
+        }
+        keep = i;
+        if (i == length)
+        {
+            break;
+        }
+    }
+    std::snprintf(out, size, "%.*s%s", static_cast<int>(trim_spaces(text, keep)), text, ELLIPSIS);
+}
+
+static void split_title(const HudCard* card, float width, TitleLines* lines)
 {
     const char* title = card->title;
     size_t length = std::strlen(title);
-    float room = title_room(card);
+    float room = title_room(card, width);
     if (text_width(title) <= room)
     {
         std::snprintf(lines->first, sizeof(lines->first), "%s", title);
@@ -175,30 +197,12 @@ static void split_title(const HudCard* card, TitleLines* lines)
         return;
     }
     lines->count = 2;
-    if (text_width(second) <= line_room())
+    if (text_width(second) <= line_room(width))
     {
         std::snprintf(lines->second, sizeof(lines->second), "%s", second);
         return;
     }
-    // Too wide for a second line too: as much as fits with "…" after it.
-    size_t second_length = std::strlen(second);
-    size_t keep = 0;
-    for (size_t i = next_character(second, 0); i <= second_length && i > 0; i = next_character(second, i))
-    {
-        char candidate[sizeof(lines->second)] = {};
-        std::snprintf(candidate, sizeof(candidate), "%.*s%s", static_cast<int>(trim_spaces(second, i)), second, ELLIPSIS);
-        if (text_width(candidate) > line_room())
-        {
-            break;
-        }
-        keep = i;
-        if (i == second_length)
-        {
-            break;
-        }
-    }
-    std::snprintf(lines->second, sizeof(lines->second), "%.*s%s", static_cast<int>(trim_spaces(second, keep)), second,
-                  ELLIPSIS);
+    cut_text(lines->second, sizeof(lines->second), second, line_room(width));   // too wide for a second line too
     lines->cut = true;
 }
 
@@ -255,11 +259,12 @@ bool hud_view_timed_alpha(uint64_t since_ms, uint64_t now_ms, float* alpha)
     return true;
 }
 
-void hud_view_card_text(HudCard* card, const char* text)
+// A message over the lines of a card `width` wide (hud_view_card_text).
+static void split_message(HudCard* card, const char* text, float width)
 {
     copy_text(card->title, sizeof(card->title), text);
     card->before[0] = '\0';
-    float room = HUD_VIEW_CARD_WIDTH - PAD_LEFT - PAD_RIGHT;
+    float room = line_room(width);
     if (text_width(card->title) <= room)
     {
         return;
@@ -276,23 +281,57 @@ void hud_view_card_text(HudCard* card, const char* text)
         size_t second = words_that_fit(rest, room);
         cut += second > 0 ? 1 + second : 0;
     }
-    copy_text(card->before, sizeof(card->before), card->title + cut + 1);
+    // (At the whole width it stays too long: hud_view_card_fits tells the tests.)
+    rest = card->title + cut + 1;
+    if (width < HUD_VIEW_CARD_WIDTH && text_width(rest) > room)
+    {
+        cut_text(card->before, sizeof(card->before), rest, room);
+    }
+    else
+    {
+        copy_text(card->before, sizeof(card->before), rest);
+    }
     card->title[cut] = '\0';
 }
 
-uint32_t hud_view_card_title_lines(const HudCard* card, char* first, size_t first_size, char* second, size_t second_size)
+void hud_view_card_text(HudCard* card, const char* text)
 {
+    split_message(card, text, HUD_VIEW_CARD_WIDTH);
+    card->message = true;
+}
+
+// `card` as a card `width` wide shows it: the widgets split a message for the
+// whole width, before the area is known, so a narrower card splits it again (in `narrow`).
+static const HudCard* card_at_width(const HudCard* card, float width, HudCard* narrow)
+{
+    if (!card->message || width >= HUD_VIEW_CARD_WIDTH)
+    {
+        return card;
+    }
+    char text[sizeof(HudCard::title) + sizeof(HudCard::before)] = {};
+    std::snprintf(text, sizeof(text), "%s%s%s", card->title, card->before[0] != '\0' ? " " : "", card->before);
+    *narrow = *card;
+    split_message(narrow, text, width);
+    return narrow;
+}
+
+uint32_t hud_view_card_title_lines(const HudCard* card, char* first, size_t first_size, char* second, size_t second_size,
+                                   float width)
+{
+    HudCard narrow;
     TitleLines lines = {};
-    split_title(card, &lines);
+    split_title(card_at_width(card, width, &narrow), width, &lines);
     copy_text(first, first_size, lines.first);
     copy_text(second, second_size, lines.second);
     return lines.count;
 }
 
-float hud_view_card_height(const HudCard* card)
+float hud_view_card_height(const HudCard* card, float width)
 {
+    HudCard narrow;
+    card = card_at_width(card, width, &narrow);
     TitleLines lines = {};
-    split_title(card, &lines);
+    split_title(card, width, &lines);
     uint32_t count = lines.count + (card->line[0] != '\0' ? 1u : 0u) + (has_second_line(card) ? 1u : 0u);
     return ONE_LINE_HEIGHT + SECOND_LINE * static_cast<float>(count - 1);
 }
@@ -343,9 +382,10 @@ static float second_line_width(const HudCard* card)
 bool hud_view_card_fits(const HudCard* card)
 {
     TitleLines lines = {};
-    split_title(card, &lines);
-    bool title = !lines.cut && text_width(lines.first) <= title_room(card) && text_width(lines.second) <= line_room();
-    return title && text_width(card->line) <= line_room() && (card->steps > 0 || second_line_width(card) <= line_room());
+    split_title(card, HUD_VIEW_CARD_WIDTH, &lines);
+    float room = line_room(HUD_VIEW_CARD_WIDTH);
+    bool title = !lines.cut && text_width(lines.first) <= title_room(card, HUD_VIEW_CARD_WIDTH) && text_width(lines.second) <= room;
+    return title && text_width(card->line) <= room && (card->steps > 0 || second_line_width(card) <= room);
 }
 
 // Newer cards go below older ones: a card's place counts the cards newer
@@ -357,6 +397,12 @@ static bool newer(const HudStack* stack, uint32_t a, uint32_t b)
     return since_a > since_b || (since_a == since_b && a > b);
 }
 
+float hud_view_card_width(const HudArea* area)
+{
+    float room = area->right - 2.0f * HUD_VIEW_MARGIN;
+    return room > 0.0f && room < HUD_VIEW_CARD_WIDTH ? std::floor(room) : HUD_VIEW_CARD_WIDTH;
+}
+
 HudRect hud_view_card_rect(const HudStack* stack, const HudArea* area, uint32_t index)
 {
     HudRect rect = {};
@@ -364,17 +410,16 @@ HudRect hud_view_card_rect(const HudStack* stack, const HudArea* area, uint32_t 
     {
         return rect;
     }
+    rect.width = hud_view_card_width(area);
     float below = 0.0f;
     for (uint32_t i = 0; i < stack->card_count; i++)
     {
         if (i != index && newer(stack, i, index))
         {
-            below += hud_view_card_height(&stack->cards[i]) + HUD_VIEW_GAP;
+            below += hud_view_card_height(&stack->cards[i], rect.width) + HUD_VIEW_GAP;
         }
     }
-    float room = area->right - 2.0f * HUD_VIEW_MARGIN;
-    rect.width = room > 0.0f && room < HUD_VIEW_CARD_WIDTH ? std::floor(room) : HUD_VIEW_CARD_WIDTH;
-    rect.height = hud_view_card_height(&stack->cards[index]);
+    rect.height = hud_view_card_height(&stack->cards[index], rect.width);
     rect.x = area->right - HUD_VIEW_MARGIN - rect.width;
     rect.y = area->bottom - below - rect.height;
     rect.shown = rect.y >= area->top && rect.x >= 0.0f;
@@ -586,6 +631,8 @@ static void draw_steps(const HudCard* card, float x, float y, float width, float
 
 static void draw_card(const HudCard* card, HudRect rect, float block, uint64_t now_ms)
 {
+    HudCard narrow;
+    card = card_at_width(card, rect.width, &narrow);
     const RetroUiPalette* palette = retro_ui_palette();
     float in = retro_ui_ease_out(now_ms, card->since_ms, SLIDE_MS);
     float fade = card->alpha * in;
@@ -611,7 +658,7 @@ static void draw_card(const HudCard* card, HudRect rect, float block, uint64_t n
         line_x += chip_width + 4.0f * block;
     }
     TitleLines lines = {};
-    split_title(card, &lines);
+    split_title(card, rect.width, &lines);
     float corner_width = card->corner[0] != '\0' ? (text_width(card->corner) + 4.0f) * block : 0.0f;
     retro_ui_layer_clip(line_x, y, x + width - PAD_RIGHT * block - corner_width - line_x, height);
     key_text_draw(lines.first, &WORDS_KEY, line_x, chip_y + 2.0f * block, block, palette->text, fade);

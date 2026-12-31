@@ -15,8 +15,8 @@
 //   M LABEL           [ control                         ] [END]
 //
 //   M      the override boxes: a square per layer (core, folder, game), filled
-//          while it holds a value (or one glyph, `marker`), with tooltips. Its
-//          space is kept when there's none, so rows line up.
+//          while it holds a value, with tooltips. Their space can be kept
+//          without them (`marker_column`), so rows line up.
 //   LABEL  in a column `label_width` wide, so the controls line up.
 //   END    a button at the right edge (e.g. RESET). The controls leave room
 //          for it when the row has one, shown or hidden.
@@ -51,10 +51,7 @@ struct RetroUiRow
 {
     const char* id            = nullptr;   // unique among the window's rows
     bool        marker_column = false;     // the marker's space (the boxes' too) without boxes
-    const char* marker        = nullptr;   // nullptr: none
-    uint32_t    marker_color  = 0;         // 0xAARRGGBB
-    const char* marker_help   = nullptr;
-    // Or the override boxes (Andrés, 2026-12-17; squares everywhere 2026-12-22):
+    // The override boxes (Andrés, 2026-12-17; squares everywhere 2026-12-22):
     // three small squares, one per layer (core, folder, game), each filled with
     // its color (the palette's override_*) while that layer holds a value, else only outlined in it.
     // The marker column is always their width; a row without boxes (one no
@@ -110,15 +107,8 @@ bool retro_ui_row_end(const RetroUiRow* row);
 // hold; letting go of it after that isn't a press).
 bool retro_ui_row_end_held();
 
-// The next control leaves room after it for a button with this label (drawn
-// with retro_ui_row_button). Inside or outside a row.
-void retro_ui_reserve_button(const char* label);
-
-// A button right after the last control, on the same line.
-bool retro_ui_row_button(const char* id, const char* label);
-
 // Controls. Each fills the width left on its line (less the end button's
-// room inside a row, and a reserved button's). True when the value changed.
+// room inside a row). True when the value changed.
 
 // The next control is `width` wide instead (a field sized for what it holds).
 void retro_ui_next_width(float width);
@@ -138,9 +128,6 @@ bool retro_ui_number_field_unit(const char* id, int32_t* value, int32_t step, co
 // `min` and `max`; `format` e.g. "%.1f S". Numbers are fields, not sliders
 // (Andrés, 2026-12-20).
 bool retro_ui_real_field(const char* id, float* value, float min, float max, float step, const char* format);
-// The width of a number field that shows up to `widest` (e.g. "9999"), its
-// - and + buttons included: a field sized for what it holds (retro_ui_next_width).
-float retro_ui_number_field_width(const char* widest);
 bool retro_ui_slider(const char* id, float* value, float min, float max, const char* format);
 // ... by steps from `min`: the keys move it one step each. `text`: its value, written.
 bool retro_ui_slider_steps(const char* id, float* value, float min, float max, float step, const char* text);
@@ -240,9 +227,6 @@ void retro_ui_next_choice_led(bool lit);
 void retro_ui_next_choice_picture(const UiIconPicture* picture);
 // Inside a choice: its list opened this frame (read what it lists afresh).
 bool retro_ui_choice_opened();
-// The next choice opens its list now, as if its field were pressed (MENU >
-// DEBUG shows a page's choice page so).
-void retro_ui_next_choice_open();
 
 // --- retro_ui_controls_lists.cpp: list rows, clipped lists, tables ----------
 
@@ -325,10 +309,6 @@ bool retro_ui_begin_table_part(const char* id, const RetroUiColumn* columns, uin
 // language): focus and keyboard navigation stay on it.
 bool retro_ui_id_button(const char* id, const char* label);
 
-// A square button as tall as a control with a triangle pointing up (or
-// down): moves an item along a list.
-bool retro_ui_move_button(const char* id, bool up);
-
 // Buttons at the right end of a line, in order. `same_line`: on the line of
 // the last item (e.g. after a check box); otherwise on a line of their own.
 // Returns the index of the one pressed, or -1.
@@ -363,27 +343,18 @@ float retro_ui_equal_buttons_width(const RetroUiRowButton* buttons, uint32_t cou
 // index of the one pressed, or -1.
 int32_t retro_ui_fitting_buttons(const RetroUiRowButton* buttons, uint32_t count);
 
-// A button of a set where one is chosen (QUICK MENU's save slots): `label`
-// on a `width` x `height` button. True when pressed, and while it has the
-// keyboard focus: the arrows move the choice along the set.
+// A game of RECENT GAMES' shelf: a `width` x `height` button with a picture, a
+// black area `picture_height` tall across the top, and the label under it. True
+// when pressed (a click or A; the focus alone only browses).
 //
-// With a picture (`picture_height` > 0): a black area that tall across the
-// top, the label under it. `texture` (the toolkit's texture id; 0: none,
-// `empty` dimmed in the middle instead) is drawn `image_width` x
-// `image_height` in the middle of that area, [0, u_max] x [0, v_max] of it,
-// sampled bilinear (a thumbnail smaller than its picture).
+// `texture` (the toolkit's texture id; 0: none, `empty` dimmed in the middle
+// instead) is drawn `image_width` x `image_height` in the middle of that area,
+// [0, u_max] x [0, v_max] of it, sampled bilinear (a thumbnail smaller than its
+// picture).
 struct RetroUiTile
 {
-    float    width  = 0.0f;
-    float    height = 0.0f;
-    uint32_t face   = 0;       // 0xAARRGGBB; 0: the theme's (another color sets it apart, e.g. a slot in use)
-    bool     chosen = false;   // edged, `edge` pixels wide, in the theme's light color (over the picture)
-    float    edge   = 0.0f;
-    bool     focus  = false;   // the keyboard focus goes to it now (one chosen otherwise: 1-9, opening)
-    // The focus on it picks it, as a click does (a grid of slots). False: only
-    // a click or A (a tile that moves what's shown, RECENT GAMES' shelf).
-    bool     pick_on_focus = true;
-
+    float       width          = 0.0f;
+    float       height         = 0.0f;
     float       picture_height = 0.0f;
     uint64_t    texture        = 0;
     float       image_width    = 0.0f;
@@ -589,12 +560,11 @@ struct RetroUiQuestion
 };
 RetroUiAnswer retro_ui_question(const RetroUiQuestion* question, bool asking);
 
-// A page's modal (page mode, Andrés 2026-12-02): its screen is dark, 90%, over
-// what is behind, whatever BACKGROUND TRANSPARENCY says; its answers are big
-// buttons low on the screen: one under the other held upright (two in a row
-// when there are more than two), in a row
-// sideways (one alone keeps the width of one of two).
-constexpr uint32_t RETRO_UI_MODAL_DARK_ALPHA = 0xE6000000u;
+// A page's modal (page mode, Andrés 2026-12-02): its screen has every
+// widget's backdrop (retro_ui_widget_backdrop) over what is behind; its answers
+// are big buttons low on the screen: one under the other held upright (two in
+// a row when there are more than two), in a row sideways (one alone keeps the
+// width of one of two).
 constexpr float    RETRO_UI_MODAL_BUTTON = 24.0f;   // retro pixels tall
 
 struct RetroUiModalButton
@@ -711,9 +681,7 @@ void retro_ui_down_to(float y);         // the next item starts at least `y` dow
 void retro_ui_space(float width, float height);
 void retro_ui_spacing();
 void retro_ui_separator();
-void retro_ui_indent();
-void retro_ui_unindent();
-void retro_ui_indent_by(float width);     // ...`width` instead of the theme's step (pair with the same width)
+void retro_ui_indent_by(float width);     // the next lines start that much further right (pair with the same width)
 void retro_ui_unindent_by(float width);
 
 // The scroll area (or window) scrolls so the last line is in its middle: a
@@ -802,8 +770,6 @@ void retro_ui_dim_label(const char* text, const char* help);
 // left corner, until the next canvas. Its corner is on a whole pixel. Colors
 // are ARGB (alpha used).
 void retro_ui_canvas(float width, float height);
-// The canvas over the last item instead (a button with a picture drawn over it), taking no room.
-void retro_ui_canvas_on_item();
 void retro_ui_canvas_rect(float x, float y, float width, float height, uint32_t argb);
 // An icon or the user's own picture (ui_icons.h) in a `side` square.
 void retro_ui_canvas_picture(float x, float y, float side, const UiIconPicture* picture, uint32_t argb);

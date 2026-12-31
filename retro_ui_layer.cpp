@@ -3,11 +3,8 @@
 
 #include "retro_ui.h"
 
-#include <cmath>
-
 #include "imgui.h"
 #include "imgui_internal.h"   // ImGuiWindow, the window list
-#include "pixel_font_imgui.h"
 #include "retro_ui_context.h"
 #include "retro_ui_internal.h"
 
@@ -34,7 +31,7 @@ void retro_ui_begin_layer(const char* id, ImFont* pixel_font, int32_t scale, boo
         ImGui::BringWindowToDisplayBack(ImGui::GetCurrentWindow());
     }
     retro_ui_internal_push_pixel_font(pixel_font, static_cast<float>(scale));
-    retro_ui_internal_use_nearest_sampler();
+    retro_ui_internal_text_sampler(ImGui::GetWindowDrawList());
 }
 
 void retro_ui_end_layer()
@@ -54,12 +51,11 @@ bool retro_ui_rounded()
     return retro_ui_palette()->corner_radius > 0u;
 }
 
-// The corner radius in window pixels. The layer's font is 8 x block pixels,
-// so the block is read back from it (callers don't pass the scale).
+// The corner radius in window pixels, the block read back from the layer's font
+// (callers don't pass the scale).
 static float corner_pixels()
 {
-    float block = std::floor(ImGui::GetFontSize() / PIXEL_FONT_IMGUI_UNIT + 0.5f);
-    return static_cast<float>(retro_ui_palette()->corner_radius) * block;
+    return retro_ui_internal_corner(retro_ui_internal_block());
 }
 
 void retro_ui_layer_face(float x, float y, float width, float height, uint32_t argb)

@@ -41,12 +41,7 @@ static void draw_raised(ImVec2 min, ImVec2 max, float block)
         draw_list->AddRect(min, max, retro_ui_color_imgui(retro_ui_palette()->button_dark), corner(), 0, block);
         return;
     }
-    ImU32 light = retro_ui_color_imgui(retro_ui_palette()->button_light);
-    ImU32 dark = retro_ui_color_imgui(retro_ui_palette()->button_dark);
-    draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), light);
-    draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), light);
-    draw_list->AddRectFilled(ImVec2(min.x, max.y - block), max, dark);
-    draw_list->AddRectFilled(ImVec2(max.x - block, min.y), max, dark);
+    retro_ui_internal_bevel_strips(draw_list, min, max, block, retro_ui_palette()->button_light, retro_ui_palette()->button_dark);
 }
 
 // The button being drawn is greyed: by retro_ui_grey_button_sized, or drawn
@@ -168,11 +163,6 @@ float retro_ui_item_height()
     return SIDE_PANEL_ROW * retro_ui_internal_block();
 }
 
-float retro_ui_item_step()
-{
-    return retro_ui_item_height() + ImGui::GetStyle().ItemSpacing.y;
-}
-
 bool retro_ui_item_button(const char* label, float width, bool primary)
 {
     float shown_width = width > 0.0f ? width : ImGui::GetContentRegionAvail().x;
@@ -231,10 +221,18 @@ static bool choice_button(uint32_t index, const char* label, bool chosen, float 
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     if (chosen)
     {
-        // Pressed in: the highlight color, sunken (dark top and left).
-        draw_list->AddRectFilled(min, max, retro_ui_color_imgui(palette->highlight));
-        draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), retro_ui_color_imgui(palette->button_dark));
-        draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), retro_ui_color_imgui(palette->button_dark));
+        // Pressed in: the highlight color, sunken (dark top and left); as
+        // round as the raised ones beside it, with draw_raised's edge then.
+        fill_face(min, max, palette->highlight);
+        if (corner() > 0.0f)
+        {
+            draw_raised(min, max, block);
+        }
+        else
+        {
+            draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), retro_ui_color_imgui(palette->button_dark));
+            draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), retro_ui_color_imgui(palette->button_dark));
+        }
     }
     else
     {
@@ -257,8 +255,7 @@ static bool choice_button(uint32_t index, const char* label, bool chosen, float 
     return clicked;
 }
 
-bool retro_ui_choice_buttons_help(const char* id, const RetroUiChoiceButton* buttons, uint32_t count, uint32_t* current,
-                                  float width)
+bool retro_ui_choice_buttons(const char* id, const RetroUiChoiceButton* buttons, uint32_t count, uint32_t* current, float width)
 {
     float row = width > 0.0f ? width : ImGui::GetContentRegionAvail().x;
     row = row > 1.0f ? row : 1.0f;
@@ -283,30 +280,6 @@ bool retro_ui_choice_buttons_help(const char* id, const RetroUiChoiceButton* but
             retro_ui_disabled_item_tooltip(buttons[i].help);
         }
         retro_ui_end_disabled();
-    }
-    ImGui::PopID();
-    return changed;
-}
-
-bool retro_ui_choice_buttons_equal(const char* id, const char* const* labels, uint32_t count, uint32_t* current,
-                                   float width)
-{
-    float row = width > 0.0f ? width : ImGui::GetContentRegionAvail().x;
-    row = row > 1.0f ? row : 1.0f;
-    float gap = ImGui::GetStyle().ItemSpacing.x;
-    bool changed = false;
-    ImGui::PushID(id);
-    for (uint32_t i = 0; i < count; i++)
-    {
-        if (i > 0)
-        {
-            ImGui::SameLine(0.0f, gap);
-        }
-        if (choice_button(i, labels[i], i == *current, retro_ui_internal_equal_column(row, gap, count, i)) && i != *current)
-        {
-            *current = i;
-            changed = true;
-        }
     }
     ImGui::PopID();
     return changed;
@@ -378,16 +351,8 @@ void retro_ui_end_list()
         return;   // a flat theme: no edge
     }
     // Sunken, as the scroll bar's track: dark top and left, light bottom and right.
-    ImVec2 min = ImGui::GetItemRectMin();
-    ImVec2 max = ImGui::GetItemRectMax();
-    float block = retro_ui_internal_block();
-    ImDrawList* draw_list = ImGui::GetWindowDrawList();
-    ImU32 dark = retro_ui_color_imgui(retro_ui_palette()->panel_dark);
-    ImU32 light = retro_ui_color_imgui(retro_ui_palette()->panel_light);
-    draw_list->AddRectFilled(min, ImVec2(max.x, min.y + block), dark);
-    draw_list->AddRectFilled(min, ImVec2(min.x + block, max.y), dark);
-    draw_list->AddRectFilled(ImVec2(min.x, max.y - block), max, light);
-    draw_list->AddRectFilled(ImVec2(max.x - block, min.y), max, light);
+    retro_ui_internal_bevel_strips(ImGui::GetWindowDrawList(), ImGui::GetItemRectMin(), ImGui::GetItemRectMax(),
+                                   retro_ui_internal_block(), retro_ui_palette()->panel_dark, retro_ui_palette()->panel_light);
 }
 
 void retro_ui_raised_item_edge()
@@ -487,14 +452,6 @@ static void tooltip_text(const char* text)
     ImGui::PushTextWrapPos(wrap < room ? wrap : room);
     ImGui::TextUnformatted(text);
     ImGui::PopTextWrapPos();
-}
-
-void retro_ui_named_item_tooltip(const char* name, const char* text)
-{
-    if (!retro_ui_internal_help_item(name, text))
-    {
-        retro_ui_item_tooltip(text);
-    }
 }
 
 void retro_ui_item_tooltip(const char* text)

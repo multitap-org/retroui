@@ -1,4 +1,4 @@
-// side_panel_width: 90% upright, else 230 retro pixels within 60% (70% on a phone) - 90%. side_panel_help_lines: the help bar's lines.
+// side_panel_width: 90% upright, else 230 retro pixels within 60% (70% on a phone) - 90%. side_panel_move: the arrows.
 
 #include <cmath>
 #include <cstdio>
@@ -13,16 +13,6 @@ static void check(float screen_width, float screen_height, float expected, const
     {
         std::printf("FAILED: %s (%.0f x %.0f): %.1f, expected %.1f\n", what, static_cast<double>(screen_width),
                     static_cast<double>(screen_height), static_cast<double>(got), static_cast<double>(expected));
-        g_test_failures++;
-    }
-}
-
-static void check_lines(float text_width, float letter_width, int32_t expected, const char* what)
-{
-    int32_t got = side_panel_help_lines(text_width, letter_width);
-    if (got != expected)
-    {
-        std::printf("FAILED: help lines, %s: %d, expected %d\n", what, static_cast<int>(got), static_cast<int>(expected));
         g_test_failures++;
     }
 }
@@ -102,11 +92,5 @@ int main()
     check(240.0f, 200.0f, 216.0f, "a small window: 90%");
     check(300.0f, 300.0f, 230.0f, "a square isn't upright");
     check(0.0f, 360.0f, 0.0f, "no screen");
-    check_lines(232.0f, 6.0f, 3, "a desktop panel at 1x");
-    check_lines(232.0f, 4.0f, 2, "the same at 3x, letters at 2x");
-    check_lines(132.0f, 4.8f, 5, "a phone upright");
-    check_lines(40.0f, 6.0f, 6, "a sliver: the most");
-    check_lines(900.0f, 3.0f, 2, "very wide: the least");
-    check_lines(0.0f, 6.0f, 2, "no room");
     return test_result("side panel");
 }
