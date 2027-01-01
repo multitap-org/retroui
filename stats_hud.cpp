@@ -18,8 +18,6 @@ static constexpr uint32_t SQUARE_TEXT = 0xFFE0E6F0u;
 static constexpr uint32_t BUTTON_FACE = 0xFF34405Cu;       // the card's level button
 static constexpr uint32_t BUTTON_HELD = 0xFF5878A8u;
 static constexpr uint32_t BAR_DIM = 0x47E0E6F0u;
-static constexpr uint32_t BAR_AMBER = 0xFFF0B840u;
-static constexpr uint32_t BAR_RED = 0xFFF06060u;
 static constexpr uint32_t BAR_GREEN = 0xFF3AD46Au;         // the card's good bars (the square's are white)
 
 static constexpr float CARD_ICON_GAP = 4.0f;  // between the LEDs or bars and their text
@@ -101,8 +99,8 @@ static uint32_t tone_color(StatsHudTone tone, uint32_t good)
     {
         case StatsHudTone::off:   return BAR_DIM;
         case StatsHudTone::good:  return good;
-        case StatsHudTone::worse: return BAR_AMBER;
-        case StatsHudTone::bad:   return BAR_RED;
+        case StatsHudTone::worse: return STATS_HUD_AMBER;
+        case StatsHudTone::bad:   return STATS_HUD_RED;
     }
     return BAR_DIM;
 }
@@ -119,13 +117,9 @@ static void draw_card_bars(const TouchUi* ui, float x, float bottom, const Stats
     }
 }
 
-// The graph's (piccolo's fps_meter.cpp draws the same one).
-static constexpr float GRAPH_WIDTH = 90.0f;
-static constexpr float GRAPH_HEIGHT = 18.0f;
-static constexpr float GRAPH_USUALS = 3.0f;       // the usual time fits this many times in its height
+// The graph's: when a column is late, in usual times, and this card's own.
 static constexpr float GRAPH_LATE = 1.3f;
 static constexpr float GRAPH_VERY_LATE = 2.5f;
-static constexpr float GRAPH_DASH = 3.0f;
 static constexpr float GRAPH_LABEL_GAP = 8.0f;
 static constexpr uint32_t GRAPH_BAR = 0xFF7F96C8u;
 static constexpr uint32_t GRAPH_LINE = 0x99C8D4ECu;
@@ -142,13 +136,13 @@ StatsHudTone stats_hud_graph_tone(float ms, float usual_ms)
 
 float stats_hud_graph_height(float ms, float usual_ms)
 {
-    return usual_ms > 0.0f ? std::fmin(ms / (GRAPH_USUALS * usual_ms), 1.0f) : 0.0f;
+    return usual_ms > 0.0f ? std::fmin(ms / (STATS_HUD_GRAPH_USUALS * usual_ms), 1.0f) : 0.0f;
 }
 
 // The graph's own room, its line of text too (without the gap after it).
 static float graph_room(const TouchUi* ui)
 {
-    return GRAPH_HEIGHT + 3.0f + touch_ui_text_height(ui, TouchText::normal);
+    return STATS_HUD_GRAPH_HEIGHT + 3.0f + touch_ui_text_height(ui, TouchText::normal);
 }
 
 // The dashed line's time, under the graph at the right.
@@ -159,13 +153,13 @@ static void graph_usual_text(const StatsHudCard* card, char* out, size_t size)
 
 static void draw_graph(const TouchUi* ui, const StatsHudCard* card, float x, float y, float width)
 {
-    float bottom = y + GRAPH_HEIGHT;
+    float bottom = y + STATS_HUD_GRAPH_HEIGHT;
     float gap = 1.0f / static_cast<float>(ui->scale);   // one window pixel
     for (uint32_t i = 0; i < STATS_HUD_COLUMNS; i++)
     {
         float left = width * static_cast<float>(i) / static_cast<float>(STATS_HUD_COLUMNS);
         float right = width * static_cast<float>(i + 1) / static_cast<float>(STATS_HUD_COLUMNS);
-        float height = GRAPH_HEIGHT * stats_hud_graph_height(card->graph_ms[i], card->graph_usual_ms);
+        float height = STATS_HUD_GRAPH_HEIGHT * stats_hud_graph_height(card->graph_ms[i], card->graph_usual_ms);
         if (height > 0.0f)
         {
             touch_ui_rect(ui, x + left, bottom - height, right - left - gap, height,
@@ -173,10 +167,10 @@ static void draw_graph(const TouchUi* ui, const StatsHudCard* card, float x, flo
         }
     }
     touch_ui_rect(ui, x, bottom, width, 1.0f, GRAPH_BASE);
-    float line_y = std::floor(bottom - GRAPH_HEIGHT / GRAPH_USUALS);
-    for (float dash = 0.0f; dash < width; dash += 2.0f * GRAPH_DASH)
+    float line_y = std::floor(bottom - STATS_HUD_GRAPH_HEIGHT / STATS_HUD_GRAPH_USUALS);
+    for (float dash = 0.0f; dash < width; dash += 2.0f * STATS_HUD_GRAPH_DASH)
     {
-        touch_ui_rect(ui, x + dash, line_y, std::fmin(GRAPH_DASH, width - dash), 1.0f, GRAPH_LINE);
+        touch_ui_rect(ui, x + dash, line_y, std::fmin(STATS_HUD_GRAPH_DASH, width - dash), 1.0f, GRAPH_LINE);
     }
     char usual[24];
     graph_usual_text(card, usual, sizeof(usual));
@@ -228,7 +222,7 @@ void stats_hud_card_size(const TouchUi* ui, const StatsHudCard* card, float* wid
         graph_usual_text(card, usual, sizeof(usual));
         float under = touch_ui_text_width(ui, card->graph_label, TouchText::normal) + GRAPH_LABEL_GAP +
                       touch_ui_text_width(ui, usual, TouchText::normal);
-        widest = std::fmax(widest, std::fmax(GRAPH_WIDTH, under));
+        widest = std::fmax(widest, std::fmax(STATS_HUD_GRAPH_WIDTH, under));
     }
     int32_t lines = card_lines(card);
     float line = touch_ui_text_height(ui, TouchText::normal);
@@ -264,17 +258,12 @@ StatsHudRect stats_hud_card_button(const TouchUi* ui, const StatsHudCard* card, 
     return rect;
 }
 
-static void draw_button(const TouchUi* ui, const StatsHudCard* card, float x, float y)
+void stats_hud_level_button_draw(float x, float y, float block, uint32_t level, uint32_t face, uint32_t ink)
 {
-    touch_ui_rect(ui, x, y, STATS_HUD_BUTTON, STATS_HUD_BUTTON, card->button_held ? BUTTON_HELD : BUTTON_FACE);
-    uint32_t lines = card->button_lines < STATS_HUD_BUTTON_LINES ? card->button_lines : STATS_HUD_BUTTON_LINES;
-    float left = x + (STATS_HUD_BUTTON - STATS_HUD_BUTTON_WIDTHS[0]) / 2.0f;
-    float height = STATS_HUD_BUTTON_LINE_STEP * static_cast<float>(lines - 1) + 1.0f;
-    float top = y + std::floor((STATS_HUD_BUTTON - height) / 2.0f);
-    for (uint32_t i = 0; i < lines; i++)
-    {
-        touch_ui_rect(ui, left, top + STATS_HUD_BUTTON_LINE_STEP * static_cast<float>(i), STATS_HUD_BUTTON_WIDTHS[i], 1.0f, STATS_HUD_CARD_TEXT);
-    }
+    retro_ui_layer_rect(x, y, STATS_HUD_BUTTON * block, STATS_HUD_BUTTON * block, face);
+    float left = (STATS_HUD_BUTTON * block - port_indicators_ping_width(block)) / 2.0f;
+    float bottom = (STATS_HUD_BUTTON + ping_bar_height(PING_BARS - 1)) / 2.0f * block;
+    port_indicators_draw_bars(x + left, y + bottom, block, level, ink, retro_ui_color_set_alpha(ink, BAR_DIM));
 }
 
 void stats_hud_card_draw(const TouchUi* ui, const StatsHudCard* card, float x, float y)
@@ -291,7 +280,10 @@ void stats_hud_card_draw(const TouchUi* ui, const StatsHudCard* card, float x, f
     float line_y = y + STATS_HUD_CARD_PAD;
     if (card->button_lines > 0)
     {
-        draw_button(ui, card, left, y + height - STATS_HUD_CARD_PAD - STATS_HUD_BUTTON);
+        float block = static_cast<float>(ui->scale);
+        float button_y = y + height - STATS_HUD_CARD_PAD - STATS_HUD_BUTTON;
+        stats_hud_level_button_draw(std::floor(left * block), std::floor(button_y * block), block, card->button_lines,
+                                    card->button_held ? BUTTON_HELD : BUTTON_FACE, STATS_HUD_CARD_TEXT);
     }
     if (button_beside(card))
     {

@@ -407,11 +407,12 @@ static bool card_end(const RetroUiRow* row)
     const RetroUiPalette* palette = retro_ui_palette();
     float block = retro_ui_internal_block();
     ImRect face = face_end(CARD_PAD * block);
+    float rounding = retro_ui_internal_corner(block);   // as a list's card (retro_ui_end_card)
     ImDrawList* draw = ImGui::GetWindowDrawList();
-    draw->AddRectFilled(face.Min, face.Max, retro_ui_color_imgui(palette->button_idle));
+    draw->AddRectFilled(face.Min, face.Max, retro_ui_color_imgui(palette->button_idle), rounding);
     if (card->picked)
     {
-        draw->AddRect(face.Min, face.Max, retro_ui_color_imgui(palette->edge), 0.0f, 0, CARD_PICKED * block);
+        draw->AddRect(face.Min, face.Max, retro_ui_color_imgui(palette->edge), rounding, 0, CARD_PICKED * block);
     }
     ImGui::GetCurrentWindow()->StateStorage.SetFloat(card->id, face.GetHeight());
     face_merge(CARD_PAD * block);

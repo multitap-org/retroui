@@ -11,11 +11,6 @@ constexpr float PAD_GAP = 4.0f;    // between the picture and the pad when the r
 
 static_assert(PAD_EXTRA_SIDE == STATS_HUD_SQUARE && PAD_ALIGN_GAP == STATS_HUD_SQUARE_GAP, "the loose buttons are as the squares");
 
-static size_t side_of(float width, float height)
-{
-    return width > height ? 1 : 0;
-}
-
 static float square_side(const HudSquaresPlace* place)
 {
     return std::floor(STATS_HUD_SQUARE * place->size);
@@ -45,7 +40,7 @@ static bool on_pad_button(const HudSquaresRoom* room, const StatsHudRect* row)
 
 StatsHudRect hud_squares_rect(const HudSquaresPlace* place, const HudSquaresRoom* room)
 {
-    size_t side = side_of(room->width, room->height);
+    int32_t side = pad_screen_side(room->width, room->height);
     StatsHudRect row;
     row.height = square_side(place);
     row.width = static_cast<float>(room->count + 1) * (row.height + STATS_HUD_SQUARE_GAP) - STATS_HUD_SQUARE_GAP;
@@ -107,7 +102,7 @@ static float share(float value, float room)
 
 void hud_squares_move(HudSquaresPlace* place, const StatsHudRect* row, float dx, float dy, float width, float height)
 {
-    size_t side = side_of(width, height);
+    int32_t side = pad_screen_side(width, height);
     // (From where it is: the share itself keeps what whole pixels would lose.)
     float room_x = width - row->width;
     float room_y = height - row->height;

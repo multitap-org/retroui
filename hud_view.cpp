@@ -544,34 +544,14 @@ static void draw_icon_glyph(HudIcon icon, float x, float y, float block, uint32_
         {
             // A pad: its D-pad and a button cut out, two grips.
             static const char* const ROWS[7] = {".......", ".#####.", "##.##.#", "#...###", "##.####", "##...##", "#.....#"};
-            for (int32_t row = 0; row < 7; row++)
-            {
-                for (int32_t column = 0; column < 7; column++)
-                {
-                    if (ROWS[row][column] == '#')
-                    {
-                        retro_ui_layer_rect(x + static_cast<float>(column) * block, y + static_cast<float>(row) * block,
-                                            block, block, color);
-                    }
-                }
-            }
+            retro_ui_layer_pattern(ROWS, 7, x, y, block, color);
             break;
         }
         case HudIcon::no_input:
         {
             // A ring with a bar across it.
             static const char* const ROWS[7] = {"..###..", ".##..#.", "#.#...#", "#..#..#", "#...#.#", ".#..##.", "..###.."};
-            for (int32_t row = 0; row < 7; row++)
-            {
-                for (int32_t column = 0; column < 7; column++)
-                {
-                    if (ROWS[row][column] == '#')
-                    {
-                        retro_ui_layer_rect(x + static_cast<float>(column) * block, y + static_cast<float>(row) * block,
-                                            block, block, color);
-                    }
-                }
-            }
+            retro_ui_layer_pattern(ROWS, 7, x, y, block, color);
             break;
         }
     }
@@ -594,9 +574,7 @@ static void draw_icons(const HudStack* stack, const HudArea* area, float block)
         uint32_t ink = red ? RED_INK : palette->text_highlight;
         float x = rect.x * block;
         float y = rect.y * block;
-        retro_ui_layer_rect(x, y, rect.width * block, (rect.height - CHIP_LIP) * block, face);
-        retro_ui_layer_rect(x, y + (rect.height - CHIP_LIP) * block, rect.width * block, CHIP_LIP * block,
-                            retro_ui_color_darker(face));
+        retro_ui_layer_lipped_face(x, y, rect.width * block, rect.height * block, CHIP_LIP * block, face, retro_ui_color_darker(face));
         float inset = std::floor((HUD_VIEW_ICON - ICON_GLYPH) * 0.5f);
         draw_icon_glyph(chip->icon, x + inset * block, y + (inset - 1.0f) * block, block, ink);
         if (chip->label[0] != '\0')
@@ -618,8 +596,7 @@ static void draw_steps(const HudCard* card, float x, float y, float width, float
         bool lit = i < card->steps_lit || static_cast<int32_t>(i) == card->step_marked;
         float box_x = x + static_cast<float>(i) * (box + 1.0f) * block;
         uint32_t face = retro_ui_color_with_alpha(lit ? palette->highlight : palette->field_face, fade);
-        retro_ui_layer_rect(box_x, y, box * block, (KEY - CHIP_LIP) * block, face);
-        retro_ui_layer_rect(box_x, y + (KEY - CHIP_LIP) * block, box * block, CHIP_LIP * block, retro_ui_color_darker(face));
+        retro_ui_layer_lipped_face(box_x, y, box * block, KEY * block, CHIP_LIP * block, face, retro_ui_color_darker(face));
         const char* label = i < HUD_VIEW_MAX_STEP_LABELS ? card->step_labels[i] : "";
         if (label[0] != '\0')
         {
@@ -651,8 +628,7 @@ static void draw_card(const HudCard* card, HudRect rect, float block, uint64_t n
     {
         float chip_width = (text_width(card->chip) + 2.0f * CHIP_PADDING) * block;
         uint32_t face = retro_ui_color_with_alpha(palette->highlight, fade);
-        retro_ui_layer_rect(line_x, chip_y, chip_width, (CHIP - CHIP_LIP) * block, face);
-        retro_ui_layer_rect(line_x, chip_y + (CHIP - CHIP_LIP) * block, chip_width, CHIP_LIP * block, retro_ui_color_darker(face));
+        retro_ui_layer_lipped_face(line_x, chip_y, chip_width, CHIP * block, CHIP_LIP * block, face, retro_ui_color_darker(face));
         retro_ui_layer_text(line_x + CHIP_PADDING * block, chip_y + block, card->chip,
                             retro_ui_color_with_alpha(palette->text_highlight, fade));
         line_x += chip_width + 4.0f * block;
@@ -712,17 +688,16 @@ static void draw_card(const HudCard* card, HudRect rect, float block, uint64_t n
         {
             float chip_width = key_width(card) * block;
             uint32_t face = retro_ui_color_with_alpha(palette->button_face, fade);
-            retro_ui_layer_rect(second_x, second_y, chip_width, (KEY - CHIP_LIP) * block, face);
+            retro_ui_layer_lipped_face(second_x, second_y, chip_width, KEY * block, CHIP_LIP * block, face, retro_ui_color_darker(face));
             float fill = card->key_fill < 0.0f ? 0.0f : (card->key_fill > 1.0f ? 1.0f : card->key_fill);
             // A held key: lit while held, its ring filling (the button guide's way); else the chip fills.
             float lit = card->hold ? (fill > 0.0f ? 1.0f : 0.0f) : fill;
             if (lit > 0.0f)
             {
-                retro_ui_layer_rect(second_x, second_y, std::floor(chip_width * lit), (KEY - CHIP_LIP) * block,
+                // (With the face's corners: it lies over the face only, the lip stays.)
+                retro_ui_layer_face(second_x, second_y, std::floor(chip_width * lit), (KEY - CHIP_LIP) * block,
                                     retro_ui_color_with_alpha(palette->highlight, fade));
             }
-            retro_ui_layer_rect(second_x, second_y + (KEY - CHIP_LIP) * block, chip_width, CHIP_LIP * block,
-                                retro_ui_color_darker(face));
             retro_ui_layer_text(second_x + CHIP_PADDING * block, second_y, card->key,
                                 retro_ui_color_with_alpha(card->hold && lit > 0.0f ? palette->text_highlight : palette->button_text, fade));
             second_x += chip_width + WORD_GAP * block;

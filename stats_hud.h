@@ -24,8 +24,9 @@
 // frontend's POSITION says (Andrés, 2026-12-18; only the web page's is dragged).
 //
 // Only the widget: the frontend formats the card's lines in its language and
-// keeps its own numbers (piccoletto's REMOTE PLAY; piccolo's STATISTICS chip
-// will draw the same card in levels). Retro pixels throughout; drawn with
+// keeps its own numbers (piccoletto's REMOTE PLAY). piccolo's STATISTICS is a
+// card of its own, with other lines, that shares this one's measures, its
+// graph's rules and its level button. Retro pixels throughout; drawn with
 // touch_ui inside the caller's screen. Layering is the caller's: picture,
 // then the card, then the pad, so a pad's buttons stay on top and keep working.
 
@@ -133,7 +134,9 @@ float stats_hud_card_top(float y, float top, float bottom, float card_height);
 // read on any picture (the mockup's). Retro pixels.
 constexpr uint32_t STATS_HUD_CARD_FACE = 0xE60C1220u;
 constexpr uint32_t STATS_HUD_CARD_EDGE = 0xFF5878A8u;
-constexpr uint32_t STATS_HUD_CARD_EDGE_WARN = 0xFFF0B840u;   // a line of it isn't well
+constexpr uint32_t STATS_HUD_AMBER = 0xFFF0B840u;       // bars and the graph's columns: worse than they should be...
+constexpr uint32_t STATS_HUD_RED = 0xFFF06060u;         // ... and bad
+constexpr uint32_t STATS_HUD_CARD_EDGE_WARN = STATS_HUD_AMBER;   // a line of it isn't well
 constexpr uint32_t STATS_HUD_CARD_TEXT = 0xFFFFFFFFu;
 constexpr uint32_t STATS_HUD_CARD_WARN = 0xFFFFD890u;   // a line that isn't as it should...
 constexpr uint32_t STATS_HUD_CARD_BAD = 0xFFFFB0A8u;    // ... and a bad one
@@ -142,13 +145,17 @@ constexpr float    STATS_HUD_CARD_PAD = 4.0f;           // inside the card
 constexpr float    STATS_HUD_CARD_LINE_GAP = 3.0f;
 
 // The button that changes a card's level, at its bottom left (beside the text
-// on a card of one line). It draws a line for each level: one, two and three
-// (Andrés, 2026-12-26). Bars looked like a phone's signal there (Andrés, 2026-12-20).
-constexpr float    STATS_HUD_BUTTON = 13.0f;      // its side
-constexpr float    STATS_HUD_BUTTON_GAP = 3.0f;   // to what is beside it
-constexpr uint32_t STATS_HUD_BUTTON_LINES = 3;
-constexpr float    STATS_HUD_BUTTON_WIDTHS[STATS_HUD_BUTTON_LINES] = {9.0f, 5.0f, 7.0f};
-constexpr float    STATS_HUD_BUTTON_LINE_STEP = 3.0f;   // from a line's top to the next one's: one pixel each, two between them
+// on a card of one line). It draws a signal's three rising bars
+// (port_indicators.h), as many lit as the level: one, two or three (Andrés, 2026-12-31; it
+// drew one, two or three lines before).
+constexpr float STATS_HUD_BUTTON = 13.0f;      // its side
+constexpr float STATS_HUD_BUTTON_GAP = 3.0f;   // to what is beside it
+
+// The graph of a card's last second.
+constexpr float STATS_HUD_GRAPH_WIDTH = 90.0f;    // at least
+constexpr float STATS_HUD_GRAPH_HEIGHT = 18.0f;
+constexpr float STATS_HUD_GRAPH_USUALS = 3.0f;    // the usual time fits this many times in its height
+constexpr float STATS_HUD_GRAPH_DASH = 3.0f;      // of the line at the usual time, and between two
 
 // The squares' icons (ui_icons.h), this big in them.
 constexpr float STATS_HUD_ICON_SIDE = 16.0f;
@@ -181,7 +188,7 @@ struct StatsHudCard
     uint32_t      graph_after = 0;
     float         graph_usual_ms = 0.0f;
     float         graph_ms[STATS_HUD_COLUMNS] = {};   // oldest first; 0: nothing there
-    uint32_t      button_lines = 0;                   // the level's button: the lines it draws, 1..STATS_HUD_BUTTON_LINES (0: no button)
+    uint32_t      button_lines = 0;                   // the level's button: its lit bars, 1..PING_BARS (0: no button)
     bool          button_held = false;                // a finger is on it
 };
 
@@ -195,6 +202,11 @@ void stats_hud_card_size(const TouchUi* ui, const StatsHudCard* card, float* wid
 
 // The card with its top left at (x, y).
 void stats_hud_card_draw(const TouchUi* ui, const StatsHudCard* card, float x, float y);
+
+// The level's button, for both frontends' cards: its face with its top left at
+// (x, y), and its bars, the first `level` in `ink` and the others dim. Window
+// pixels; `block`: how many a retro pixel is.
+void stats_hud_level_button_draw(float x, float y, float block, uint32_t level, uint32_t face, uint32_t ink);
 
 // Where a finger presses the level's button of a card at (x, y): the card's
 // whole corner, since the button alone is small for one. Empty without a button.

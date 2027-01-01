@@ -85,6 +85,7 @@ int main()
     edit->frame = place.frame;
     PadEditor* editor = &edit->editor;
     editor->look = &edit->look;
+    edit->layout->look = &edit->look;   // (the layout's own, as in both frontends)
     editor->buttons = &edit->buttons;
     editor->rounding = edit->layouts.rounding;
     editor->snap = false;

@@ -1,6 +1,6 @@
 // A touch pad layout's data: the group keys (their names are EDIT LAYOUT's), the user's edits (reset,
 // load, save, alpha), the rectangles of parts and groups in dp, the shown part,
-// the color group, the frames and dp to retro pixels. How a part looks is in
+// the frames and dp to retro pixels. How a part looks is in
 // pad_layout_parts.cpp; the layout being played is in pad_layout_play.cpp.
 
 #include "pad_layout.h"
@@ -146,60 +146,14 @@ static float edge_share(float middle, float size)
     return middle > size * 2.0f / 3.0f ? 1.0f : 0.5f;
 }
 
-// With a six-button style: the cell (0..5) of a part in the 3 x 2 face, or
-// -1. Below A B C on the RetroPad's Y B A, above X Y Z on L X R.
-static int32_t six_face_cell(const PadLayout* layout, const PadPart* part)
-{
-    if (layout->style == nullptr || !layout->style->six_face)
-    {
-        return -1;
-    }
-    RetroPadButton button = RetroPadButton::b;
-    if (!retropad_button_for_part(part->id, &button))
-    {
-        return -1;
-    }
-    switch (button)
-    {
-        case RetroPadButton::y: return 0;
-        case RetroPadButton::b: return 1;
-        case RetroPadButton::a: return 2;
-        case RetroPadButton::l: return 3;
-        case RetroPadButton::x: return 4;
-        case RetroPadButton::r: return 5;
-        default:                return -1;
-    }
-}
-
 void pad_layout_part_rect(const PadLayout* layout, int32_t part, float* x, float* y, float* width, float* height)
 {
-    PadPart cell_part = layout->parts[part];
-    const PadPart* p = &cell_part;
+    const PadPart* p = &layout->parts[part];
     float x0 = 0.0f;
     float y0 = 0.0f;
     float x1 = 0.0f;
     float y1 = 0.0f;
-    int32_t cell = six_face_cell(layout, p);
-    if (cell >= 0)
-    {
-        // Six buttons in the face buttons' box, a 3 x 2 grid, each a square
-        // a little smaller than its cell; they move and resize as the face.
-        cell_part.group = PadGroup::face;
-        default_group_box(layout, PadGroup::face, &x0, &y0, &x1, &y1);
-        float cell_width = (x1 - x0) / 3.0f;
-        float cell_height = (y1 - y0) / 2.0f;
-        float side = (cell_width < cell_height ? cell_width : cell_height) * 0.9f;
-        int32_t column = cell % 3;
-        int32_t row = cell < 3 ? 1 : 0;
-        cell_part.x = x0 + cell_width * static_cast<float>(column) + (cell_width - side) * 0.5f;
-        cell_part.y = y0 + cell_height * static_cast<float>(row) + (cell_height - side) * 0.5f;
-        cell_part.width = side;
-        cell_part.height = side;
-    }
-    else
-    {
-        default_group_box(layout, p->group, &x0, &y0, &x1, &y1);
-    }
+    default_group_box(layout, p->group, &x0, &y0, &x1, &y1);
     const PadGroupEdit* edit = &layout->groups[static_cast<int32_t>(p->group)];
     // Resized around the group's middle, then moved.
     float middle_x = (x0 + x1) * 0.5f;
@@ -256,7 +210,7 @@ static bool styled_part(const PadLayout* layout, int32_t part, PadPart* shown)
 
 bool pad_layout_shown_part(const PadLayout* layout, int32_t part, PadPart* shown)
 {
-    return styled_part(layout, part, shown) && !layout->groups[static_cast<int32_t>(pad_layout_color_group(layout, shown))].hidden;
+    return styled_part(layout, part, shown) && !layout->groups[static_cast<int32_t>(shown->group)].hidden;
 }
 
 bool pad_layout_offers_group(const PadLayout* layout, PadGroup group)
@@ -264,7 +218,7 @@ bool pad_layout_offers_group(const PadLayout* layout, PadGroup group)
     for (int32_t i = 0; i < layout->count; i++)
     {
         PadPart shown;
-        if (styled_part(layout, i, &shown) && pad_layout_color_group(layout, &shown) == group)
+        if (styled_part(layout, i, &shown) && shown.group == group)
         {
             return true;
         }
@@ -272,51 +226,45 @@ bool pad_layout_offers_group(const PadLayout* layout, PadGroup group)
     return false;
 }
 
-PadGroup pad_layout_color_group(const PadLayout* layout, const PadPart* part)
+int32_t pad_layout_dpad_middle(const PadLayout* layout, PadGroup group)
 {
-    if (six_face_cell(layout, part) >= 0)
+    if (group != PadGroup::dpad && group != PadGroup::second_dpad)
     {
-        return PadGroup::face;
+        return -1;
     }
-    return part->group;
+    for (int32_t i = 0; i < layout->count; i++)
+    {
+        RetroPadButton button = RetroPadButton::b;
+        if (layout->parts[i].group == group && !retropad_button_for_part(layout->parts[i].id, &button))
+        {
+            return i;   // (the middle square is the one with no button)
+        }
+    }
+    return -1;
 }
 
 uint32_t pad_layout_arm_way(const PadLayout* layout, int32_t part)
 {
     const PadPart* arm = &layout->parts[part];
-    if (arm->group != PadGroup::dpad && arm->group != PadGroup::second_dpad)
+    int32_t index = pad_layout_dpad_middle(layout, arm->group);
+    if (index < 0 || index == part)
     {
         return 0;
     }
-    for (int32_t i = 0; i < layout->count; i++)
-    {
-        const PadPart* middle = &layout->parts[i];
-        RetroPadButton button = RetroPadButton::b;
-        if (middle->group != arm->group || retropad_button_for_part(middle->id, &button))
-        {
-            continue;   // (the middle square is the one with no button)
-        }
-        float half = arm->width * 0.5f;
-        RetroPadButton way = arm->y < middle->y - half   ? RetroPadButton::up
-                             : arm->y > middle->y + half ? RetroPadButton::down
-                             : arm->x < middle->x - half ? RetroPadButton::left
-                                                         : RetroPadButton::right;
-        return i == part ? 0 : 1u << static_cast<uint32_t>(way);
-    }
-    return 0;
+    const PadPart* middle = &layout->parts[index];
+    float half = arm->width * 0.5f;
+    RetroPadButton way = arm->y < middle->y - half   ? RetroPadButton::up
+                         : arm->y > middle->y + half ? RetroPadButton::down
+                         : arm->x < middle->x - half ? RetroPadButton::left
+                                                     : RetroPadButton::right;
+    return 1u << static_cast<uint32_t>(way);
 }
 
-// Whether part `part` is shown and sits in `group`: a six-face style's L / R
-// in the face buttons' (where pad_layout_part_rect puts them), never in
-// their shoulders' with the hidden L2 / R2 (a box spanning both, R23).
+// Whether part `part` is shown and in `group`.
 static bool part_in_group(const PadLayout* layout, int32_t part, PadGroup group)
 {
     PadPart shown;
-    if (!pad_layout_shown_part(layout, part, &shown))
-    {
-        return false;
-    }
-    return pad_layout_color_group(layout, &layout->parts[part]) == group;
+    return pad_layout_shown_part(layout, part, &shown) && shown.group == group;
 }
 
 bool pad_layout_has_group(const PadLayout* layout, PadGroup group)

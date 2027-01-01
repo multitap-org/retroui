@@ -50,14 +50,19 @@ constexpr float COLUMN_WORDS = 6.0f + NAME_LINE + LINE_GAP + TEXT_LINE + LINE_GA
 // The buttons and the hint at the bottom of the card's words.
 constexpr float BUTTONS_AND_HINT = BUTTON_HEIGHT + LINE_GAP + TEXT_LINE;
 
+double continue_view_aspect(uint32_t aspect_width, uint32_t aspect_height)
+{
+    if (aspect_width > 0 && aspect_height > 0)
+    {
+        return static_cast<double>(aspect_width) / static_cast<double>(aspect_height);
+    }
+    return 4.0 / 3.0;
+}
+
 void continue_view_picture_size(uint32_t aspect_width, uint32_t aspect_height, float max_width, float max_height,
                                 float* width, float* height)
 {
-    double aspect = 4.0 / 3.0;
-    if (aspect_width > 0 && aspect_height > 0)
-    {
-        aspect = static_cast<double>(aspect_width) / static_cast<double>(aspect_height);
-    }
+    double aspect = continue_view_aspect(aspect_width, aspect_height);
     // As tall as it may be; narrower when that's too wide.
     double fit_height = static_cast<double>(max_height);
     double fit_width = std::floor(fit_height * aspect + 0.5);

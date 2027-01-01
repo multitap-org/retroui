@@ -237,9 +237,16 @@ static bool page_choice_item(const char* label, bool selected)
     bool held = ImGui::IsMouseDown(ImGuiMouseButton_Left) &&
                 ImGui::GetActiveID() == ImGui::GetID(label) && ImGui::IsMouseHoveringRect(corner, end);
     float lip = TOUCH_UI_BUTTON_LIP * block;
+    float rounding = retro_ui_internal_corner(block);
     if (held)
     {
-        draw_list->AddRectFilled(ImVec2(corner.x, corner.y + lip), end, retro_ui_color_imgui(palette->button_face));
+        draw_list->AddRectFilled(ImVec2(corner.x, corner.y + lip), end, retro_ui_color_imgui(palette->button_face), rounding);
+    }
+    else if (rounding > 0.0f)
+    {
+        // The lip's whole rounded shape, the face over all but its bottom band (touch_ui_lipped_face).
+        draw_list->AddRectFilled(corner, end, retro_ui_color_imgui(TOUCH_UI_LIP_SHADE), rounding);
+        draw_list->AddRectFilled(corner, ImVec2(end.x, end.y - lip), retro_ui_color_imgui(palette->button_idle), rounding);
     }
     else
     {
@@ -256,7 +263,7 @@ static bool page_choice_item(const char* label, bool selected)
     if (selected)
     {
         ImGui::SetItemDefaultFocus();
-        draw_list->AddRect(corner, end, retro_ui_color_imgui(palette->text_highlight), 0.0f, 0, block);
+        draw_list->AddRect(corner, end, retro_ui_color_imgui(palette->text_highlight), rounding, 0, block);
     }
     const char* text_end = ImGui::FindRenderedTextEnd(label);
     float y = std::floor(corner.y + (height - lip - ImGui::GetFontSize()) * 0.5f) + (held ? lip : 0.0f);

@@ -59,7 +59,7 @@ static void kind_colors(const RetroUiPalette* palette, const PadPart* part, uint
     }
     else if (part->group == PadGroup::face)
     {
-        // By the RetroPad button; any other face part (a six-face style's
+        // By the RetroPad button; any other face part (a six-button pad's
         // C / Z on L / R) takes A's.
         RetroPadButton button = RetroPadButton::a;
         if (!retropad_button_for_part(part->id, &button))
@@ -153,12 +153,11 @@ static float part_pixel(const TouchUi* ui, const PadPart* part)
 float pad_layout_label_pixel(const TouchUi* ui, const PadFrame* frame, const PadLayout* layout, const PadPart* shown)
 {
     float pixel = font_pixel(ui, shown->size);
-    PadGroup group = pad_layout_color_group(layout, shown);
     float edges = 3.0f * window_pixels(ui, 1.0f);   // the outline on both sides and a line's room
     for (int32_t i = 0; i < layout->count; i++)
     {
         PadPart part;
-        if (!pad_layout_shown_part(layout, i, &part) || part.label[0] == '\0' || pad_layout_color_group(layout, &part) != group)
+        if (!pad_layout_shown_part(layout, i, &part) || part.label[0] == '\0' || part.group != shown->group)
         {
             continue;
         }
@@ -246,17 +245,7 @@ void pad_layout_part_screen_rect(const TouchUi* ui, const PadFrame* frame, const
     // A d-pad: one cell size for all five squares, laid out from the
     // middle one, so every square is the same size at any scale (rounding
     // each on its own made them differ by a pixel, and the arrows with them).
-    PadGroup group = layout->parts[index].group;
-    bool square = group == PadGroup::dpad || group == PadGroup::second_dpad;
-    int32_t middle = -1;
-    for (int32_t i = 0; square && i < layout->count; i++)
-    {
-        RetroPadButton button = RetroPadButton::b;
-        if (layout->parts[i].group == group && !retropad_button_for_part(layout->parts[i].id, &button))
-        {
-            middle = i;
-        }
-    }
+    int32_t middle = pad_layout_dpad_middle(layout, layout->parts[index].group);
     if (middle >= 0)
     {
         float mx = 0.0f;

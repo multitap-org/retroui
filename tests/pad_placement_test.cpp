@@ -105,6 +105,27 @@ int main()
     check(square.id == PadLayoutId::remote_overlay_portrait && !square.below, "nearly square: the overlay");
     check(square.picture_height == 190.0f, "nearly square: the picture keeps the screen");
 
+    // An exactly square one is upright for all of them: the pad, the loose buttons and the squares.
+    PadPlacement even = pad_layouts_place(layouts, 200.0f, 200.0f, 4.0f / 3.0f, 4.0f);
+    check(even.id == PadLayoutId::remote_overlay_portrait && even.picture_height == 200.0f, "square: the upright overlay");
+    PadExtra button;
+    button.x[0] = 0.25f;
+    button.x[1] = 0.75f;
+    PadExtraRect at = pad_extra_rect(&button, 200.0f, 200.0f);
+    check(near(at.x + at.width * 0.5f, 50.0f), "square: a loose button's upright place");
+    HudSquaresPlace even_place;
+    even_place.moved[0] = true;
+    even_place.y[0] = 1.0f;
+    HudSquaresRoom even_room;
+    even_room.width = 200.0f;
+    even_room.height = 200.0f;
+    even_room.count = 4;
+    even_room.frame = &even.frame;
+    even_room.layout = pad_layouts_get(layouts, even.id);
+    StatsHudRect even_row = hud_squares_rect(&even_place, &even_room);
+    check(near(even_row.x, 0.0f) && near(even_row.y, 200.0f - even_row.height), "square: the squares' upright place");
+    check(pad_screen_side(201.0f, 200.0f) == 1 && pad_screen_side(200.0f, 201.0f) == 0, "a side for any other shape");
+
     // A controller's own arrangement, sideways and under the picture; a tall
     // picture keeps the whole RetroPad.
     PadArrangement snes;

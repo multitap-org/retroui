@@ -219,9 +219,14 @@ static bool inside(const PadExtraRect* rect, float x, float y)
     return x >= rect->x && x < rect->x + rect->width && y >= rect->y && y < rect->y + rect->height;
 }
 
+int32_t pad_screen_side(float width, float height)
+{
+    return width > height ? 1 : 0;
+}
+
 PadExtraRect pad_extra_rect(const PadExtra* extra, float width, float height)
 {
-    int32_t side = width > height ? 1 : 0;
+    int32_t side = pad_screen_side(width, height);
     bool area = extra->shape == PadExtraShape::mouse_area;
     PadExtraRect rect;
     rect.width = std::floor(std::fmin((area ? AREA_WIDTH : PAD_EXTRA_SIDE) * extra->size, width));
@@ -251,7 +256,7 @@ void pad_extras_find_place(PadExtras* extras, size_t index, float width, float h
     constexpr int32_t COLUMNS = 9;
     constexpr float SIDEWAYS_Y = 0.72f;
     PadExtra* extra = &extras->extras[index];
-    int32_t side = width > height ? 1 : 0;
+    int32_t side = pad_screen_side(width, height);
     PadExtraRect rect = pad_extra_rect(extra, width, height);
     float middle_y = side == 1 ? SIDEWAYS_Y : 0.5f;
     for (int32_t i = 0; i < ROWS * COLUMNS; i++)
@@ -273,7 +278,7 @@ void pad_extras_find_place(PadExtras* extras, size_t index, float width, float h
 void pad_extras_unstack(PadExtras* extras, float width, float height)
 {
     constexpr float SAME = 0.0005f;
-    int32_t side = width > height ? 1 : 0;
+    int32_t side = pad_screen_side(width, height);
     for (size_t i = 1; i < extras->extras.size(); i++)
     {
         const PadExtra* extra = &extras->extras[i];

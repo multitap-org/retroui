@@ -25,14 +25,17 @@ float port_indicators_ping_width(float block)
     return (static_cast<float>(PING_BARS) * PING_BAR_WIDTH + static_cast<float>(PING_BARS - 1) * PING_BAR_GAP) * block;
 }
 
-void port_indicators_draw_ping(float x, float bottom, float block, bool known, uint32_t ping_ms, uint32_t off_argb)
+void port_indicators_draw_bars(float x, float bottom, float block, uint32_t lit, uint32_t lit_argb, uint32_t off_argb)
 {
-    uint32_t lit = known ? ping_bars_lit(ping_ms) : 0;
-    uint32_t color = known ? ping_color(ping_ms) : off_argb;
     for (uint32_t i = 0; i < PING_BARS; i++)
     {
         float height = ping_bar_height(i) * block;
         fill(x + static_cast<float>(i) * (PING_BAR_WIDTH + PING_BAR_GAP) * block, bottom - height, PING_BAR_WIDTH * block,
-             height, i < lit ? color : off_argb);
+             height, i < lit ? lit_argb : off_argb);
     }
+}
+
+void port_indicators_draw_ping(float x, float bottom, float block, bool known, uint32_t ping_ms, uint32_t off_argb)
+{
+    port_indicators_draw_bars(x, bottom, block, known ? ping_bars_lit(ping_ms) : 0, ping_color(ping_ms), off_argb);
 }

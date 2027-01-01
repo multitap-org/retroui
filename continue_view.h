@@ -124,6 +124,9 @@ struct ContinueViewCard
     float picture_max_height = 0.0f;
 };
 
+// The picture's shape: its width over its height (4:3 when it is unknown).
+double continue_view_aspect(uint32_t aspect_width, uint32_t aspect_height);
+
 // The biggest `aspect_width` : `aspect_height` rectangle inside
 // `max_width` x `max_height`, on whole units (4:3 when the aspect is
 // unknown). Retro pixels on the panel, window pixels too: any unit.
@@ -215,8 +218,8 @@ void continue_view_card_picture_size(const ContinueViewCard* card, float width, 
                                      float* picture_height);
 
 // The phone on its side: the picture as big as fits in `max_width` x
-// `max_height` at its aspect (retro pixels, fractional). The frontend scales
-// for it.
+// `max_height` at its aspect (retro pixels, whole: continue_view_picture_size).
+// The frontend scales for it.
 void continue_view_cover_picture_size(const ContinueViewCard* card, float max_width, float max_height,
                                       float* picture_width, float* picture_height);
 // Draws it at (x, y) with the band over its bottom; its width goes to

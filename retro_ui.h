@@ -413,6 +413,8 @@ void  retro_ui_layer_rect(float x, float y, float width, float height, uint32_t 
 void  retro_ui_layer_face(float x, float y, float width, float height, uint32_t argb);
 void  retro_ui_layer_lipped_face(float x, float y, float width, float height, float lip, uint32_t face, uint32_t lip_color);
 void  retro_ui_layer_outline(float x, float y, float width, float height, float thickness, uint32_t argb);
+// A small picture: a square of `block` for each '#' of its rows.
+void  retro_ui_layer_pattern(const char* const* rows, size_t row_count, float x, float y, float block, uint32_t argb);
 bool  retro_ui_rounded();   // the palette's corner_radius is above 0
 void  retro_ui_layer_text(float x, float y, const char* text, uint32_t argb);
 float retro_ui_layer_text_width(const char* text);

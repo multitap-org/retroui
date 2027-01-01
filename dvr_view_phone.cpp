@@ -317,8 +317,7 @@ static void draw_line(const TouchUi* ui, const DvrViewHint* hint, float x, float
         // The key's ink (less the last letter's gap) and the padding: centred exactly.
         float width = touch_ui_text_width(ui, hint->key, TouchText::normal) - 1.0f + 2.0f * KEY_PAD;
         float chip_y = std::floor(top + (height - KEY_CHIP) * 0.5f);
-        touch_ui_rect(ui, x, chip_y, width, KEY_CHIP, color);
-        touch_ui_rect(ui, x, chip_y + KEY_CHIP - KEY_LIP, width, KEY_LIP, retro_ui_color_darker(color));
+        touch_ui_lipped_face(ui, x, chip_y, width, KEY_CHIP, KEY_LIP, color, retro_ui_color_darker(color));
         touch_ui_text(ui, x + KEY_PAD, text_y, hint->key, label, TouchText::normal);
         x += width + KEY_GAP;
     }

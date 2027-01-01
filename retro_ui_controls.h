@@ -244,12 +244,13 @@ void retro_ui_shown_text(const char* text, char* out, size_t out_size);
 bool retro_ui_list_item(uint32_t index, const char* label, bool selected, const char* note);
 
 // The same (no note), telling a double click apart: `twice` on its second
-// click (it opens or loads the item; the first one was `once`).
+// click (it opens or loads the item; the first one was `once`), and when a
+// gamepad or the keyboard activates the item that is already selected.
 enum class RetroUiClick
 {
     none,
     once,   // clicked or activated
-    twice,  // double-clicked
+    twice,  // double-clicked, or activated while selected
 };
 RetroUiClick retro_ui_list_item_click(uint32_t index, const char* label, bool selected);
 

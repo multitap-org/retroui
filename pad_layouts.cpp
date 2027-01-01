@@ -4,6 +4,7 @@
 #include <cstdio>
 #include <cstdlib>
 
+#include "pad_extras.h"   // pad_screen_side
 #include "pixel_font_imgui.h"
 #include "settings_file.h"
 
@@ -265,7 +266,7 @@ PadPlacement pad_layouts_place(PadLayouts* layouts, float width, float height, f
     placement.picture_height = height;
     bool arranged = pad_layouts_get(layouts, PadLayoutId::arranged_below)->count > 0;
     PadLayoutId below_id = arranged ? PadLayoutId::arranged_below : PadLayoutId::remote_below;
-    if (width >= height)
+    if (pad_screen_side(width, height) == 1)
     {
         placement.id = arranged ? PadLayoutId::arranged_overlay_landscape : PadLayoutId::remote_overlay_landscape;
         placement.frame = fill_screen(pad_layouts_get(layouts, placement.id), width, height);

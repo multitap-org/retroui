@@ -7,6 +7,7 @@
 #include <cstring>
 
 #include "imgui.h"
+#include "imgui_internal.h"   // whether an item was clicked or activated
 #include "retro_ui.h"
 #include "retro_ui_context.h"
 #include "retro_ui_internal.h"
@@ -183,7 +184,10 @@ RetroUiClick retro_ui_list_item_click(uint32_t index, const char* label, bool se
     RetroUiClick click = RetroUiClick::none;
     if (ImGui::Selectable(imgui_label, selected, ImGuiSelectableFlags_AllowDoubleClick))
     {
-        click = ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left) ? RetroUiClick::twice : RetroUiClick::once;
+        // A gamepad or the keyboard has no double click: ACCEPT on the item already selected is the second one.
+        bool accepted = ImGui::GetCurrentContext()->NavActivateId == ImGui::GetItemID();
+        bool twice = accepted ? selected : ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+        click = twice ? RetroUiClick::twice : RetroUiClick::once;
     }
     ImGui::PopID();
     return click;

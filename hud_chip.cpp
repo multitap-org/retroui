@@ -69,10 +69,13 @@ bool hud_chip_draw(HudChip* chip, const TouchUi* ui, const char* id, const char*
     uint32_t lip = retro_ui_color_with_alpha(retro_ui_color_darker(ui->palette.highlight), alpha);
     uint32_t ink = retro_ui_color_with_alpha(ui->palette.text_highlight, alpha);
     float top = held ? y + HUD_CHIP_LIP : y;
-    touch_ui_rect(ui, x, top, width, height - HUD_CHIP_LIP, face);
-    if (!held)
+    if (held)
     {
-        touch_ui_rect(ui, x, y + height - HUD_CHIP_LIP, width, HUD_CHIP_LIP, lip);
+        touch_ui_face(ui, x, top, width, height - HUD_CHIP_LIP, face);
+    }
+    else
+    {
+        touch_ui_lipped_face(ui, x, y, width, height, HUD_CHIP_LIP, face, lip);
     }
     float text_width = touch_ui_text_width(ui, text, TouchText::big);
     touch_ui_text(ui, x + (width - text_width) * 0.5f,

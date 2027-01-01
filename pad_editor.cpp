@@ -265,7 +265,7 @@ static void align_extra(PadEditor* editor, const TouchUi* ui, const PadFrame* fr
 {
     float width = touch_ui_width(ui);
     float height = touch_ui_height(ui);
-    int32_t side = width > height ? 1 : 0;
+    int32_t side = pad_screen_side(width, height);
     EditedThings things;
     edited_things(editor, ui, frame, layout, false, &things);
     float dx = 0.0f;
@@ -289,7 +289,7 @@ static bool drag_extras(PadEditor* editor, const TouchUi* ui, const PadFrame* fr
     }
     float width = touch_ui_width(ui);
     float height = touch_ui_height(ui);
-    int32_t side = width > height ? 1 : 0;
+    int32_t side = pad_screen_side(width, height);
     bool any = false;
     for (size_t i = editor->extras->extras.size(); i > 0; i--)
     {
@@ -709,7 +709,7 @@ static void place_menu(PadEditor* editor, const TouchUi* ui, const PadFrame* fra
 {
     float width = touch_ui_width(ui);
     float height = touch_ui_height(ui);
-    int32_t side = width > height ? 1 : 0;
+    int32_t side = pad_screen_side(width, height);
     float room_x = std::fmax(0.0f, width - menu->width);
     float room_y = std::fmax(0.0f, height - menu->height);
     if (editor->moved[side])
@@ -772,7 +772,7 @@ static void title_row(PadEditor* editor, const TouchUi* ui, const PadExtraRect* 
     touch_ui_area(ui, "##edit_grip", left, y, width, ROW, &held, TouchNav::taps_only);
     if (held && ImGui::IsMouseDragging(ImGuiMouseButton_Left, DRAG_FROM))
     {
-        int32_t side = touch_ui_width(ui) > touch_ui_height(ui) ? 1 : 0;
+        int32_t side = pad_screen_side(touch_ui_width(ui), touch_ui_height(ui));
         ImVec2 delta = ImGui::GetIO().MouseDelta;
         float scale = static_cast<float>(ui->scale);
         // (Kept unrounded: whole pixels would lose a slow finger.)
@@ -799,7 +799,7 @@ static void title_row(PadEditor* editor, const TouchUi* ui, const PadExtraRect* 
 // The menu and what its buttons do. True when DONE was tapped.
 static bool draw_menu(PadEditor* editor, const TouchUi* ui, const PadFrame* frame, PadLayout* layout)
 {
-    bool sideways = touch_ui_width(ui) > touch_ui_height(ui);
+    bool sideways = pad_screen_side(touch_ui_width(ui), touch_ui_height(ui)) == 1;
     Picked kind = picked_kind(editor, layout);
     bool collapsed = editor->collapsed;   // (its button changes it for the next frame)
     PadExtraRect menu;
@@ -839,21 +839,7 @@ bool pad_editor_draw(PadEditor* editor, const TouchUi* ui, const PadFrame* frame
     // The parts (not playable while editing), each group outlined.
     for (int32_t i = 0; i < layout->count; i++)
     {
-        float x = 0.0f;
-        float y = 0.0f;
-        float width = 0.0f;
-        float height = 0.0f;
-        PadPart part;
-        if (!pad_layout_shown_part(layout, i, &part))
-        {
-            continue;   // (not shown in play either)
-        }
-        part.label_pixel = pad_layout_label_pixel(ui, frame, layout, &part);
-        PadSide open = PadSide::none;   // drawn where play draws it
-        pad_layout_part_screen_rect(ui, frame, layout, i, &part, &x, &y, &width, &height, &open);
-        part.group = pad_layout_color_group(layout, &part);   // (a six-face style's L / R: the face colors)
-        pad_part_draw_open(ui, &part, x, y, width, height, layout->alpha, false, layout->overlay, 0.0f, 0.0f, editor->look,
-                           open);
+        pad_layout_draw_part(ui, frame, layout, i, false, 0.0f, 0.0f);   // (as in play)
     }
     for (int32_t g = 0; g < PAD_GROUP_COUNT; g++)
     {

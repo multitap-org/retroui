@@ -172,7 +172,7 @@ static bool two_face_buttons(const PadLayout* layout, int32_t pair[2])
     for (int32_t i = 0; i < layout->count; i++)
     {
         PadPart shown;
-        if (pad_layout_shown_part(layout, i, &shown) && pad_layout_color_group(layout, &shown) == PadGroup::face)
+        if (pad_layout_shown_part(layout, i, &shown) && shown.group == PadGroup::face)
         {
             if (count < 2)
             {
@@ -329,6 +329,26 @@ static bool lit_part(const TouchUi* ui, const PadPart* part, float* stick_x, flo
     return retropad_button_for_part(part->id, &button) && (lit->buttons & (1u << static_cast<uint32_t>(button))) != 0;
 }
 
+// Where a finger takes part `index` (as shown: `shown`), on the screen: a face
+// button's bigger zone (pad_face_zone), any other part's own rectangle.
+static void part_zone(const PadFrame* frame, const PadLayout* layout, int32_t index, const PadPart* shown, float* x, float* y,
+                      float* width, float* height)
+{
+    float part_x = 0.0f;
+    float part_y = 0.0f;
+    float part_width = 0.0f;
+    float part_height = 0.0f;
+    pad_layout_part_rect(layout, index, &part_x, &part_y, &part_width, &part_height);
+    *x = pad_x(frame, part_x);
+    *y = pad_y(frame, part_y);
+    *width = pad_size(frame, part_width);
+    *height = pad_size(frame, part_height);
+    if (shown->group == PadGroup::face && shown->kind == PadPartKind::button)
+    {
+        pad_face_zone(*x, *y, *width, *height, x, y, width, height);
+    }
+}
+
 bool pad_layout_part_at(const PadFrame* frame, const PadLayout* layout, float x, float y)
 {
     // A d-pad takes a finger anywhere in its group's box (dpad_held).
@@ -356,20 +376,11 @@ bool pad_layout_part_at(const PadFrame* frame, const PadLayout* layout, float x,
         {
             continue;
         }
-        float part_x = 0.0f;
-        float part_y = 0.0f;
-        float part_width = 0.0f;
-        float part_height = 0.0f;
-        pad_layout_part_rect(layout, i, &part_x, &part_y, &part_width, &part_height);
-        float zone_x = pad_x(frame, part_x);
-        float zone_y = pad_y(frame, part_y);
-        float zone_width = pad_size(frame, part_width);
-        float zone_height = pad_size(frame, part_height);
-        // The face buttons take a finger in their bigger zone (pad_layout_play).
-        if (shown.group == PadGroup::face && shown.kind == PadPartKind::button)
-        {
-            pad_face_zone(zone_x, zone_y, zone_width, zone_height, &zone_x, &zone_y, &zone_width, &zone_height);
-        }
+        float zone_x = 0.0f;
+        float zone_y = 0.0f;
+        float zone_width = 0.0f;
+        float zone_height = 0.0f;
+        part_zone(frame, layout, i, &shown, &zone_x, &zone_y, &zone_width, &zone_height);
         if (inside(x, y, zone_x, zone_y, zone_width, zone_height))
         {
             return true;
@@ -416,28 +427,15 @@ void pad_layout_play(const TouchUi* ui, const PadFrame* frame, PadLayout* layout
             continue;
         }
         const PadPart* part = &shown;
-        float x = 0.0f;
-        float y = 0.0f;
-        float width = 0.0f;
-        float height = 0.0f;
-        pad_layout_part_rect(layout, i, &x, &y, &width, &height);
-        float screen_x = pad_x(frame, x);
-        float screen_y = pad_y(frame, y);
-        float screen_width = pad_size(frame, width);
-        float screen_height = pad_size(frame, height);
+        float zone_x = 0.0f;
+        float zone_y = 0.0f;
+        float zone_width = 0.0f;
+        float zone_height = 0.0f;
+        part_zone(frame, layout, i, part, &zone_x, &zone_y, &zone_width, &zone_height);
         const TouchFinger* finger = nullptr;
         bool touched = false;
         RetroPadButton button = RetroPadButton::b;
         bool is_button = retropad_button_for_part(part->id, &button);
-        // Where a finger takes it: the face buttons' bigger zone, else the part.
-        float zone_x = screen_x;
-        float zone_y = screen_y;
-        float zone_width = screen_width;
-        float zone_height = screen_height;
-        if (part->group == PadGroup::face && part->kind == PadPartKind::button)
-        {
-            pad_face_zone(screen_x, screen_y, screen_width, screen_height, &zone_x, &zone_y, &zone_width, &zone_height);
-        }
         bool second = part->group == PadGroup::second_dpad;
         bool arm = second || part->group == PadGroup::dpad;
         uint32_t way = pad_layout_arm_way(layout, i);
@@ -507,8 +505,8 @@ void pad_layout_play(const TouchUi* ui, const PadFrame* frame, PadLayout* layout
         {
             float scale = static_cast<float>(ui->scale);
             int32_t side = part->group == PadGroup::right_stick ? 1 : 0;
-            float stick_x = stick_axis(finger->x / scale, screen_x, screen_width);
-            float stick_y = stick_axis(finger->y / scale, screen_y, screen_height);
+            float stick_x = stick_axis(finger->x / scale, zone_x, zone_width);
+            float stick_y = stick_axis(finger->y / scale, zone_y, zone_height);
             layout->finger_stick[side][0] = stick_x;
             layout->finger_stick[side][1] = stick_y;
             if (ui->pad != nullptr)
@@ -523,6 +521,26 @@ void pad_layout_play(const TouchUi* ui, const PadFrame* frame, PadLayout* layout
     layout->played = true;
 }
 
+void pad_layout_draw_part(const TouchUi* ui, const PadFrame* frame, const PadLayout* layout, int32_t index, bool held,
+                          float stick_x, float stick_y)
+{
+    PadPart shown;   // the action / menu button with the frontend's label
+    if (!pad_layout_shown_part(layout, index, &shown))
+    {
+        return;
+    }
+    shown.label_pixel = pad_layout_label_pixel(ui, frame, layout, &shown);
+    // Where it's drawn: the part's place on whole pixels (the fingers
+    // keep the exact rectangle: pad_layout_play).
+    float x = 0.0f;
+    float y = 0.0f;
+    float width = 0.0f;
+    float height = 0.0f;
+    PadSide open = PadSide::none;
+    pad_layout_part_screen_rect(ui, frame, layout, index, &shown, &x, &y, &width, &height, &open);
+    pad_part_draw_open(ui, &shown, x, y, width, height, layout->alpha, held, layout->overlay, stick_x, stick_y, layout->look, open);
+}
+
 void pad_layout_draw(const TouchUi* ui, const PadFrame* frame, PadLayout* layout)
 {
     if (!layout->played)
@@ -532,21 +550,7 @@ void pad_layout_draw(const TouchUi* ui, const PadFrame* frame, PadLayout* layout
     layout->played = false;   // the next frame is played again
     for (int32_t i = 0; i < layout->count && i < PAD_MAX_PARTS; i++)
     {
-        PadPart shown;   // the action / menu button with the frontend's label
-        if (!pad_layout_shown_part(layout, i, &shown))
-        {
-            continue;
-        }
-        shown.label_pixel = pad_layout_label_pixel(ui, frame, layout, &shown);
-        const PadPart* part = &shown;
-        // Where it's drawn: the part's place on whole pixels (the fingers
-        // keep the exact rectangle: pad_layout_play).
-        float draw_x = 0.0f;
-        float draw_y = 0.0f;
-        float draw_width = 0.0f;
-        float draw_height = 0.0f;
-        PadSide open = PadSide::none;
-        pad_layout_part_screen_rect(ui, frame, layout, i, part, &draw_x, &draw_y, &draw_width, &draw_height, &open);
+        const PadPart* part = &layout->parts[i];
         bool touched = (layout->held & (1u << static_cast<uint32_t>(i))) != 0;
         float stick_x = 0.0f;
         float stick_y = 0.0f;
@@ -557,9 +561,6 @@ void pad_layout_draw(const TouchUi* ui, const PadFrame* frame, PadLayout* layout
             stick_x = layout->finger_stick[side][0];
             stick_y = layout->finger_stick[side][1];
         }
-        PadPart drawn = *part;   // a six-face style's L / R take the face colors
-        drawn.group = pad_layout_color_group(layout, part);
-        pad_part_draw_open(ui, &drawn, draw_x, draw_y, draw_width, draw_height, layout->alpha, touched || on_gamepad,
-                           layout->overlay, stick_x, stick_y, layout->look, open);
+        pad_layout_draw_part(ui, frame, layout, i, touched || on_gamepad, stick_x, stick_y);
     }
 }

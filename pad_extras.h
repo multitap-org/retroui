@@ -101,6 +101,11 @@ struct PadExtraRect
     float height = 0.0f;
 };
 
+// Which of two saved places a screen uses: 0 upright, 1 sideways (wider than
+// tall; a square one is upright). One rule for the pad, what is added to it and
+// the squares, so they never take different sides.
+int32_t pad_screen_side(float width, float height);
+
 // Where one is on a `width` x `height` screen, kept inside it.
 PadExtraRect pad_extra_rect(const PadExtra* extra, float width, float height);
 // A place for `index` on a `width` x `height` screen where it is on none of the

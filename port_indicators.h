@@ -50,7 +50,10 @@ constexpr float ping_bar_height(uint32_t bar)
 // LEDs: `count` squares from (x, top), the one at `lit_index` lit (-1: none).
 // Returns their width.
 float port_indicators_draw_leds(float x, float top, float block, uint32_t count, int32_t lit_index, uint32_t off_argb);
-// The ping bars' width.
+// The bars alone, from `x`, bottoms level at `bottom`: the first `lit` in `lit_argb`
+// (the statistics' level button too: stats_hud.h).
+void port_indicators_draw_bars(float x, float bottom, float block, uint32_t lit, uint32_t lit_argb, uint32_t off_argb);
+// Their width.
 float port_indicators_ping_width(float block);
 // The ping bars from `x`, bottoms level at `bottom`: as many lit as the round
 // trip deserves, in its color; all off while not `known`.

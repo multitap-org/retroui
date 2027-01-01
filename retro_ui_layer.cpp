@@ -76,6 +76,20 @@ void retro_ui_layer_lipped_face(float x, float y, float width, float height, flo
     retro_ui_layer_rect(x, y + height - lip, width, lip, lip_color);
 }
 
+void retro_ui_layer_pattern(const char* const* rows, size_t row_count, float x, float y, float block, uint32_t argb)
+{
+    for (size_t row = 0; row < row_count; row++)
+    {
+        for (size_t column = 0; rows[row][column] != '\0'; column++)
+        {
+            if (rows[row][column] == '#')
+            {
+                retro_ui_layer_rect(x + static_cast<float>(column) * block, y + static_cast<float>(row) * block, block, block, argb);
+            }
+        }
+    }
+}
+
 void retro_ui_layer_outline(float x, float y, float width, float height, float thickness, uint32_t argb)
 {
     float radius = corner_pixels();

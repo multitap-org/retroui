@@ -52,12 +52,10 @@ static float draw_chip_filled(float x, float y, float height, float pad, const c
     float width = std::floor(retro_ui_layer_text_width(label)) + 2.0f * pad * block;
     float lip = CHIP_LIP * block;
     float lit = std::floor(width * (fill < 0.0f ? 0.0f : (fill > 1.0f ? 1.0f : fill)) / block) * block;
-    retro_ui_layer_rect(x, y, width, height - lip, face);
-    retro_ui_layer_rect(x, y + height - lip, width, lip, retro_ui_color_darker(face));
+    retro_ui_layer_lipped_face(x, y, width, height, lip, face, retro_ui_color_darker(face));
     if (lit > 0.0f)
     {
-        retro_ui_layer_rect(x, y, lit, height - lip, palette->highlight);
-        retro_ui_layer_rect(x, y + height - lip, lit, lip, retro_ui_color_darker(palette->highlight));
+        retro_ui_layer_lipped_face(x, y, lit, height, lip, palette->highlight, retro_ui_color_darker(palette->highlight));
     }
     float text_y = y + std::floor((height / block - CHIP_LIP - LINE) * 0.5f) * block;
     retro_ui_layer_text(x + pad * block, text_y, label, fill > 0.0f ? palette->text_highlight : color);
@@ -149,8 +147,7 @@ static float draw_resume(const DvrView* view, const DvrViewText* text, float rig
     float x = right - width;
     float lip = CHIP_LIP * block;
     uint32_t face = has_key ? palette->panel_face : palette->button_face;   // apart from its key's chip
-    retro_ui_layer_rect(x, y, width, CHIP * block - lip, face);
-    retro_ui_layer_rect(x, y + CHIP * block - lip, width, lip, retro_ui_color_darker(face));
+    retro_ui_layer_lipped_face(x, y, width, CHIP * block, lip, face, retro_ui_color_darker(face));
     if (has_key)
     {
         uint32_t key_face = retro_ui_face_color(text->resume_face);
@@ -161,8 +158,7 @@ static float draw_resume(const DvrView* view, const DvrViewText* text, float rig
     else if (view->resume_fill > 0.0f)
     {
         float lit = std::floor(width * (view->resume_fill > 1.0f ? 1.0f : view->resume_fill) / block) * block;
-        retro_ui_layer_rect(x, y, lit, CHIP * block - lip, palette->highlight);
-        retro_ui_layer_rect(x, y + CHIP * block - lip, lit, lip, retro_ui_color_darker(palette->highlight));
+        retro_ui_layer_lipped_face(x, y, lit, CHIP * block, lip, palette->highlight, retro_ui_color_darker(palette->highlight));
     }
     retro_ui_layer_text(x + key + CHIP_PAD * block, y + block, resume, has_key ? palette->text : palette->button_text);
     if (retro_ui_internal_held_in(x, y, width, CHIP * block))

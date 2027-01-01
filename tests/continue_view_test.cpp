@@ -89,10 +89,10 @@ int main()
     check_card(256, 384, 180.0f, 0.0f, 120.0f, 180.0f, "DS (2:3): no taller than the card is wide, centered");
     check_card(1, 1, 150.0f, 0.0f, 150.0f, 150.0f, "square: just fits");
 
-    // The phone on its side: the picture as big as the room.
-    check_cover(160, 144, 300.0f, 200.0f, 222.22f, 200.0f, "Game Boy: the room's height");
-    check_cover(256, 384, 300.0f, 200.0f, 133.33f, 200.0f, "DS: the room's height, narrow");
-    check_cover(16, 9, 300.0f, 200.0f, 300.0f, 168.75f, "16:9 wider than the room: its width, shorter");
+    // The phone on its side: the picture as big as the room, in whole retro pixels as the panel's.
+    check_cover(160, 144, 300.0f, 200.0f, 222.0f, 200.0f, "Game Boy: the room's height");
+    check_cover(256, 384, 300.0f, 200.0f, 133.0f, 200.0f, "DS: the room's height, narrow");
+    check_cover(16, 9, 300.0f, 200.0f, 300.0f, 169.0f, "16:9 wider than the room: its width, shorter");
     check_cover(0, 0, 300.0f, 201.0f, 268.0f, 201.0f, "unknown: 4:3");
     check_size(4, 3, 0.5f, 0.5f, 1.0f, 1.0f, "never below one pixel");
 

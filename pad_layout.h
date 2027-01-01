@@ -106,14 +106,11 @@ struct PadGroupEdit
 // set by the frontend; nullptr = the whole RetroPad with its own labels.
 // labels[RetroPadButton]: nullptr = not on this pad (not drawn, takes no
 // finger), "" = the part's own label (the d-pad's arrows), else the name
-// on that controller (CROSS, C, LB...). six_face: A B C below, X Y Z above
-// in the face buttons' place, on the RetroPad's Y B A / L X R (the Genesis
-// cores' places).
+// on that controller (CROSS, C, LB...).
 struct PadStyle
 {
     const char* labels[16] = {};
     bool        sticks     = true;
-    bool        six_face   = false;
 };
 
 struct PadLayout
@@ -177,8 +174,7 @@ const char* pad_group_key(PadGroup group);   // its name in that file
 void pad_layout_set_default_alpha(PadLayout* layout, float alpha);
 
 // Whether any shown part belongs to `group` (a layout without sticks has
-// none; in a six-face style L / R count in the face buttons' group, where
-// they sit). EDIT LAYOUT and the d-pad's touch area go by the shown parts.
+// none). EDIT LAYOUT and the d-pad's touch area go by the shown parts.
 bool pad_layout_has_group(const PadLayout* layout, PadGroup group);
 // The same, hidden or not: whether its style has it (ELEMENTS lists those).
 bool pad_layout_offers_group(const PadLayout* layout, PadGroup group);
@@ -195,10 +191,9 @@ bool pad_layout_shown_part(const PadLayout* layout, int32_t part, PadPart* shown
 // parts' (as pad_layout_has_group counts them); all 0 when it has none.
 void pad_layout_group_rect(const PadLayout* layout, PadGroup group, float* x, float* y, float* width, float* height);
 
-// The group that picks a part's colors: its own, except in a six-face style,
-// where the parts on L / R sit in the face buttons' grid and take the face
-// colors. Draw with a copy of the part whose `group` is this one.
-PadGroup pad_layout_color_group(const PadLayout* layout, const PadPart* part);
+// The middle square of the d-pad in `group`: the part with no button of its
+// own. -1: none (or `group` is no d-pad).
+int32_t pad_layout_dpad_middle(const PadLayout* layout, PadGroup group);
 
 // The way a d-pad's arm is from its middle square: RetroPadButton up / down /
 // left / right's bit, whatever button it plays (a second d-pad's play others);
@@ -253,8 +248,8 @@ enum class PadSide
 // from the middle. With `look`: the theme's pad colors for the part's kind at
 // its opacities instead (alpha and overlay unused), each part outlined. The
 // kind comes from part->group (d-pad, face: by its RetroPad button, shoulders,
-// center), part->kind (stick, action, menu); see pad_layout_color_group for a
-// six-face style's L / R. `open`: a side left open (see PadSide).
+// center) and part->kind (stick, action, menu). `open`: a side left open (see
+// PadSide).
 void pad_part_draw_open(const TouchUi* ui, const PadPart* part, float x, float y, float width, float height, float alpha,
                         bool held, bool overlay, float stick_x, float stick_y, const PadLook* look, PadSide open);
 
@@ -329,6 +324,12 @@ void pad_layout_play(const TouchUi* ui, const PadFrame* frame, PadLayout* layout
 // rectangle. What lies under the pad (piccoletto's HUD card) leaves such a
 // finger to the pad.
 bool pad_layout_part_at(const PadFrame* frame, const PadLayout* layout, float x, float y);
+
+// Draws part `index` where it goes, at its layout's alpha and look; nothing when
+// it isn't shown. In play and in EDIT LAYOUT. `held` and the stick's position:
+// see pad_part_draw_open.
+void pad_layout_draw_part(const TouchUi* ui, const PadFrame* frame, const PadLayout* layout, int32_t index, bool held,
+                          float stick_x, float stick_y);
 
 // Draws the layout's parts (at its alpha, the held ones lit: what
 // pad_layout_play found, and ui->lit); the action button only with

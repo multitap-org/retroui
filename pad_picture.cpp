@@ -81,10 +81,23 @@ static bool replaced_by_six_face(InputMapControl control)
     return false;
 }
 
+// Where a drawing (100 units wide) at the cursor starts, centered in `width`.
+static ImVec2 centered_origin(float width, float unit)
+{
+    ImVec2 origin = ImGui::GetCursorScreenPos();
+    origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
+    return origin;
+}
+
+// A filled rectangle of a drawing at `origin`, in its units.
+static void unit_rect(ImDrawList* draw_list, ImVec2 origin, float unit, float x0, float y0, float x1, float y1, ImU32 color)
+{
+    draw_list->AddRectFilled(ImVec2(origin.x + x0 * unit, origin.y + y0 * unit), ImVec2(origin.x + x1 * unit, origin.y + y1 * unit), color);
+}
+
 static void draw_part(ImDrawList* draw_list, ImVec2 origin, float unit, const PadPicturePart* part, ImU32 color)
 {
-    draw_list->AddRectFilled(ImVec2(origin.x + part->x0 * unit, origin.y + part->y0 * unit),
-                             ImVec2(origin.x + part->x1 * unit, origin.y + part->y1 * unit), color);
+    unit_rect(draw_list, origin, unit, part->x0, part->y0, part->x1, part->y1, color);
 }
 
 // What a drawing is made of; the shoulders and triggers are outside the body.
@@ -100,7 +113,7 @@ static ImU32 part_color(const PadPicturePart* drawn, const PadPictureInk* ink)
     return drawn->y1 <= 10.0f ? ink->shoulder : ink->part;
 }
 
-// Lit (yellow), done (the highlight) or neither; a stick lights for its click and for pushing it.
+// Whether `control` is in `set` (the lit or the done ones); a stick is for its click and for pushing it.
 static bool in_set(const bool* set, InputMapControl control)
 {
     if (control == InputMapControl::count)
@@ -127,21 +140,28 @@ static bool any_of(const PadPictureLit* set, InputMapControl control)
     return in_set(set->lit, control) || in_set(set->done, control);
 }
 
+// A part's color: the theme's LIT or MAPPED one (Andrés, 2026-12-05: never a fixed yellow), else its own.
+static ImU32 lit_color(bool lit, bool done, ImU32 idle)
+{
+    const RetroUiPalette* palette = retro_ui_palette();
+    return lit ? retro_ui_color_imgui(palette->lit) : (done ? retro_ui_color_imgui(palette->lit_done) : idle);
+}
+
+static ImU32 control_color(const PadPictureLit* set, InputMapControl control, ImU32 idle)
+{
+    return lit_color(in_set(set->lit, control), in_set(set->done, control), idle);
+}
+
 // The drawing at `origin` (its top left, 100 x 46 units) in `ink`.
 static void draw_pad_in(ImDrawList* draw_list, ImVec2 origin, const InputLayout* layout, PadView view, const PadPictureLit* set,
                         float unit, const PadPictureInk* ink)
 {
     ImU32 body = ink->body;
     ImU32 part = ink->part;
-    // The theme's LIT and MAPPED colors (Andrés, 2026-12-05: never a fixed yellow).
-    ImU32 light = retro_ui_color_imgui(retro_ui_palette()->lit);
-    ImU32 done = retro_ui_color_imgui(retro_ui_palette()->lit_done);
-    const bool* lit = set->lit;
 
     if (view == PadView::back)
     {
-        draw_list->AddRectFilled(ImVec2(origin.x + 8.0f * unit, origin.y + 10.0f * unit),
-                                 ImVec2(origin.x + 92.0f * unit, origin.y + 44.0f * unit), body);
+        unit_rect(draw_list, origin, unit, 8.0f, 10.0f, 92.0f, 44.0f, body);
         for (size_t p = 0; p < BACK_COUNT; p++)
         {
             // The layout's shoulders and triggers (an SNES pad: L / R only), seen
@@ -153,17 +173,14 @@ static void draw_pad_in(ImDrawList* draw_list, ImVec2 origin, const InputLayout*
             {
                 continue;
             }
-            ImU32 color = in_set(lit, control) ? light : (in_set(set->done, control) ? done : part_color(&BACK[p], ink));
-            draw_part(draw_list, origin, unit, &BACK[p], color);
+            draw_part(draw_list, origin, unit, &BACK[p], control_color(set, control, part_color(&BACK[p], ink)));
         }
         return;
     }
 
     // The body, and the d-pad's middle.
-    draw_list->AddRectFilled(ImVec2(origin.x + 8.0f * unit, origin.y + 10.0f * unit),
-                             ImVec2(origin.x + 92.0f * unit, origin.y + 44.0f * unit), body);
-    draw_list->AddRectFilled(ImVec2(origin.x + 19.0f * unit, origin.y + 19.0f * unit),
-                             ImVec2(origin.x + 25.0f * unit, origin.y + 25.0f * unit), part);
+    unit_rect(draw_list, origin, unit, 8.0f, 10.0f, 92.0f, 44.0f, body);
+    unit_rect(draw_list, origin, unit, 19.0f, 19.0f, 25.0f, 25.0f, part);
     bool six = layout != nullptr && layout->six_face;
     for (size_t p = 0; p < PART_COUNT; p++)
     {
@@ -176,24 +193,21 @@ static void draw_pad_in(ImDrawList* draw_list, ImVec2 origin, const InputLayout*
         {
             continue;
         }
-        ImU32 color = in_set(lit, control) ? light : (in_set(set->done, control) ? done : part_color(&PARTS[p], ink));
-        draw_part(draw_list, origin, unit, &PARTS[p], color);
+        draw_part(draw_list, origin, unit, &PARTS[p], control_color(set, control, part_color(&PARTS[p], ink)));
     }
     for (size_t p = 0; six && p < SIX_FACE_COUNT; p++)
     {
         InputMapControl control = SIX_FACE[p].control;
         if (input_layout_has(layout, control))
         {
-            draw_part(draw_list, origin, unit, &SIX_FACE[p],
-                      in_set(lit, control) ? light : (in_set(set->done, control) ? done : part_color(&SIX_FACE[p], ink)));
+            draw_part(draw_list, origin, unit, &SIX_FACE[p], control_color(set, control, part_color(&SIX_FACE[p], ink)));
         }
     }
     if (view == PadView::extra_shoulders || any_of(set, InputMapControl::l4) || any_of(set, InputMapControl::r4))
     {
         for (size_t p = 0; p < EXTRA_SHOULDER_COUNT; p++)
         {
-            InputMapControl control = EXTRA_SHOULDERS[p].control;
-            draw_part(draw_list, origin, unit, &EXTRA_SHOULDERS[p], in_set(lit, control) ? light : (in_set(set->done, control) ? done : part));
+            draw_part(draw_list, origin, unit, &EXTRA_SHOULDERS[p], control_color(set, EXTRA_SHOULDERS[p].control, part));
         }
     }
     // Which way to push a lit stick: a mark on that side.
@@ -202,7 +216,7 @@ static void draw_pad_in(ImDrawList* draw_list, ImVec2 origin, const InputLayout*
     for (uint32_t a = 0; a < 4; a++)
     {
         uint32_t index = static_cast<uint32_t>(axes[a]);
-        if (!lit[index])
+        if (!set->lit[index])
         {
             continue;
         }
@@ -212,8 +226,7 @@ static void draw_pad_in(ImDrawList* draw_list, ImVec2 origin, const InputLayout*
         float cx = left ? 36.0f : 64.0f;
         float mx = x ? (minus ? cx - 7.0f : cx + 5.0f) : cx - 1.0f;
         float my = x ? 33.0f : (minus ? 27.0f : 39.0f);
-        draw_list->AddRectFilled(ImVec2(origin.x + mx * unit, origin.y + my * unit),
-                                 ImVec2(origin.x + (mx + 2.0f) * unit, origin.y + (my + 2.0f) * unit), light);
+        unit_rect(draw_list, origin, unit, mx, my, mx + 2.0f, my + 2.0f, lit_color(true, false, part));
     }
 }
 
@@ -454,15 +467,12 @@ float pad_picture_height(const InputLayout* layout)
 static void draw_console(ImDrawList* draw_list, ImVec2 origin, const ConsolePicture* console, const PadPictureLit* set, float unit,
                          ImU32 body, ImU32 part)
 {
-    ImU32 light = retro_ui_color_imgui(retro_ui_palette()->lit);
-    ImU32 done = retro_ui_color_imgui(retro_ui_palette()->lit_done);
     for (size_t i = 0; i < console->count; i++)
     {
         const ConsoleRect* rect = &console->rects[i];
         bool in_body_color = rect->ink == ConsoleInk::body || rect->ink == ConsoleInk::shoulder;
         ImU32 idle = in_body_color ? body : part;
-        InputMapControl control = rect->part.control;
-        draw_part(draw_list, origin, unit, &rect->part, in_set(set->lit, control) ? light : (in_set(set->done, control) ? done : idle));
+        draw_part(draw_list, origin, unit, &rect->part, control_color(set, rect->part.control, idle));
     }
 }
 
@@ -476,23 +486,21 @@ static PadPictureLit one(InputMapControl lit, bool minus)
 
 void pad_picture_draw_view(const InputLayout* layout, PadView view, InputMapControl lit, bool minus, float unit)
 {
-    ImVec2 origin = ImGui::GetCursorScreenPos();
     float width = ImGui::GetContentRegionAvail().x;
-    origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
+    ImVec2 origin = centered_origin(width, unit);
     PadPictureLit set = one(lit, minus);
     draw_pad(ImGui::GetWindowDrawList(), origin, layout, view, &set, unit, 1.0f);
-    ImGui::Dummy(ImVec2(width, 46.0f * unit));
+    ImGui::Dummy(ImVec2(width, PAD_PICTURE_HEIGHT * unit));
 }
 
 void pad_picture_draw_on_dark(const InputLayout* layout, PadView view, InputMapControl lit, bool minus, float unit, float width)
 {
-    ImVec2 origin = ImGui::GetCursorScreenPos();
-    origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
+    ImVec2 origin = centered_origin(width, unit);
     g_retro_ui.pad_on_dark = true;
     PadPictureLit set = one(lit, minus);
     draw_pad(ImGui::GetWindowDrawList(), origin, layout, view, &set, unit, 1.0f);
     g_retro_ui.pad_on_dark = false;
-    ImGui::Dummy(ImVec2(width, 46.0f * unit));
+    ImGui::Dummy(ImVec2(width, PAD_PICTURE_HEIGHT * unit));
 }
 
 // A paddle lit shows the pad from behind; L4 / R4, the extra shoulders.
@@ -508,15 +516,14 @@ void pad_picture_draw_floating(const InputLayout* layout, InputMapControl lit, b
     const ImGuiIO& io = ImGui::GetIO();
     float margin = 4.0f * unit;
     ImVec2 origin(static_cast<float>(static_cast<int>(io.DisplaySize.x - 100.0f * unit - margin)),
-                  static_cast<float>(static_cast<int>(io.DisplaySize.y - 46.0f * unit - margin)));
+                  static_cast<float>(static_cast<int>(io.DisplaySize.y - PAD_PICTURE_HEIGHT * unit - margin)));
     PadPictureLit set = one(lit, minus);
     draw_pad(ImGui::GetForegroundDrawList(), origin, layout, view_for(lit), &set, unit, 0.8f);
 }
 
 void pad_picture_draw_on_dark_set(const InputLayout* layout, PadView view, const PadPictureLit* set, float unit, float width)
 {
-    ImVec2 origin = ImGui::GetCursorScreenPos();
-    origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
+    ImVec2 origin = centered_origin(width, unit);
     const ConsolePicture* console = console_of(layout);
     if (console != nullptr)
     {
@@ -528,46 +535,30 @@ void pad_picture_draw_on_dark_set(const InputLayout* layout, PadView view, const
     g_retro_ui.pad_on_dark = true;
     draw_pad(ImGui::GetWindowDrawList(), origin, layout, view, set, unit, 1.0f);
     g_retro_ui.pad_on_dark = false;
-    ImGui::Dummy(ImVec2(width, 46.0f * unit));
-}
-
-// A filled rectangle in the 100 x 46 box.
-static void mouse_rect(ImDrawList* draw_list, ImVec2 origin, float unit, float x0, float y0, float x1, float y1, ImU32 color)
-{
-    draw_list->AddRectFilled(ImVec2(origin.x + x0 * unit, origin.y + y0 * unit), ImVec2(origin.x + x1 * unit, origin.y + y1 * unit), color);
-}
-
-static ImU32 mouse_color(bool lit, bool done, ImU32 light, ImU32 done_color, ImU32 idle)
-{
-    return lit ? light : (done ? done_color : idle);
+    ImGui::Dummy(ImVec2(width, PAD_PICTURE_HEIGHT * unit));
 }
 
 void pad_picture_draw_mouse_on_dark(const PadPictureMouseLit* lit, float unit, float width)
 {
-    ImVec2 origin = ImGui::GetCursorScreenPos();
-    origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
+    ImVec2 origin = centered_origin(width, unit);
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     ImU32 body = retro_ui_color_imgui(retro_ui_palette()->button_face);
     ImU32 part = ImGui::GetColorU32(ImGuiCol_FrameBg);
-    ImU32 light = retro_ui_color_imgui(retro_ui_palette()->lit);
-    ImU32 done = retro_ui_color_imgui(retro_ui_palette()->lit_done);
 
     // The cable, in the body's color (on the dark the part color can't be seen):
     // up from the body's top middle, then to the right.
-    mouse_rect(draw_list, origin, unit, 49.0f, 1.0f, 51.0f, 6.0f, body);
-    mouse_rect(draw_list, origin, unit, 49.0f, 1.0f, 70.0f, 3.0f, body);
+    unit_rect(draw_list, origin, unit, 49.0f, 1.0f, 51.0f, 6.0f, body);
+    unit_rect(draw_list, origin, unit, 49.0f, 1.0f, 70.0f, 3.0f, body);
     // The body, 36 x 40.
-    mouse_rect(draw_list, origin, unit, 32.0f, 5.0f, 68.0f, 45.0f, body);
+    unit_rect(draw_list, origin, unit, 32.0f, 5.0f, 68.0f, 45.0f, body);
     // The buttons, with the body's color showing between them as the split.
-    mouse_rect(draw_list, origin, unit, 32.0f, 5.0f, 49.0f, 22.0f,
-               mouse_color(lit->left_lit, lit->left_done, light, done, part));
-    mouse_rect(draw_list, origin, unit, 51.0f, 5.0f, 68.0f, 22.0f,
-               mouse_color(lit->right_lit, lit->right_done, light, done, part));
+    unit_rect(draw_list, origin, unit, 32.0f, 5.0f, 49.0f, 22.0f, lit_color(lit->left_lit, lit->left_done, part));
+    unit_rect(draw_list, origin, unit, 51.0f, 5.0f, 68.0f, 22.0f, lit_color(lit->right_lit, lit->right_done, part));
     // Movement: a cross on the lower body.
-    ImU32 move = mouse_color(lit->move_lit, lit->move_done, light, done, part);
-    mouse_rect(draw_list, origin, unit, 43.0f, 32.0f, 57.0f, 34.0f, move);
-    mouse_rect(draw_list, origin, unit, 49.0f, 26.0f, 51.0f, 40.0f, move);
-    ImGui::Dummy(ImVec2(width, 46.0f * unit));
+    ImU32 move = lit_color(lit->move_lit, lit->move_done, part);
+    unit_rect(draw_list, origin, unit, 43.0f, 32.0f, 57.0f, 34.0f, move);
+    unit_rect(draw_list, origin, unit, 49.0f, 26.0f, 51.0f, 40.0f, move);
+    ImGui::Dummy(ImVec2(width, PAD_PICTURE_HEIGHT * unit));
 }
 
 // The DS's buttons, in its 100 x 63 box.
@@ -603,22 +594,12 @@ static ImU32 ds_part_color(const PadPictureLit* set, const InputMapControl* cont
         lit = lit || set->lit[control];
         done = done || set->done[control];
     }
-    const RetroUiPalette* palette = retro_ui_palette();
-    return lit ? retro_ui_color_imgui(palette->lit) : (done ? retro_ui_color_imgui(palette->lit_done) : idle);
-}
-
-static void box_rect(ImDrawList* draw_list, ImVec2 origin, float unit, float x0, float y0, float x1, float y1, ImU32 color)
-{
-    PadPicturePart part = {InputMapControl::count, x0, y0, x1, y1};
-    draw_part(draw_list, origin, unit, &part, color);
+    return lit_color(lit, done, idle);
 }
 
 // The DS at `origin` (its top left, 100 x 63 units).
 static void draw_ds(ImDrawList* draw_list, ImVec2 origin, const PadPictureLit* set, float unit, ImU32 body, ImU32 part)
 {
-    ImU32 light = retro_ui_color_imgui(retro_ui_palette()->lit);
-    ImU32 done = retro_ui_color_imgui(retro_ui_palette()->lit_done);
-
     const InputMapControl lid[1] = {InputMapControl::left_trigger};
     const InputMapControl microphone[1] = {InputMapControl::left_stick};
     const InputMapControl top_screen[1] = {InputMapControl::right_stick};
@@ -627,40 +608,36 @@ static void draw_ds(ImDrawList* draw_list, ImVec2 origin, const PadPictureLit* s
 
     // The lid with the top screen and its two speakers; the hinge with the
     // microphone; the lower half; slot 2's cartridge with its light sensor.
-    box_rect(draw_list, origin, unit, 15.0f, 0.0f, 85.0f, 26.0f, ds_part_color(set, lid, 1, body));
-    box_rect(draw_list, origin, unit, 36.0f, 2.5f, 64.0f, 23.5f, ds_part_color(set, top_screen, 1, part));
+    unit_rect(draw_list, origin, unit, 15.0f, 0.0f, 85.0f, 26.0f, ds_part_color(set, lid, 1, body));
+    unit_rect(draw_list, origin, unit, 36.0f, 2.5f, 64.0f, 23.5f, ds_part_color(set, top_screen, 1, part));
     for (uint32_t d = 0; d < 4; d++)
     {
         float dx = (d % 2) == 0 ? 0.0f : 4.0f;
         float dy = d < 2 ? 0.0f : 4.0f;
-        box_rect(draw_list, origin, unit, 22.0f + dx, 10.0f + dy, 24.0f + dx, 12.0f + dy, part);
-        box_rect(draw_list, origin, unit, 72.0f + dx, 10.0f + dy, 74.0f + dx, 12.0f + dy, part);
+        unit_rect(draw_list, origin, unit, 22.0f + dx, 10.0f + dy, 24.0f + dx, 12.0f + dy, part);
+        unit_rect(draw_list, origin, unit, 72.0f + dx, 10.0f + dy, 74.0f + dx, 12.0f + dy, part);
     }
-    box_rect(draw_list, origin, unit, 27.0f, 26.0f, 73.0f, 32.0f, body);
-    box_rect(draw_list, origin, unit, 45.0f, 27.5f, 55.0f, 30.5f, ds_part_color(set, microphone, 1, part));
-    box_rect(draw_list, origin, unit, 15.0f, 32.0f, 85.0f, 60.0f, body);
-    box_rect(draw_list, origin, unit, 38.0f, 60.0f, 62.0f, 63.0f, body);
-    box_rect(draw_list, origin, unit, 46.0f, 60.5f, 54.0f, 62.0f, part);
+    unit_rect(draw_list, origin, unit, 27.0f, 26.0f, 73.0f, 32.0f, body);
+    unit_rect(draw_list, origin, unit, 45.0f, 27.5f, 55.0f, 30.5f, ds_part_color(set, microphone, 1, part));
+    unit_rect(draw_list, origin, unit, 15.0f, 32.0f, 85.0f, 60.0f, body);
+    unit_rect(draw_list, origin, unit, 38.0f, 60.0f, 62.0f, 63.0f, body);
+    unit_rect(draw_list, origin, unit, 46.0f, 60.5f, 54.0f, 62.0f, part);
 
-    box_rect(draw_list, origin, unit, 36.0f, 35.5f, 64.0f, 56.5f, ds_part_color(set, touch_screen, 4, part));
-    box_rect(draw_list, origin, unit, 23.0f, 41.0f, 28.0f, 46.0f, part);   // the D-pad's middle
+    unit_rect(draw_list, origin, unit, 36.0f, 35.5f, 64.0f, 56.5f, ds_part_color(set, touch_screen, 4, part));
+    unit_rect(draw_list, origin, unit, 23.0f, 41.0f, 28.0f, 46.0f, part);   // the D-pad's middle
     for (size_t p = 0; p < DS_PART_COUNT; p++)
     {
-        InputMapControl control = DS_PARTS[p].control;
-        draw_part(draw_list, origin, unit, &DS_PARTS[p], in_set(set->lit, control) ? light : (in_set(set->done, control) ? done : part));
+        draw_part(draw_list, origin, unit, &DS_PARTS[p], control_color(set, DS_PARTS[p].control, part));
     }
     for (size_t p = 0; p < DS_SHOULDER_COUNT; p++)
     {
-        InputMapControl control = DS_SHOULDERS[p].control;
-        draw_part(draw_list, origin, unit, &DS_SHOULDERS[p],
-                  in_set(set->lit, control) ? light : (in_set(set->done, control) ? done : body));
+        draw_part(draw_list, origin, unit, &DS_SHOULDERS[p], control_color(set, DS_SHOULDERS[p].control, body));
     }
 }
 
 void pad_picture_draw_ds_on_dark(const PadPictureLit* set, float unit, float width)
 {
-    ImVec2 origin = ImGui::GetCursorScreenPos();
-    origin.x += static_cast<float>(static_cast<int>((width - 100.0f * unit) * 0.5f));
+    ImVec2 origin = centered_origin(width, unit);
     draw_ds(ImGui::GetWindowDrawList(), origin, set, unit, retro_ui_color_imgui(retro_ui_palette()->button_face),
             ImGui::GetColorU32(ImGuiCol_FrameBg));
     ImGui::Dummy(ImVec2(width, PAD_PICTURE_DS_HEIGHT * unit));

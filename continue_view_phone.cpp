@@ -19,15 +19,6 @@ constexpr float COVER_SIDE_MIN      = 190.0f;  // a band this wide has its butto
 constexpr float COVER_BUTTON_WIDTH  = 76.0f;
 constexpr uint32_t COVER_BAND_ALPHA = 0xF2000000u;   // the cover's band: the theme's title-bar color, nearly opaque (r2a066)
 
-static double card_aspect(const ContinueViewCard* card)
-{
-    if (card->aspect_width > 0 && card->aspect_height > 0)
-    {
-        return static_cast<double>(card->aspect_width) / static_cast<double>(card->aspect_height);
-    }
-    return 4.0 / 3.0;
-}
-
 // The card's main button: whether it was pressed (held, if it must be).
 static bool first_button(const TouchUi* ui, const ContinueViewCard* card, float x, float y, float width)
 {
@@ -46,7 +37,7 @@ void continue_view_card_picture_size(const ContinueViewCard* card, float width, 
     // The card's whole width, any size (sharp bilinear takes the fraction),
     // but never taller than the card is wide (a DS's two screens): narrower
     // then, centered on black. Shorter again when a height is imposed.
-    double aspect = card_aspect(card);
+    double aspect = continue_view_aspect(card->aspect_width, card->aspect_height);
     double fit_width = static_cast<double>(width);
     double fit_height = fit_width / aspect;
     double max_height = static_cast<double>(width);
@@ -145,16 +136,7 @@ ContinueViewButton continue_view_draw_card(const TouchUi* ui, const ContinueView
 void continue_view_cover_picture_size(const ContinueViewCard* card, float max_width, float max_height,
                                       float* picture_width, float* picture_height)
 {
-    double aspect = card_aspect(card);
-    double fit_height = static_cast<double>(max_height);
-    double fit_width = fit_height * aspect;
-    if (fit_width > static_cast<double>(max_width))
-    {
-        fit_width = static_cast<double>(max_width);
-        fit_height = fit_width / aspect;
-    }
-    *picture_width = static_cast<float>(fit_width > 1.0 ? fit_width : 1.0);
-    *picture_height = static_cast<float>(fit_height > 1.0 ? fit_height : 1.0);
+    continue_view_picture_size(card->aspect_width, card->aspect_height, max_width, max_height, picture_width, picture_height);
 }
 
 // The band's words, top down, `width` wide: the name (two lines at most, one
