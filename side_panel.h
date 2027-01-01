@@ -217,6 +217,7 @@ struct SidePanelItem
     bool        opens = false;       // ▶ at its right: a page inside the panel
     const char* detail = nullptr;    // dim text at its right ("SLOT 3 · 14:32")
     const char* value = nullptr;     // a second line under the label (SIDE_PANEL_VALUE_ROW tall), with ▼: a choice
+    const bool* layers = nullptr;    // ...its override squares before it: which of core, folder and game hold a value (3)
     bool        value_beside = false;   // the value at the right of the label instead (SIDE_PANEL_ROW tall)
     bool        slider = false;         // the value at the right, a bar under (side_panel_slider)
     float       fraction = 0.0f;        // ... how far along it, 0..1

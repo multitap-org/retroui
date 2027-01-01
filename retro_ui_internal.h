@@ -80,6 +80,13 @@ void retro_ui_internal_ring_over(ImDrawList* draw_list, ImFont* font, float size
 // 1, from the current font's size: the theme's scale without passing it around.
 float retro_ui_internal_block();
 
+// retro_ui_controls_fields.cpp: a layer's square (0 core, 1 folder, 2 game),
+// its top left at `at` in window pixels: filled with the theme's color for it
+// while the layer holds a value, else its outline. Greyed while not `enabled`.
+constexpr float RETRO_UI_LAYER_SQUARE = 6.0f;       // its edge included (retro pixels)
+constexpr float RETRO_UI_LAYER_SQUARE_GAP = 3.0f;   // between two
+void retro_ui_internal_layer_square(ImDrawList* draw, ImVec2 at, float block, int layer, bool set, bool enabled);
+
 // retro_ui_internal.cpp: The thin scroll bar's thumb (a page's lists, the side
 // panel): its place on a track for a `view` tall window on `content`, at least
 // `least` tall, on whole pixels. All in the same unit, whichever it is.

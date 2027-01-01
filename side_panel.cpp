@@ -591,7 +591,19 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
         float arrow = touch_ui_text_width(ui, PIXEL_FONT_UTF8_ARROW_DOWN, TouchText::normal);
         touch_ui_text(ui, right - arrow, value_y, PIXEL_FONT_UTF8_ARROW_DOWN, text, TouchText::normal);
         touch_ui_push_clip(ui, x, y, right - arrow - ITEM_TEXT_INSET * 0.5f - x, height);
-        touch_ui_text(ui, x + ITEM_TEXT_INSET, value_y, item->value, item->enabled ? retro_ui_text_on(face) : text,
+        float value_x = x + ITEM_TEXT_INSET;
+        if (item->layers != nullptr)
+        {
+            float block = static_cast<float>(ui->scale);
+            float square_y = value_y + std::floor((touch_ui_text_height(ui, TouchText::normal) - RETRO_UI_LAYER_SQUARE) * 0.5f);
+            for (int i = 0; i < 3; i++)
+            {
+                ImVec2 at(std::floor(value_x * block), std::floor(square_y * block));
+                retro_ui_internal_layer_square(ImGui::GetWindowDrawList(), at, block, i, item->layers[i], item->enabled);
+                value_x += RETRO_UI_LAYER_SQUARE + RETRO_UI_LAYER_SQUARE_GAP;
+            }
+        }
+        touch_ui_text(ui, value_x, value_y, item->value, item->enabled ? retro_ui_text_on(face) : text,
                       TouchText::normal);
         touch_ui_pop_clip();
     }
