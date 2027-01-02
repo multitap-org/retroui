@@ -6,6 +6,7 @@
 #include "imgui_internal.h"   // the window under the mouse
 #include "pixel_font_imgui.h"   // the hold ring
 #include "retro_ui.h"
+#include "retro_ui_controls.h"
 #include "retro_ui_internal.h"
 
 constexpr float SHEET_SHARE     = 0.4f;   // the share of the screen it takes from the bottom...
@@ -203,6 +204,22 @@ void bottom_sheet_card(const char* id, float x, float y, float width, float heig
     input->pressed = ImGui::InvisibleButton(id, ImVec2(width, height), ImGuiButtonFlags_EnableNav);
     ImGui::PopStyleColor();
     input->focused = ImGui::IsItemFocused();
+}
+
+float bottom_sheet_begin_list(const char* id, float x, float y, float width, float height, float* row_width)
+{
+    ImGui::SetCursorScreenPos(ImVec2(x, y));
+    retro_ui_begin_finger_area(id, width, height);
+    *row_width = ImGui::GetContentRegionAvail().x;
+    return ImGui::GetCursorScreenPos().y;
+}
+
+void bottom_sheet_end_list(float contents)
+{
+    // (Each row was placed by hand: the list's height is said here.)
+    ImGui::SetCursorPos(ImVec2(0.0f, 0.0f));
+    ImGui::Dummy(ImVec2(1.0f, contents));
+    retro_ui_end_finger_area();
 }
 
 void bottom_sheet_text_centered(float x, float y, float width, const char* text, uint32_t color)

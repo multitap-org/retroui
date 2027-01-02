@@ -127,4 +127,11 @@ void bottom_sheet_card(const char* id, float x, float y, float width, float heig
 
 // On a card: `text` centered in (x, width), from x when it doesn't fit (the
 // caller's clip cuts it).
+// Rows that may not fit: a list `height` tall at (x, y) that scrolls with the
+// focus, a finger or the wheel. Returns where its first row goes, down from
+// the screen's top, and the rows' width (`row_width`: a scroll bar takes
+// some); they are drawn between the two, `contents` tall in all.
+float bottom_sheet_begin_list(const char* id, float x, float y, float width, float height, float* row_width);
+void bottom_sheet_end_list(float contents);
+
 void bottom_sheet_text_centered(float x, float y, float width, const char* text, uint32_t color);
