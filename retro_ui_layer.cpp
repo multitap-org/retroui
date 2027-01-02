@@ -65,15 +65,28 @@ void retro_ui_layer_face(float x, float y, float width, float height, uint32_t a
 
 void retro_ui_layer_lipped_face(float x, float y, float width, float height, float lip, uint32_t face, uint32_t lip_color)
 {
-    if (corner_pixels() > 0.0f)
+    if (corner_pixels() <= 0.0f)
+    {
+        retro_ui_layer_rect(x, y, width, height - lip, face);
+        retro_ui_layer_rect(x, y + height - lip, width, lip, lip_color);
+        return;
+    }
+    if (face >> 24 == 0xFFu)
     {
         // One rounded shape in the lip's color, with the face over all but its bottom band.
         retro_ui_layer_face(x, y, width, height, lip_color);
         retro_ui_layer_face(x, y, width, height - lip, face);
         return;
     }
-    retro_ui_layer_rect(x, y, width, height - lip, face);
-    retro_ui_layer_rect(x, y + height - lip, width, lip, lip_color);
+    // See-through: one over the other would add up to nearly opaque and the
+    // lip's color would show through the face. The same rounded shape twice
+    // instead, each color cut to its own part.
+    retro_ui_layer_clip(x, y, width, height - lip);
+    retro_ui_layer_face(x, y, width, height, face);
+    retro_ui_layer_unclip();
+    retro_ui_layer_clip(x, y + height - lip, width, lip);
+    retro_ui_layer_face(x, y, width, height, lip_color);
+    retro_ui_layer_unclip();
 }
 
 void retro_ui_layer_pattern(const char* const* rows, size_t row_count, float x, float y, float block, uint32_t argb)

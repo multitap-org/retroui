@@ -1154,16 +1154,34 @@ void retro_ui_internal_end_choice_page()
     ImGui::EndPopup();
 }
 
-// Upright: one under the other, two in a row when there are more than two.
-static uint32_t upright_rows(uint32_t count)
+// How many go in a row. Upright: one under the other, two in a row when there
+// are more than two. Sideways: all of them (one alone has the width of one of
+// two). Where the widest label doesn't fit inside its button's edges, two, then one.
+static uint32_t modal_columns(const RetroUiModalButton* buttons, uint32_t count)
 {
-    return count > 2 ? (count + 1) / 2 : count;
+    float widest = 0.0f;
+    for (uint32_t i = 0; i < count; i++)
+    {
+        float label = ImGui::CalcTextSize(buttons[i].label, nullptr, true).x;
+        widest = label > widest ? label : widest;
+    }
+    // Its ink (the measured width counts the last letter's gap) and an edge at each side.
+    widest += retro_ui_internal_block();
+    float width = ImGui::GetContentRegionAvail().x;
+    uint32_t most = count > 1 ? count : 2;
+    uint32_t columns = !retro_ui_page_upright() ? most : count > 2 ? 2 : 1;
+    while (columns > 1 && widest > retro_ui_internal_equal_column(width, retro_ui_item_spacing(), columns, 0))
+    {
+        columns = columns > 2 ? 2 : 1;
+    }
+    return columns;
 }
 
-float retro_ui_modal_buttons_height(uint32_t count)
+float retro_ui_modal_buttons_height(const RetroUiModalButton* buttons, uint32_t count)
 {
     float block = retro_ui_internal_block();
-    float rows = retro_ui_page_upright() ? static_cast<float>(upright_rows(count)) : 1.0f;
+    uint32_t columns = modal_columns(buttons, count);
+    float rows = static_cast<float>((count + columns - 1) / columns);
     return rows * RETRO_UI_MODAL_BUTTON * block + (rows - 1.0f) * ImGui::GetStyle().ItemSpacing.y;
 }
 
@@ -1171,10 +1189,10 @@ int32_t retro_ui_modal_buttons(const RetroUiModalButton* buttons, uint32_t count
 {
     float block = retro_ui_internal_block();
     float height = RETRO_UI_MODAL_BUTTON * block;
-    bool upright = retro_ui_page_upright();
+    uint32_t columns = modal_columns(buttons, count);
     float width = ImGui::GetContentRegionAvail().x;
     // Low on the screen (under a longer text, where that ends).
-    float left = ImGui::GetContentRegionAvail().y - retro_ui_modal_buttons_height(count);
+    float left = ImGui::GetContentRegionAvail().y - retro_ui_modal_buttons_height(buttons, count);
     if (left > 0.0f)
     {
         ImGui::SetCursorPosY(std::floor(ImGui::GetCursorPosY() + left));
@@ -1182,27 +1200,19 @@ int32_t retro_ui_modal_buttons(const RetroUiModalButton* buttons, uint32_t count
     int32_t pressed = -1;
     for (uint32_t i = 0; i < count; i++)
     {
-        float this_width = width;
-        if (upright && count > 2)
+        uint32_t column = i % columns;
+        float this_width = retro_ui_internal_equal_column(width, retro_ui_item_spacing(), columns, column);
+        if (column > 0)
         {
-            bool alone = i + 1 == count && i % 2 == 0;
-            this_width = alone ? width : retro_ui_internal_equal_column(width, retro_ui_item_spacing(), 2, i % 2);
-            if (i % 2 == 1)
-            {
-                ImGui::SameLine();
-            }
+            ImGui::SameLine();
         }
-        else if (!upright)
+        else if (count == 1)
         {
-            this_width = retro_ui_internal_equal_column(width, retro_ui_item_spacing(), count > 1 ? count : 2, i);
-            if (count == 1)
-            {
-                ImGui::SetCursorPosX(std::floor(ImGui::GetCursorPosX() + (width - this_width) * 0.5f));
-            }
-            else if (i > 0)
-            {
-                ImGui::SameLine();
-            }
+            ImGui::SetCursorPosX(std::floor(ImGui::GetCursorPosX() + (width - this_width) * 0.5f));
+        }
+        else if (i + 1 == count)
+        {
+            this_width = width;   // alone in the last row
         }
         char label[300] = {};
         retro_ui_internal_label_with_id(label, sizeof(label), buttons[i].label, buttons[i].id);

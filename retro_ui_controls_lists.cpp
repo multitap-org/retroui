@@ -98,6 +98,25 @@ bool retro_ui_list_item(uint32_t index, const char* label, bool selected, const 
     return clicked;
 }
 
+// A row with a detail at its right edge. The room left for the name: it stops
+// before the detail's column, cut with "…" (Andrés, 2026-12-17: "los nombres
+// de archivo largos clipean"), and the tooltip and the help line have all of it.
+static float detail_name_width(const char* detail)
+{
+    float width = ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(detail).x - retro_ui_item_spacing() * 2.0f -
+                  ImGui::GetStyle().FramePadding.x;
+    return width > 1.0f ? width : 1.0f;
+}
+
+// The detail itself, after the row's item. `row_x`: the cursor's x before it.
+static void draw_detail(float row_x, const char* detail)
+{
+    // The cursor is back at the row's start, on the next line: the width
+    // left from there reaches the contents' right edge.
+    ImGui::SameLine(row_x + ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(detail).x);
+    ImGui::TextUnformatted(detail);
+}
+
 bool retro_ui_list_item_detail(uint32_t index, const char* label, bool selected, const char* detail, bool dim)
 {
     ImGui::PushID(static_cast<int>(index));
@@ -106,23 +125,14 @@ bool retro_ui_list_item_detail(uint32_t index, const char* label, bool selected,
         ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
     }
     float row_x = ImGui::GetCursorPosX();
-    // The name stops before the detail's column, cut with "…" (Andrés,
-    // 2026-12-17: "los nombres de archivo largos clipean"); all of it in the
-    // tooltip and the help line then.
-    float detail_width = ImGui::CalcTextSize(detail).x;
-    float name_width = ImGui::GetContentRegionAvail().x - detail_width - retro_ui_item_spacing() * 2.0f -
-                       ImGui::GetStyle().FramePadding.x;
     char imgui_label[512] = {};
-    bool cut = shown_row_label(label, "item", imgui_label, sizeof(imgui_label), name_width > 1.0f ? name_width : 1.0f);
+    bool cut = shown_row_label(label, "item", imgui_label, sizeof(imgui_label), detail_name_width(detail));
     bool clicked = ImGui::Selectable(imgui_label, selected);
     if (cut)
     {
         retro_ui_item_tooltip(label);
     }
-    // The cursor is back at the row's start, on the next line: the width
-    // left from there reaches the contents' right edge.
-    ImGui::SameLine(row_x + ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize(detail).x);
-    ImGui::TextUnformatted(detail);
+    draw_detail(row_x, detail);
     if (dim)
     {
         ImGui::PopStyleColor();
@@ -202,20 +212,15 @@ RetroUiClick retro_ui_list_item_click(uint32_t index, const char* label, bool se
 RetroUiClick retro_ui_list_item_click_detail(uint32_t index, const char* label, bool selected, const char* detail)
 {
     ImGui::PushID(static_cast<int>(index));
-    // Cut before the detail, as retro_ui_list_item_detail.
     float row_x = ImGui::GetCursorPosX();
-    float detail_width = ImGui::CalcTextSize(detail).x;
-    float name_width = ImGui::GetContentRegionAvail().x - detail_width - retro_ui_item_spacing() * 2.0f -
-                       ImGui::GetStyle().FramePadding.x;
     char imgui_label[512] = {};
-    bool cut = shown_row_label(label, "item", imgui_label, sizeof(imgui_label), name_width > 1.0f ? name_width : 1.0f);
+    bool cut = shown_row_label(label, "item", imgui_label, sizeof(imgui_label), detail_name_width(detail));
     RetroUiClick click = selectable_click(imgui_label, selected);
     if (cut)
     {
         retro_ui_item_tooltip(label);
     }
-    ImGui::SameLine(row_x + ImGui::GetContentRegionAvail().x - detail_width);
-    ImGui::TextUnformatted(detail);
+    draw_detail(row_x, detail);
     ImGui::PopID();
     return click;
 }

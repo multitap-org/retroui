@@ -1,6 +1,7 @@
 // The tappable HUD chip: its time and fade as plain numbers, then the chip in
 // a headless ImGui (no window, no renderer) driven by a pretend finger: a tap
-// on it, a tap beside it, a tap once its time is up.
+// on it, a tap beside it, a tap once its time is up. And the lipped face of the
+// HUD's own chips: a see-through one is painted once everywhere.
 
 #include <cmath>
 #include <cstdint>
@@ -12,6 +13,7 @@
 #include "hud_chip.h"
 #include "pixel_font.h"
 #include "pixel_font_imgui.h"
+#include "retro_ui.h"
 #include "test_check.h"
 
 static void check_near(float got, float expected, const char* what)
@@ -160,6 +162,76 @@ static void test_taps()
     check(!chip.shown, "time: hidden after its time");
 }
 
+// --- A lipped face -----------------------------------------------------------
+
+// Which side of the line a -> b the point is on.
+static float side_of(ImVec2 a, ImVec2 b, ImVec2 point)
+{
+    return (b.x - a.x) * (point.y - a.y) - (b.y - a.y) * (point.x - a.x);
+}
+
+// How many triangles of the list paint the point (the clips counted).
+static uint32_t times_painted(const ImDrawList* list, ImVec2 point)
+{
+    uint32_t times = 0;
+    for (int c = 0; c < list->CmdBuffer.Size; c++)
+    {
+        const ImDrawCmd* command = &list->CmdBuffer[c];
+        ImVec4 clip = command->ClipRect;
+        if (point.x < clip.x || point.x >= clip.z || point.y < clip.y || point.y >= clip.w)
+        {
+            continue;
+        }
+        for (unsigned int i = 0; i + 2 < command->ElemCount; i += 3)
+        {
+            ImVec2 corners[3];
+            for (unsigned int k = 0; k < 3; k++)
+            {
+                unsigned int index = list->IdxBuffer[static_cast<int>(command->IdxOffset + i + k)];
+                corners[k] = list->VtxBuffer[static_cast<int>(command->VtxOffset + index)].pos;
+            }
+            float a = side_of(corners[0], corners[1], point);
+            float b = side_of(corners[1], corners[2], point);
+            float d = side_of(corners[2], corners[0], point);
+            if ((a > 0.0f && b > 0.0f && d > 0.0f) || (a < 0.0f && b < 0.0f && d < 0.0f))
+            {
+                times++;
+            }
+        }
+    }
+    return times;
+}
+
+// A chip 40 x 20 with a lip of 4, in the color: how often its face and its lip are painted.
+static void paint_chip(uint32_t radius, uint32_t argb, uint32_t* face, uint32_t* lip)
+{
+    RetroUiPalette palette = *retro_ui_palette();
+    palette.corner_radius = radius;
+    ImGui::GetIO().DeltaTime = 1.0f / 60.0f;
+    ImGui::NewFrame();
+    retro_ui_push_palette(&palette);
+    retro_ui_begin_layer("##test_lipped", g_font, SCALE, true);
+    retro_ui_layer_lipped_face(100.0f, 100.0f, 40.0f, 20.0f, 4.0f, argb, retro_ui_color_darker(argb));
+    *face = times_painted(ImGui::GetWindowDrawList(), ImVec2(117.3f, 108.9f));
+    *lip = times_painted(ImGui::GetWindowDrawList(), ImVec2(117.3f, 118.1f));
+    retro_ui_end_layer();
+    retro_ui_pop_palette();
+    ImGui::Render();
+    textures_done();
+}
+
+static void test_lipped_face()
+{
+    uint32_t face = 0;
+    uint32_t lip = 0;
+    paint_chip(0, 0xC8202020u, &face, &lip);
+    check(face == 1 && lip == 1, "lipped: square, see-through: painted once");
+    paint_chip(2, 0xC8202020u, &face, &lip);
+    check(face == 1 && lip == 1, "lipped: rounded, see-through: painted once, as the square one");
+    paint_chip(2, 0xFF202020u, &face, &lip);
+    check(face == 2 && lip == 1, "lipped: rounded, opaque: the face over the lip's shape");
+}
+
 int main()
 {
     test_time();
@@ -169,6 +241,7 @@ int main()
         return 1;
     }
     test_taps();
+    test_lipped_face();
     ImGui::DestroyContext();
     return test_result("hud chip");
 }

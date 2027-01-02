@@ -1,7 +1,7 @@
 // A page's modals by keys, with ImGui and no window or GPU: a choice's list
 // opens as a page in its window's place, one press picks and closes, Escape closes; the
-// answers' buttons are low on the screen and a greyed one does nothing. On the
-// desktop the answers are in a line.
+// answers' buttons are low on the screen and a greyed one does nothing; long
+// answers go in fewer columns. On the desktop the answers are in a line.
 
 #include <cstdint>
 #include <cstdio>
@@ -25,6 +25,9 @@ static uint32_t g_long_current = 25;
 static bool     g_row_focused = false;
 static float    g_list_scroll = 0.0f;
 static bool     g_buttons = false;    // the buttons' modal, else the choice's window
+static const char* g_four[4] = {};    // ... with four answers, these, when the first is set
+static float    g_four_width = 0.0f;  // the room they had
+static float    g_four_height = 0.0f; // what retro_ui_modal_buttons_height said
 
 static void frame()
 {
@@ -39,7 +42,22 @@ static void frame()
     g_list = false;
     if (retro_ui_window_begin(&window, 1, &closed))
     {
-        if (g_buttons)
+        if (g_buttons && g_four[0] != nullptr)
+        {
+            static const char* const IDS[4] = {"a", "b", "c", "d"};
+            RetroUiModalButton buttons[4] = {};
+            for (uint32_t i = 0; i < 4; i++)
+            {
+                buttons[i].id = IDS[i];
+                buttons[i].label = g_four[i];
+            }
+            g_four_height = retro_ui_modal_buttons_height(buttons, 4);
+            g_four_width = ImGui::GetContentRegionAvail().x;
+            retro_ui_answer_buttons(buttons, 4);
+            g_button_min = ImGui::GetItemRectMin();
+            g_button_max = ImGui::GetItemRectMax();
+        }
+        else if (g_buttons)
         {
             RetroUiModalButton buttons[2] = {};
             buttons[0].id = "a";
@@ -134,6 +152,23 @@ static void click(float x, float y)
     settle();
 }
 
+// Four answers: how many go in a row, from the last one's width; their
+// height must count the same rows.
+static uint32_t four_columns(const char* a, const char* b, const char* c, const char* d)
+{
+    g_four[0] = a;
+    g_four[1] = b;
+    g_four[2] = c;
+    g_four[3] = d;
+    settle();
+    g_four[0] = nullptr;
+    uint32_t columns = static_cast<uint32_t>(g_four_width / (g_button_max.x - g_button_min.x));
+    uint32_t rows = static_cast<uint32_t>(g_four_height / (g_button_max.y - g_button_min.y));
+    check(columns * rows == 4, "four answers: their height counts the same rows");
+    check(g_button_max.y <= ImGui::GetIO().DisplaySize.y, "four answers: on the screen");
+    return columns;
+}
+
 int main()
 {
     headless_imgui_begin(195.0f, 400.0f);
@@ -185,6 +220,14 @@ int main()
     g_pressed = -1;
     click(90.0f, g_button_min.y - 12.0f);
     check(g_pressed == -1, "a greyed one does nothing");
+
+    // Four answers: as many in a row as hold the longest.
+    const char* longest = "CORE DEFAULTS, THIS TIME";
+    check(four_columns("YES", "NO", "ALL", "NONE") == 2, "upright, short: two in a row");
+    check(four_columns("YES", longest, "ALL", "NONE") == 1, "upright, long: one under the other");
+    io.DisplaySize = ImVec2(384.0f, 216.0f);
+    check(four_columns("YES", "NO", "ALL", "NONE") == 4, "sideways, short: all in a row");
+    check(four_columns("YES", longest, "ALL", "NONE") == 2, "sideways, long: two in a row");
 
     // On the desktop the same answers are plain buttons in a line.
     retro_ui_set_page_mode(false);

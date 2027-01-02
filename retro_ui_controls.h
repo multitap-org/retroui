@@ -567,7 +567,8 @@ RetroUiAnswer retro_ui_question(const RetroUiQuestion* question, bool asking);
 // widget's backdrop (retro_ui_widget_backdrop) over what is behind; its answers
 // are big buttons low on the screen: one under the other held upright (two in
 // a row when there are more than two), in a row sideways (one alone keeps the
-// width of one of two).
+// width of one of two). Fewer in a row (two, then one) when the widest label
+// doesn't fit its button.
 constexpr float    RETRO_UI_MODAL_BUTTON = 24.0f;   // retro pixels tall
 
 struct RetroUiModalButton
@@ -584,8 +585,9 @@ int32_t retro_ui_modal_buttons(const RetroUiModalButton* buttons, uint32_t count
 // A modal's answers, everywhere: retro_ui_modal_buttons in page mode, else
 // plain buttons, two in a line. The button pressed (its index), or -1.
 int32_t retro_ui_answer_buttons(const RetroUiModalButton* buttons, uint32_t count);
-// The room they take at the modal's bottom (window pixels), for what goes over them.
-float retro_ui_modal_buttons_height(uint32_t count);
+// The room they take at the modal's bottom (window pixels), for what goes over
+// them. The same buttons, at the start of a line: their labels decide the rows.
+float retro_ui_modal_buttons_height(const RetroUiModalButton* buttons, uint32_t count);
 
 // A modal window like the question's with contents of its own (more than
 // two answers). Call it every frame; it opens while `open`, and stays open
