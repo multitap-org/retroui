@@ -22,6 +22,7 @@ constexpr float ITEM_TEXT_INSET = SIDE_PANEL_TEXT_INSET;
 constexpr float SLIDER_BAR = 6.0f;    // a slider's bar, and the room over and under it
 constexpr float SLIDER_PAD = 3.0f;
 constexpr float SLIDER_KNOB = 4.0f;
+constexpr float STEPPER_ARROW = 20.0f;   // what a tap on a stepper's ◀ or ▶ may miss by
 
 // ---------------------------------------------------------------------------
 // The width (no ImGui)
@@ -522,6 +523,31 @@ bool side_panel_glyph_tab(const TouchUi* ui, SidePanel* panel, SidePanelFrame* f
     return acts;
 }
 
+// Where a stepper's two arrows are: ◀ from *left, ▶ from *right, STEPPER_ARROW wide each. Two digits always
+// fit between them, so they don't move as it counts.
+static void stepper_arrows(const TouchUi* ui, float x, float width, const char* value, float* left, float* right)
+{
+    float shown = touch_ui_text_width(ui, value, TouchText::normal);
+    float room = touch_ui_text_width(ui, "00", TouchText::normal);
+    *right = x + width - STEPPER_ARROW;
+    *left = *right - std::ceil(shown > room ? shown : room) - STEPPER_ARROW;
+}
+
+static void draw_stepper(const TouchUi* ui, float x, float width, float text_y, const SidePanelItem* item, uint32_t text,
+                         uint32_t value_text)
+{
+    float left = 0.0f;
+    float right = 0.0f;
+    stepper_arrows(ui, x, width, item->value, &left, &right);
+    float arrow = touch_ui_text_width(ui, PIXEL_FONT_UTF8_ARROW_LEFT, TouchText::normal);
+    float inset = std::floor((STEPPER_ARROW - arrow) * 0.5f);
+    touch_ui_text(ui, left + inset, text_y, PIXEL_FONT_UTF8_ARROW_LEFT, text, TouchText::normal);
+    touch_ui_text(ui, right + inset, text_y, PIXEL_FONT_UTF8_ARROW_RIGHT, text, TouchText::normal);
+    float middle = left + STEPPER_ARROW;
+    float value = touch_ui_text_width(ui, item->value, TouchText::normal);
+    touch_ui_text(ui, std::floor(middle + (right - middle - value) * 0.5f), text_y, item->value, value_text, TouchText::normal);
+}
+
 // The item's face, lip, label, detail and marks (touch_ui_button's look).
 // `hold`: how far a held item's hold is (0..1; the ring before its label).
 static void draw_item(const TouchUi* ui, float x, float y, float width, float height, const SidePanelItem* item,
@@ -552,7 +578,7 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
     float face_height = height;
     touch_ui_button_face(ui, x, y, width, height, item->style, face, lip, pressed, &face_top, &face_height);
 
-    bool under = item->value != nullptr && !item->value_beside && !item->slider;
+    bool under = item->value != nullptr && !item->value_beside && !item->slider && !item->stepper;
     float label_height = under ? std::floor(face_height * 0.5f) : face_height;
     float text_y = touch_ui_centered_text_y(ui, face_top, label_height, TouchText::normal);
     float right = x + width - ITEM_TEXT_INSET;
@@ -584,6 +610,10 @@ static void draw_item(const TouchUi* ui, float x, float y, float width, float he
         touch_ui_text(ui, value_x, text_y, item->value, item->enabled ? retro_ui_text_on(face) : text, TouchText::normal);
         touch_ui_pop_clip();
         right = left - ITEM_TEXT_INSET * 0.5f;
+    }
+    if (item->stepper)
+    {
+        draw_stepper(ui, x, width, text_y, item, text, item->enabled ? retro_ui_text_on(face) : text);
     }
     if (under)
     {
@@ -705,7 +735,7 @@ bool side_panel_item(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame,
     if (focused)
     {
         panel->focused = item_id;
-        panel->focused_slider = item->slider;
+        panel->focused_slider = item->slider || item->stepper;
         if (!frame->in_strip)
         {
             panel->list_focused = item_id;
@@ -856,6 +886,38 @@ bool side_panel_slider(const TouchUi* ui, SidePanel* panel, SidePanelFrame* fram
     float at = (io.MousePos.x / scale - x - ITEM_TEXT_INSET - SLIDER_KNOB * 0.5f) / bar_width;
     *fraction = at < 0.0f ? 0.0f : at > 1.0f ? 1.0f : at;
     return *fraction != item->fraction;
+}
+
+int32_t side_panel_stepper(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, const char* id, float x, float y,
+                           float width, SidePanelItem* item)
+{
+    item->stepper = true;
+    item->first_tap_acts = true;   // (its arrows do, below; elsewhere it's only picked)
+    bool tapped = side_panel_item(ui, panel, frame, id, x, y, width, SIDE_PANEL_ROW, item);
+    if (item->enabled && frame->item_focused && panel->slide != 0)
+    {
+        int32_t step = panel->slide;
+        panel->slide = 0;
+        return step;
+    }
+    if (!tapped || !ImGui::IsMouseReleased(ImGuiMouseButton_Left))
+    {
+        return 0;   // (A or Enter: nothing to open)
+    }
+    if (frame->input == SidePanelInput::touch)
+    {
+        panel->picked = static_cast<uint32_t>(ImGui::GetItemID());
+        frame->picked_drawn = true;   // the help bar explains it
+    }
+    float left = 0.0f;
+    float right = 0.0f;
+    stepper_arrows(ui, x, width, item->value, &left, &right);
+    float at = ImGui::GetIO().MousePos.x / static_cast<float>(ui->scale);
+    if (at >= right)
+    {
+        return 1;
+    }
+    return at >= left && at < left + STEPPER_ARROW ? -1 : 0;
 }
 
 bool side_panel_last_held(const SidePanelFrame* frame)
