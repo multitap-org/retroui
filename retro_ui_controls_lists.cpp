@@ -176,19 +176,46 @@ float retro_ui_list_height(uint32_t rows)
     return ImGui::GetFrameHeightWithSpacing() * static_cast<float>(rows) + ImGui::GetStyle().WindowPadding.y * 2.0f;
 }
 
+// A row's item that tells one click from two.
+static RetroUiClick selectable_click(const char* imgui_label, bool selected)
+{
+    if (!ImGui::Selectable(imgui_label, selected, ImGuiSelectableFlags_AllowDoubleClick))
+    {
+        return RetroUiClick::none;
+    }
+    // A gamepad or the keyboard has no double click: ACCEPT on the item already selected is the second one.
+    bool accepted = ImGui::GetCurrentContext()->NavActivateId == ImGui::GetItemID();
+    bool twice = accepted ? selected : ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
+    return twice ? RetroUiClick::twice : RetroUiClick::once;
+}
+
 RetroUiClick retro_ui_list_item_click(uint32_t index, const char* label, bool selected)
 {
     ImGui::PushID(static_cast<int>(index));
     char imgui_label[512] = {};
     shown_row_label(label, "item", imgui_label, sizeof(imgui_label));
-    RetroUiClick click = RetroUiClick::none;
-    if (ImGui::Selectable(imgui_label, selected, ImGuiSelectableFlags_AllowDoubleClick))
+    RetroUiClick click = selectable_click(imgui_label, selected);
+    ImGui::PopID();
+    return click;
+}
+
+RetroUiClick retro_ui_list_item_click_detail(uint32_t index, const char* label, bool selected, const char* detail)
+{
+    ImGui::PushID(static_cast<int>(index));
+    // Cut before the detail, as retro_ui_list_item_detail.
+    float row_x = ImGui::GetCursorPosX();
+    float detail_width = ImGui::CalcTextSize(detail).x;
+    float name_width = ImGui::GetContentRegionAvail().x - detail_width - retro_ui_item_spacing() * 2.0f -
+                       ImGui::GetStyle().FramePadding.x;
+    char imgui_label[512] = {};
+    bool cut = shown_row_label(label, "item", imgui_label, sizeof(imgui_label), name_width > 1.0f ? name_width : 1.0f);
+    RetroUiClick click = selectable_click(imgui_label, selected);
+    if (cut)
     {
-        // A gamepad or the keyboard has no double click: ACCEPT on the item already selected is the second one.
-        bool accepted = ImGui::GetCurrentContext()->NavActivateId == ImGui::GetItemID();
-        bool twice = accepted ? selected : ImGui::IsMouseDoubleClicked(ImGuiMouseButton_Left);
-        click = twice ? RetroUiClick::twice : RetroUiClick::once;
+        retro_ui_item_tooltip(label);
     }
+    ImGui::SameLine(row_x + ImGui::GetContentRegionAvail().x - detail_width);
+    ImGui::TextUnformatted(detail);
     ImGui::PopID();
     return click;
 }

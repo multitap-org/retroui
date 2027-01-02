@@ -253,6 +253,8 @@ enum class RetroUiClick
     twice,  // double-clicked, or activated while selected
 };
 RetroUiClick retro_ui_list_item_click(uint32_t index, const char* label, bool selected);
+// The same with `detail` at the right, as retro_ui_list_item_detail's.
+RetroUiClick retro_ui_list_item_click_detail(uint32_t index, const char* label, bool selected, const char* detail);
 
 // An item with `detail` against the right edge of the list's contents (a
 // file's size or date; it moves left of a scroll bar), in the item's color.
