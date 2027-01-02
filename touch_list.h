@@ -80,6 +80,7 @@ struct TouchRow
     bool        checked  = false;
     bool        opens    = false;     // ▶ at its right: it opens another list
     bool        enabled  = true;      // false: drawn dim, takes no taps
+    bool        dim      = false;     // drawn dim, and still takes them
 };
 
 enum class TouchRowTap

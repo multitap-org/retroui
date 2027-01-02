@@ -91,14 +91,22 @@ static ImVec2 mark_position(ImVec2 position, const char* glyph)
 }
 
 // One dropdown item drawn our way (invisible ImGui text, our shadowed label).
-static bool menu_item(const char* label, bool checked)
+static bool menu_item(const char* label, bool checked, bool dim)
 {
     ImVec2 item_position = next_text_position(0.0f);
     push_invisible_text();
     bool clicked = ImGui::MenuItem(label);
     ImGui::PopStyleColor();
     bool lit = ImGui::IsItemHovered();
-    draw_label(ImGui::GetWindowDrawList(), item_position, label, lit);
+    if (dim && !lit)
+    {
+        ImGui::GetWindowDrawList()->AddText(ImGui::GetFont(), ImGui::GetFontSize(), item_position,
+                                            retro_ui_color_imgui(retro_ui_menu_disabled_on_palette(retro_ui_palette())), label);
+    }
+    else
+    {
+        draw_label(ImGui::GetWindowDrawList(), item_position, label, lit);
+    }
     if (checked)
     {
         draw_label(ImGui::GetWindowDrawList(), mark_position(item_position, PIXEL_FONT_UTF8_CHECK), PIXEL_FONT_UTF8_CHECK, lit);
@@ -214,7 +222,7 @@ static int32_t dropdown(const BarPass* pass, const RetroUiMenu* menu, bool focus
         {
             menu_item_disabled(item->label);
         }
-        else if (menu_item(item->label, item->checked))
+        else if (menu_item(item->label, item->checked, item->dim))
         {
             below = item->id;
         }
