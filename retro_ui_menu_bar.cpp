@@ -83,14 +83,26 @@ static void draw_bar_gradient(float block)
     draw_list->AddRectFilledMultiColor(ImVec2(top.x, middle), end, center, center, face, face);
 }
 
+// Where a glyph at the right end of the item at `position` goes (ImGui keeps room for one in every item).
+static ImVec2 mark_position(ImVec2 position, const char* glyph)
+{
+    float right = ImGui::GetWindowPos().x + ImGui::GetWindowSize().x - ImGui::GetStyle().WindowPadding.x;
+    return ImVec2(right - ImGui::CalcTextSize(glyph).x, position.y);
+}
+
 // One dropdown item drawn our way (invisible ImGui text, our shadowed label).
-static bool menu_item(const char* label)
+static bool menu_item(const char* label, bool checked)
 {
     ImVec2 item_position = next_text_position(0.0f);
     push_invisible_text();
     bool clicked = ImGui::MenuItem(label);
     ImGui::PopStyleColor();
-    draw_label(ImGui::GetWindowDrawList(), item_position, label, ImGui::IsItemHovered());
+    bool lit = ImGui::IsItemHovered();
+    draw_label(ImGui::GetWindowDrawList(), item_position, label, lit);
+    if (checked)
+    {
+        draw_label(ImGui::GetWindowDrawList(), mark_position(item_position, PIXEL_FONT_UTF8_CHECK), PIXEL_FONT_UTF8_CHECK, lit);
+    }
     return clicked;
 }
 
@@ -140,7 +152,6 @@ static int32_t menu_item_opens(const BarPass* pass, const RetroUiMenuItem* item)
 {
     ImDrawList* draw_list = ImGui::GetWindowDrawList();
     ImVec2 position = next_text_position(0.0f);
-    float right = ImGui::GetWindowPos().x + ImGui::GetWindowSize().x - ImGui::GetStyle().WindowPadding.x;
     push_invisible_text();   // (ImGui's own arrow too)
     bool open = ImGui::BeginMenu(item->label, item->enabled);
     ImGui::PopStyleColor();
@@ -151,9 +162,8 @@ static int32_t menu_item_opens(const BarPass* pass, const RetroUiMenuItem* item)
         return RETRO_UI_MENU_NONE;
     }
     bool lit = open || ImGui::IsItemHovered();
-    ImVec2 arrow(right - ImGui::CalcTextSize(PIXEL_FONT_UTF8_ARROW_RIGHT).x, position.y);
     draw_label(draw_list, position, item->label, lit);
-    draw_label(draw_list, arrow, PIXEL_FONT_UTF8_ARROW_RIGHT, lit);
+    draw_label(draw_list, mark_position(position, PIXEL_FONT_UTF8_ARROW_RIGHT), PIXEL_FONT_UTF8_ARROW_RIGHT, lit);
     return open ? dropdown(pass, &pass->menus[item->submenu], false) : RETRO_UI_MENU_NONE;
 }
 
@@ -204,7 +214,7 @@ static int32_t dropdown(const BarPass* pass, const RetroUiMenu* menu, bool focus
         {
             menu_item_disabled(item->label);
         }
-        else if (menu_item(item->label))
+        else if (menu_item(item->label, item->checked))
         {
             below = item->id;
         }

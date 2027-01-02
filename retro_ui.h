@@ -370,6 +370,7 @@ struct RetroUiMenuItem
     int32_t     id;
     bool        enabled = true;
     int32_t     submenu = 0;   // opens menus[submenu] (its id isn't picked); 0 = a plain item
+    bool        checked = false;   // a check at its right: the one set of a menu of values
 };
 
 struct RetroUiMenu
