@@ -106,6 +106,89 @@ static void press(Page* page, ImGuiKey key)
     settle(page);
 }
 
+struct StepperPage
+{
+    SidePanel panel;
+    uint64_t  now_ms = 1000;
+    bool      touch = false;
+    int32_t   value = 5;
+    float     right = 0.0f;   // its right edge, last frame
+    float     middle = 0.0f;
+};
+
+static void stepper_frame(StepperPage* page)
+{
+    page->now_ms += 16;
+    ImGui::GetIO().DeltaTime = 0.016f;
+    ImGui::NewFrame();
+    TouchUi ui;
+    ui.font = ImGui::GetFont();
+    ui.scale = 1;
+    SidePanelFrame panel_frame;
+    side_panel_begin(&ui, "##stepper", &page->panel, page->now_ms, page->touch, &panel_frame);
+    float y = side_panel_list_begin(&ui, &page->panel, &panel_frame, side_panel_top(&ui));
+    char value[16];
+    std::snprintf(value, sizeof(value), "%d", static_cast<int>(page->value));
+    SidePanelItem item;
+    item.label = "PLAYERS";
+    item.value = value;
+    item.focus_now = true;
+    page->right = panel_frame.x + 130.0f;
+    page->middle = y + 8.0f;
+    page->value += side_panel_stepper(&ui, &page->panel, &panel_frame, "##players", panel_frame.x + 10.0f, y, 120.0f, &item);
+    side_panel_list_end(&ui, &page->panel, &panel_frame, y + 20.0f);
+    side_panel_help_bar(&ui, &page->panel, &panel_frame);
+    side_panel_end();
+    ImGui::Render();
+}
+
+static void stepper_key(StepperPage* page, ImGuiKey key)
+{
+    ImGui::GetIO().AddKeyEvent(key, true);
+    stepper_frame(page);
+    ImGui::GetIO().AddKeyEvent(key, false);
+    stepper_frame(page);
+    stepper_frame(page);
+}
+
+static void stepper_tap(StepperPage* page, float x)
+{
+    ImGuiIO& io = ImGui::GetIO();
+    io.AddMousePosEvent(x, page->middle);
+    stepper_frame(page);
+    io.AddMouseButtonEvent(0, true);
+    stepper_frame(page);
+    io.AddMouseButtonEvent(0, false);
+    stepper_frame(page);
+    stepper_frame(page);
+}
+
+// A number between two arrows: the keys with the focus, a tap on an arrow at once.
+static void test_stepper()
+{
+    static StepperPage page;
+    side_panel_open_in_place(&page.panel, page.now_ms);
+    for (int i = 0; i < 4; i++)
+    {
+        stepper_frame(&page);
+    }
+    stepper_key(&page, ImGuiKey_RightArrow);
+    check(page.value == 6, "stepper: RIGHT, one more");
+    stepper_key(&page, ImGuiKey_LeftArrow);
+    stepper_key(&page, ImGuiKey_LeftArrow);
+    check(page.value == 4, "stepper: LEFT, one less each");
+    stepper_key(&page, ImGuiKey_Enter);
+    check(page.value == 4, "stepper: A changes nothing");
+    page.touch = true;
+    stepper_frame(&page);   // (the panel is as wide as touch needs: its edges moved)
+    stepper_tap(&page, page.right - 6.0f);
+    check(page.value == 5, "stepper: the first tap on the right arrow acts");
+    stepper_tap(&page, page.right - 45.0f);
+    check(page.value == 4, "stepper: and on the left one");
+    stepper_tap(&page, page.right - 110.0f);
+    check(page.value == 4, "stepper: a tap on its name only picks it");
+}
+
 int main()
 {
     headless_imgui_begin(400.0f, 200.0f);
@@ -230,6 +313,7 @@ int main()
     settle(&page);
     check(page.panel.scroll > 0.0f && page.panel.strip_scroll == strip_before, "the wheel on the list: the list alone");
 
+    test_stepper();
     ImGui::DestroyContext();
     return test_result("side panel input");
 }

@@ -120,7 +120,7 @@ struct SidePanel
     uint32_t  focused = 0;           // the item with the focus last frame (0: none)
     uint32_t  list_focused = 0;      // the list's item that had it last (RIGHT from the tabs goes back to it)
     uint32_t  move_to = 0;           // an arrow's target: takes the focus when drawn
-    bool      focused_slider = false;   // `focused` is a slider: LEFT / RIGHT change it
+    bool      focused_slider = false;   // `focused` is a slider or a stepper: LEFT / RIGHT change it
     int32_t   slide = 0;             // ... this frame: -1 / +1
     uint32_t  hold_id = 0;           // the item held down with A / Enter (SidePanelItem::hold_ms), 0: none
     uint64_t  hold_since_ms = 0;
@@ -221,6 +221,7 @@ struct SidePanelItem
     bool        value_beside = false;   // the value at the right of the label instead (SIDE_PANEL_ROW tall)
     bool        slider = false;         // the value at the right, a bar under (side_panel_slider)
     float       fraction = 0.0f;        // ... how far along it, 0..1
+    bool        stepper = false;        // the value at the right between ◀ and ▶ (side_panel_stepper)
     bool        chosen = false;      // outlined: the one chosen of a set (a slot)
     bool        centered = false;    // the label centered (half of a pair, a slot number); else at the left
     bool        first_tap_acts = false;   // touch: acts on the first tap (RESUME, a slot number, a tab)
@@ -252,6 +253,12 @@ constexpr float SIDE_PANEL_SLIDER_ROW = 30.0f;
 float side_panel_slider_height(const TouchUi* ui, float width, const char* label, const char* value);
 bool side_panel_slider(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, const char* id, float x, float y,
                        float width, SidePanelItem* item, float* fraction, int32_t* steps);
+
+// A number on one line, SIDE_PANEL_ROW tall: its value between ◀ and ▶. With
+// the focus, LEFT and RIGHT change it; so does a tap on an arrow, at once.
+// Returns -1, +1 or 0. `item`: its label, value and help.
+int32_t side_panel_stepper(const TouchUi* ui, SidePanel* panel, SidePanelFrame* frame, const char* id, float x, float y,
+                           float width, SidePanelItem* item);
 
 // The last item drawn was held its hold_ms with A / Enter (true once a hold).
 bool side_panel_last_held(const SidePanelFrame* frame);
